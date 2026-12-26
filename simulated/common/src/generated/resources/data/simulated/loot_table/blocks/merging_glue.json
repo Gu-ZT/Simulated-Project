@@ -1,18 +1,4 @@
 {
   "type": "minecraft:block",
-  "pools": [
-    {
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:air"
-        }
-      ],
-      "rolls": 1,
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      }
-    }
-  ],
   "random_sequence": "simulated:blocks/merging_glue"
 }
