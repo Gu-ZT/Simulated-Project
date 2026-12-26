@@ -1,8 +1,6 @@
 package dev.simulated_team.simulated.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -15,6 +13,8 @@ import net.createmod.catnip.platform.CatnipServices;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -31,7 +31,7 @@ public class SimCommand {
             cmd.then(Commands.literal("debugthing")
                     .requires(command -> command.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
                     .then(Commands.literal("start")
-                            .then(Commands.argument("steps", IntegerArgumentType.integer()).executes(SimDebugThingCommands::start)))
+                            .then(Commands.argument("steps", IntegerArgument.integer()).executes(SimDebugThingCommands::start)))
                     .then(Commands.literal("stop").executes(SimDebugThingCommands::stop))
                     .then(Commands.literal("abort").executes(SimDebugThingCommands::abort))
                     .then(Commands.literal("stop_sublevels").executes(SimDebugThingCommands::stopSublevels)));
@@ -41,7 +41,7 @@ public class SimCommand {
                 .requires(command -> command.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
                 .then(Commands.argument("sub_levels", SubLevelArgumentType.subLevels())
                         .executes(ctx -> lockSubLevels(ctx, true))
-                        .then(Commands.argument("locked", BoolArgumentType.bool())
+                        .then(Commands.argument("locked", BooleanArgument.bool())
                                 .executes(ctx -> lockSubLevels(ctx, false)))));
         cmd.then(Commands.literal("glue")
                 .requires(command -> command.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
@@ -75,7 +75,7 @@ public class SimCommand {
                 updated++;
             } else {
                 boolean isLocked = handler.isLocked(subLevel);
-                boolean shouldLock = BoolArgumentType.getBool(ctx, "locked");
+                boolean shouldLock = BooleanArgument.getBool(ctx, "locked");
                 if(shouldLock != isLocked) {
                     handler.toggleLock(subLevel.getUniqueId());
                     updated++;
