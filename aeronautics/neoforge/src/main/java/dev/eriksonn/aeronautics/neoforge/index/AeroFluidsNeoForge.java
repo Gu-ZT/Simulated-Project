@@ -19,7 +19,8 @@ public class AeroFluidsNeoForge {
             .properties(p -> p
                     .explosionResistance(100f)
                     .soundEvent(AeroSoundEvents.LEVITITE_BLEND_EMPTY.event()))
-            .defaultBlock()
+            .block()
+            .build()
             .bucket()
             .build()
             .register();
