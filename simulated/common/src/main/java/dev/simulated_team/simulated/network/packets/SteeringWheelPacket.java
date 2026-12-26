@@ -17,7 +17,7 @@ public record SteeringWheelPacket(boolean shouldStop, float targetAngle, BlockPo
 
     public static final Type<SteeringWheelPacket> TYPE = new Type<>(Simulated.path("steering_wheel_update"));
 
-    public static StreamCodec <RegistryFriendlyByteBuf, SteeringWheelPacket> CODEC = StreamCodec.composite(
+    public static final StreamCodec<RegistryFriendlyByteBuf, SteeringWheelPacket> CODEC = StreamCodec.composite(
             ByteBufCodecs.BOOL, SteeringWheelPacket::shouldStop,
             ByteBufCodecs.FLOAT, SteeringWheelPacket::targetAngle,
             BlockPos.STREAM_CODEC, SteeringWheelPacket::pos,
