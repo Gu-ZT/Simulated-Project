@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
+import net.minecraft.world.level.storage.LevelDataAndDimensions;
 import net.minecraft.world.level.storage.WorldData;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -50,7 +51,7 @@ public abstract class CreateWorldScreenMixin {
     }
 
     @Inject(method = "createNewWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;createWorldOpenFlows()Lnet/minecraft/client/gui/screens/worldselection/WorldOpenFlows;", shift = At.Shift.BEFORE))
-    private void simulated$createNewWorld2(final CallbackInfoReturnable<Boolean> cir, @Local final WorldData worldData) {
+    private void simulated$createNewWorld2(final CallbackInfoReturnable<Boolean> cir, @Local(argsOnly = true) final LevelDataAndDimensions.WorldDataAndGenSettings worldDataAndGenSettings) {
         final Holder<WorldPreset> holder = this.uiState.getWorldType().preset();
         if (holder == null) {
             return;
@@ -61,6 +62,7 @@ public abstract class CreateWorldScreenMixin {
             return;
         }
 
+        final WorldData worldData = worldDataAndGenSettings.data();
         ((PrimaryLevelDataExtension) worldData).setPreset(key.get().identifier());
     }
 }
