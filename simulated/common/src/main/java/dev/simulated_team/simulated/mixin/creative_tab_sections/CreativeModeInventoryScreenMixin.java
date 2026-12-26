@@ -8,10 +8,12 @@ import dev.simulated_team.simulated.registrate.simulated_tab.SimulatedCreativeTa
 import dev.simulated_team.simulated.service.SimTabService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -34,8 +36,8 @@ public class CreativeModeInventoryScreenMixin {
 		}
 	}
 
-	@Inject(method = "getTooltipFromContainerItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/CreativeModeTabs;tabs()Ljava/util/List;"))
-	private void simulated$getTooltipFromContainerItem(final ItemStack stack, final CallbackInfoReturnable<List<Component>> cir, @Local(ordinal = 1) final List<Component> list1, @Local final int i) {
+	@Inject(method = "lambda$new$4", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/CreativeModeTabs;tabs()Ljava/util/List;"))
+	private void simulated$getTooltipFromContainerItem(final Slot slot, final ItemStack stack, final CallbackInfoReturnable<Tooltip> cir, @Local(ordinal = 1) final List<Component> list1, @Local final int i) {
 		final Identifier key = BuiltInRegistries.ITEM.getKey(stack.getItem());
 		final Identifier id = SimulatedRegistrate.ITEM_TO_SECTION.get(key);
 		if(id != null) {

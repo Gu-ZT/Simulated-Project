@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.Optional;
 
 @Mixin(CreateWorldScreen.class)
@@ -29,7 +29,7 @@ public abstract class CreateWorldScreenMixin {
     WorldCreationUiState uiState;
 
     @Inject(method = "createNewWorld", at = @At("HEAD"))
-    private void simulated$createNewWorld(final CallbackInfo ci) {
+    private void simulated$createNewWorld(final CallbackInfoReturnable<Boolean> cir) {
         final Holder<WorldPreset> holder = this.uiState.getWorldType().preset();
         if (holder == null) {
             return;
@@ -50,7 +50,7 @@ public abstract class CreateWorldScreenMixin {
     }
 
     @Inject(method = "createNewWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;createWorldOpenFlows()Lnet/minecraft/client/gui/screens/worldselection/WorldOpenFlows;", shift = At.Shift.BEFORE))
-    private void simulated$createNewWorld2(final CallbackInfo ci, @Local final WorldData worldData) {
+    private void simulated$createNewWorld2(final CallbackInfoReturnable<Boolean> cir, @Local final WorldData worldData) {
         final Holder<WorldPreset> holder = this.uiState.getWorldType().preset();
         if (holder == null) {
             return;

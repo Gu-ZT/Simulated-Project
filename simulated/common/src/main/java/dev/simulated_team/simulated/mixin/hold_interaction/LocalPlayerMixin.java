@@ -27,7 +27,7 @@ public abstract class LocalPlayerMixin extends AbstractClientPlayer {
         }
     }
 
-    @WrapOperation(method = "tick", at = @At(value = "FIELD", target = "Lnet/minecraft/client/player/ClientInput;keyPresses:Lnet/minecraft/world/entity/player/Input;"))
+    @WrapOperation(method = "sendChanges", at = @At(value = "FIELD", target = "Lnet/minecraft/client/player/ClientInput;keyPresses:Lnet/minecraft/world/entity/player/Input;"))
     private Input simulated$shhhhDontTellTheServer(final ClientInput instance, final Operation<Input> original) {
         final Input input = original.call(instance);
         if (input.shift() && !HoldInteractionManager.canCrouch()) {

@@ -30,7 +30,7 @@ public class MouseHandlerMixin {
     }
 
     @Inject(method = "onButton",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiManager;overlay()Lnet/minecraft/client/gui/screens/Overlay;", ordinal = 0),
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;overlay()Lnet/minecraft/client/gui/screens/Overlay;", ordinal = 0),
             cancellable = true)
     private void simulated$preOnPress(final long handle, final MouseButtonInfo buttonInfo, final int action, final CallbackInfo ci) {
         if (SimDistUtil.getClientPlayer() != null && !SimDistUtil.getClientPlayer().isSpectator()) {
@@ -42,7 +42,7 @@ public class MouseHandlerMixin {
     }
 
     @Inject(method = "onScroll",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiManager;overlay()Lnet/minecraft/client/gui/screens/Overlay;", ordinal = 0),
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;overlay()Lnet/minecraft/client/gui/screens/Overlay;", ordinal = 0),
             cancellable = true)
     private void simulated$preOnScroll(final long handle, final double xoffset, final double yoffset, final CallbackInfo ci, @Local(ordinal = 3) final double deltaX, @Local(ordinal = 4) final double deltaY) {
         if (SimDistUtil.getClientPlayer() != null && !SimDistUtil.getClientPlayer().isSpectator()) {
