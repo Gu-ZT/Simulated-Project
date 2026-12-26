@@ -95,8 +95,8 @@ public class RedstoneAccumulatorBlockEntity extends SmartBlockEntity implements 
 
     @Override
     protected void read(final CompoundTag tag, final HolderLookup.Provider registries, final boolean clientPacket) {
-        this.outputSignal = tag.getInt("OutputSignal");
-        this.delayTicks = tag.getInt("DelayTicks");
+        this.outputSignal = tag.getIntOr("OutputSignal", 0);
+        this.delayTicks = tag.getIntOr("DelayTicks", 0);
         this.lerpedState.chase(this.outputSignal, 0.4, LerpedFloat.Chaser.EXP);
         super.read(tag, registries, clientPacket);
     }
@@ -162,7 +162,7 @@ public class RedstoneAccumulatorBlockEntity extends SmartBlockEntity implements 
             return true;
         } else {
             final BlockState blockState = this.getBlockState();
-            if (blockState.getValue(RedstoneAccumulatorBlock.INVERTED) != tag.getBoolean("Inverted")) {
+            if (blockState.getValue(RedstoneAccumulatorBlock.INVERTED) != tag.getBooleanOr("Inverted", false)) {
                 this.level.setBlockAndUpdate(this.worldPosition, blockState.cycle(RedstoneAccumulatorBlock.INVERTED));
             }
 

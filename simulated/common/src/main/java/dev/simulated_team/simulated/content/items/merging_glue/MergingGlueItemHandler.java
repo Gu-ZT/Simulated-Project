@@ -19,6 +19,7 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -103,7 +104,7 @@ public class MergingGlueItemHandler {
 
                     return true;
                 } else if (!this.firstPos.relative(this.firstDirection).equals(relative)) { //we are connecting!
-                    player.swing(hand);
+                    player.swing(hand, SwingAnimation.DEFAULT, false);
                     SimPacketManager.server().sendPacket(new PlaceMergingGluePacket(this.firstPos, pos, this.firstDirection, normal, hand));
                     this.reset(false);
                     return true;
@@ -175,7 +176,7 @@ public class MergingGlueItemHandler {
                 final Vec3 globalFirstPoint = Sable.HELPER.projectOutOfSubLevel(level, linkAABB.getCenter());
                 final Vec3 globalTarget = Sable.HELPER.projectOutOfSubLevel(level, hitAABB.getCenter());
 
-                final DustParticleOptions data = new DustParticleOptions(new net.createmod.catnip.theme.Color(color).asVectorF(), 1);
+                final DustParticleOptions data = new DustParticleOptions(color, 1);
                 final int segments = 1;
 
                 for (int i = 0; i < segments; i++) {

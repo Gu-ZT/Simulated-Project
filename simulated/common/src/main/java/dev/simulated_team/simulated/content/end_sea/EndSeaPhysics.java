@@ -19,6 +19,7 @@ import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 import dev.simulated_team.simulated.data.advancements.SimAdvancements;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
@@ -49,7 +50,7 @@ public record EndSeaPhysics(Identifier dimension, Optional<Integer> priority,
     ).apply(instance, EndSeaPhysics::new));
 
     public static final StreamCodec<ByteBuf, EndSeaPhysics> STREAM_CODEC =
-            ByteBufCodecs.fromCodec(CODEC);
+            ByteBufCodecs.fromCodec(CODEC, NbtAccounter::unlimitedHeap);
 
     public void physicsTick(final double substepTimeStep, final ServerLevel level) {
         final BoundingBox3dc bounds = new BoundingBox3d(-30_000_000, -10_000, -30_000_000, 30_000_000, 10_000, 30_000_000);

@@ -2,7 +2,6 @@ package dev.ryanhcode.offroad.content.blocks.wheel_mount;
 
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.simibubi.create.api.schematic.requirement.SpecialBlockEntityItemRequirement;
 import com.simibubi.create.content.contraptions.actors.roller.RollerBlock;
 import com.simibubi.create.content.equipment.clipboard.ClipboardCloneable;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
@@ -32,6 +31,7 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.simulated_team.simulated.multiloader.inventory.SingleSlotContainer;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import net.createmod.catnip.codecs.CatnipCodecUtils;
 import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.math.VecHelper;
 import net.minecraft.core.BlockPos;
@@ -44,6 +44,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Clearable;
+import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -148,7 +149,7 @@ public class WheelMountBlockEntity extends KineticBlockEntity implements BlockEn
         final MassData massData = subLevel.getMassTracker();
 
         final Direction facing = this.getBlockState().getValue(WheelMountBlock.HORIZONTAL_FACING);
-        final Vec3 localPos = blockPos.relative(facing).getCenter();
+        final Vec3 localPos = Vec3.atCenterOf(blockPos.relative(facing));
         this.queuedForcePos.set(localPos.x, localPos.y, localPos.z);
         final double normalMass = 1.0 / massData.getInverseNormalMass(this.queuedForcePos, OrientedBoundingBox3d.UP);
 
@@ -162,7 +163,7 @@ public class WheelMountBlockEntity extends KineticBlockEntity implements BlockEn
         final Pose3d pose = subLevel.logicalPose();
 
         final Direction.Axis axis = facing.getAxis();
-        Vec3i normal = Direction.get(Direction.AxisDirection.POSITIVE, axis).getNormal();
+        Vec3i normal = Direction.get(Direction.AxisDirection.POSITIVE, axis).getUnitVec3i();
         final Vector3dc sideD = this.getRotatedWheelAxis(normal);
         normal = new Vec3i(normal.getZ(), 0, normal.getX());
         final Vector3dc normalD = this.getRotatedWheelAxis(normal);
@@ -187,7 +188,7 @@ public class WheelMountBlockEntity extends KineticBlockEntity implements BlockEn
 
         final double springForce = ((suspensionRestDistance - springLength) * springStrength + dampingForce) * timeStep;
 
-        final Vec3i rayHitNormal = extensionToTerrain.normal().getNormal();
+        final Vec3i rayHitNormal = extensionToTerrain.normal().getUnitVec3i();
 
         Vec3 localForce = new Vec3(springForce * rayHitNormal.getX(), springForce * rayHitNormal.getY(), springForce * rayHitNormal.getZ());
         if (extensionToTerrain.subLevel() != null) {
@@ -280,7 +281,7 @@ public class WheelMountBlockEntity extends KineticBlockEntity implements BlockEn
         final Vector3d localVelocity = subLevel.logicalPose().transformNormalInverse(velocity).div(20.0);
         final Direction.Axis axis = facing.getAxis();
 
-        Vec3i normal = Direction.get(Direction.AxisDirection.POSITIVE, axis).getNormal();
+        Vec3i normal = Direction.get(Direction.AxisDirection.POSITIVE, axis).getUnitVec3i();
         normal = new Vec3i(normal.getZ(), 0, normal.getX());
         final Vector3dc normalD = this.getRotatedWheelAxis(normal);
 
@@ -311,7 +312,7 @@ public class WheelMountBlockEntity extends KineticBlockEntity implements BlockEn
         final Pose3dc pose = subLevel.logicalPose();
 
         final Direction.Axis axis = facing.getAxis();
-        Vec3i normal = Direction.get(Direction.AxisDirection.POSITIVE, axis).getNormal();
+        Vec3i normal = Direction.get(Direction.AxisDirection.POSITIVE, axis).getUnitVec3i();
         normal = new Vec3i(normal.getZ(), 0, normal.getX());
         final Vector3dc rotatedAxis = this.getRotatedWheelAxis(normal);
 
@@ -347,7 +348,7 @@ public class WheelMountBlockEntity extends KineticBlockEntity implements BlockEn
 
     private TerrainCastResult computeMaxExtensionToTerrain(final Vector3dc normalD, final Pose3dc pose) {
         final Direction facing = this.getBlockState().getValue(WheelMountBlock.HORIZONTAL_FACING);
-        final Vec3 wheelPosCenter = this.getBlockPos().relative(facing).getCenter();
+        final Vec3 wheelPosCenter = Vec3.atCenterOf(this.getBlockPos().relative(facing));
         double minExtension = 5.0;
         Direction minNormal = Direction.UP;
         SubLevel minHitSubLevel = null;
@@ -465,7 +466,11 @@ public class WheelMountBlockEntity extends KineticBlockEntity implements BlockEn
 
     @Override
     protected void write(final CompoundTag tag, final HolderLookup.Provider registries, final boolean clientPacket) {
-        tag.put("CurrentStack", this.getHeldItem().saveOptional(registries));
+        final ItemStack heldItem = this.getHeldItem();
+        if (!heldItem.isEmpty()) {
+            CatnipCodecUtils.encode(ItemStack.CODEC, registries, heldItem)
+                    .ifPresent(encoded -> tag.put("CurrentStack", encoded));
+        }
 
         if (clientPacket) {
             tag.putInt("SteeringSignalStrength", this.lastServerSteeringSignal);
@@ -478,7 +483,9 @@ public class WheelMountBlockEntity extends KineticBlockEntity implements BlockEn
 
     @Override
     protected void read(final CompoundTag tag, final HolderLookup.Provider registries, final boolean clientPacket) {
-        final ItemStack stack = ItemStack.parseOptional(registries, tag.getCompound("CurrentStack"));
+        final ItemStack stack = tag.contains("CurrentStack")
+                ? CatnipCodecUtils.decode(ItemStack.OPTIONAL_CODEC, registries, tag.get("CurrentStack")).orElse(ItemStack.EMPTY)
+                : ItemStack.EMPTY;
 
         this.inventory.suppressUpdate = true;
         this.inventory.slot.setStack(stack);
@@ -486,14 +493,25 @@ public class WheelMountBlockEntity extends KineticBlockEntity implements BlockEn
 
         if (clientPacket) {
             if (tag.contains("SteeringSignalStrength")) {
-                this.clientSteeringSignal = tag.getInt("SteeringSignalStrength");
-                this.clientSteeringSignalLeft = tag.getInt("SteeringSignalStrengthLeft");
-                this.clientSteeringSignalRight = tag.getInt("SteeringSignalStrengthRight");
+                this.clientSteeringSignal = tag.getIntOr("SteeringSignalStrength", 0);
+                this.clientSteeringSignalLeft = tag.getIntOr("SteeringSignalStrengthLeft", 0);
+                this.clientSteeringSignalRight = tag.getIntOr("SteeringSignalStrengthRight", 0);
             }
             this.onStackChanged();
         }
 
         super.read(tag, registries, clientPacket);
+    }
+
+    @Override
+    public void preRemoveSideEffects(final BlockPos pos, final BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (this.level != null && !this.getHeldItem().isEmpty()) {
+            final Direction facing = state.getValue(WheelMountBlock.HORIZONTAL_FACING);
+            final BlockPos dropPos = facing != null ? pos.relative(facing) : pos;
+            Containers.dropItemStack(this.level, dropPos.getX(), dropPos.getY(), dropPos.getZ(), this.getHeldItem());
+            this.clearContent();
+        }
     }
 
     @Override

@@ -17,6 +17,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -67,7 +68,7 @@ public class SpringItemHandler implements InteractCallback {
 
             if (this.linkPos != null) {
                 if (player.isShiftKeyDown()) {
-                    player.swing(hand);
+                    player.swing(hand, SwingAnimation.DEFAULT, false);
 
                     this.reset(true);
                     return new Result(true);
@@ -96,7 +97,7 @@ public class SpringItemHandler implements InteractCallback {
                     return Result.empty();
                 }
 
-                player.swing(hand);
+                player.swing(hand, SwingAnimation.DEFAULT, false);
                 SimPacketManager.server().sendPacket(new PlaceSpringPacket(this.linkPos, pos, this.linkDirection, dir, hand));
                 this.reset(false);
                 return new Result(true);
@@ -197,7 +198,7 @@ public class SpringItemHandler implements InteractCallback {
                 final Vec3 globalFirstPoint = Sable.HELPER.projectOutOfSubLevel(level, linkAABB.getCenter());
                 final Vec3 globalTarget = Sable.HELPER.projectOutOfSubLevel(level, hitAABB.getCenter());
 
-                final DustParticleOptions data = new DustParticleOptions(new net.createmod.catnip.theme.Color(color).asVectorF(), 1);
+                final DustParticleOptions data = new DustParticleOptions(color, 1);
                 final double totalFlyingTicks = 10;
                 final int segments = (((int) totalFlyingTicks) / 3) + 1;
 

@@ -38,9 +38,9 @@ dependencies {
     api("dev.ryanhcode.sable:sable-neoforge-${minecraft_version}:${sable_version}")
     api("dev.ryanhcode.sable-companion:sable-companion-neoforge-${minecraft_version}:${sable_companion_version}")
 
-    if (!project.hasProperty('skipCreateDep')) {
-        api("com.simibubi.create:create-${minecraft_version}:${create_version}") { transitive = false }
-    }
+    api("dev.engine-room.flywheel:flywheel-neoforge:${flywheel_version}") { transitive = false }
+    api("net.createmod.ponder:ponder-neoforge:${ponder_version}") { transitive = false }
+    api("com.simibubi.create:create-${minecraft_version}:${create_version}") { transitive = false }
 
     // Mod compat (26.4.1 available)
     compileOnly("maven.modrinth:iris:${iris_version}")

@@ -2,6 +2,7 @@ package dev.eriksonn.aeronautics.index.client;
 
 import dev.eriksonn.aeronautics.Aeronautics;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -16,10 +17,10 @@ public final class AeroRenderTypes {
     }
 
     public static RenderType levitite() {
-        return RenderType.translucent();
+        return RenderTypes.translucentMovingBlock();
     }
 
     public static RenderType levititeGhosts() {
-        return RenderType.translucent();
+        return RenderTypes.translucentMovingBlock();
     }
 }

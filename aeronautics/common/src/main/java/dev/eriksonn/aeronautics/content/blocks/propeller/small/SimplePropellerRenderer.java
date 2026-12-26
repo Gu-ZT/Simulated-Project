@@ -1,7 +1,6 @@
 package dev.eriksonn.aeronautics.content.blocks.propeller.small;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.content.contraptions.bearing.BearingBlock;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
@@ -10,9 +9,9 @@ import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -24,17 +23,15 @@ public abstract class SimplePropellerRenderer<T extends BasePropellerBlockEntity
     }
 
     @Override
-    public void renderSafe(final T be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
+    public void renderSafe(final T be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector collector, final int light, final int overlay) {
         if (VisualizationManager.supportsVisualization(be.getLevel())) {
             return;
         }
 
-        super.renderSafe(be, partialTicks, ms, buffer, light, overlay);
+        super.renderSafe(be, partialTicks, ms, collector, light, overlay);
 
         final BlockState state = be.getBlockState();
         final Direction dir = state.getValue(BlockStateProperties.FACING);
-
-        final VertexConsumer vb = buffer.getBuffer(RenderType.solid());
 
         final SuperByteBuffer propeller = CachedBuffers.partialFacing(this.getCurrentModel(be), state);
 
@@ -50,7 +47,7 @@ public abstract class SimplePropellerRenderer<T extends BasePropellerBlockEntity
 
         propeller.translate(0, 0, -3 / 16f).rotateCentered(AngleHelper.rad(-90 - AngleHelper.verticalAngle(dir)), Direction.EAST);
 
-        propeller.renderInto(ms, vb);
+        propeller.submitInto(ms, collector, RenderTypes.solidMovingBlock());
     }
 
     public abstract PartialModel getCurrentModel(T be);

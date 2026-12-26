@@ -8,9 +8,9 @@ import dev.simulated_team.simulated.util.SimColors;
 import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
@@ -21,7 +21,7 @@ public class RedstoneInductorRenderer extends ColoredOverlayBlockEntityRenderer<
     }
 
     @Override
-    protected void renderSafe(final RedstoneInductorBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
+    protected void renderSafe(final RedstoneInductorBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector buffer, final int light, final int overlay) {
         if (VisualizationManager.supportsVisualization(be.getLevel())) {
             return;
         }
@@ -30,7 +30,7 @@ public class RedstoneInductorRenderer extends ColoredOverlayBlockEntityRenderer<
         final Direction facing = be.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
         render.translate(0.5, 0, 0.5);
         render.rotateYDegrees(AngleHelper.horizontalAngle(facing)).pushPose();
-        render.renderInto(ms, buffer.getBuffer(RenderType.cutout()));
+        render.submitInto(ms, buffer, RenderTypes.cutoutMovingBlock());
     }
 
     @Override

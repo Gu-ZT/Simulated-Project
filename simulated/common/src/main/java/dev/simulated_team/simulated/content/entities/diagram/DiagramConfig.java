@@ -46,7 +46,8 @@ public class DiagramConfig {
         final ObjectList<Identifier> enabledForceGroups = new ObjectArrayList<>();
 
         for (final Identifier groupId : ForceGroups.REGISTRY.keySet()) {
-            if (ForceGroups.REGISTRY.get(groupId).defaultDisplayed())
+            final var group = ForceGroups.REGISTRY.getValue(groupId);
+            if (group != null && group.defaultDisplayed())
                 enabledForceGroups.add(groupId);
         }
 

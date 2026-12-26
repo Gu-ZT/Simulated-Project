@@ -1,12 +1,14 @@
 package dev.simulated_team.simulated.index.neoforge;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.simibubi.create.foundation.recipe.IRecipeTypeInfo;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.data.neoforge.PortableEngineDyeingRecipe;
 import net.createmod.catnip.lang.Lang;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.crafting.*;
@@ -21,7 +23,7 @@ import java.util.function.Supplier;
 
 public enum SimNeoForgeRecipeTypes implements IRecipeTypeInfo, StringRepresentable {
 
-    PORTABLE_ENGINE_DYEING(() -> new SimpleCraftingRecipeSerializer<>(PortableEngineDyeingRecipe::new), () -> RecipeType.CRAFTING, false);
+    PORTABLE_ENGINE_DYEING(() -> new RecipeSerializer<>(MapCodec.unit(new PortableEngineDyeingRecipe()), StreamCodec.unit(new PortableEngineDyeingRecipe())), () -> RecipeType.CRAFTING, false);
 
     public static final Codec<SimNeoForgeRecipeTypes> CODEC = StringRepresentable.fromEnum(SimNeoForgeRecipeTypes::values);
     public final Identifier id;

@@ -3,6 +3,7 @@ package dev.simulated_team.simulated.network.packets.linked_typewriter;
 import com.mojang.serialization.DataResult;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.LinkedTypewriterEntries;
+import dev.simulated_team.simulated.index.SimBlockEntityTypes;
 import dev.simulated_team.simulated.index.SimBlocks;
 import dev.anvilcraft.lib.v2.network.packet.IServerboundPacket;
 import net.minecraft.world.entity.player.Player;
@@ -20,7 +21,7 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.level.Level;
 
 public record TypewriterSaveKeyToItemPacket(InteractionHand hand, LinkedTypewriterEntries.KeyboardEntry entry) implements IServerboundPacket {
@@ -39,7 +40,7 @@ public record TypewriterSaveKeyToItemPacket(InteractionHand hand, LinkedTypewrit
 
         CompoundTag currentTag = new CompoundTag();
         if (item.has(DataComponents.BLOCK_ENTITY_DATA)) {
-            currentTag = item.get(DataComponents.BLOCK_ENTITY_DATA).copyTag();
+            currentTag = item.get(DataComponents.BLOCK_ENTITY_DATA).copyTagWithoutId();
         } else {
             currentTag.putString("id", item.getItem().toString());
         }
@@ -56,12 +57,12 @@ public record TypewriterSaveKeyToItemPacket(InteractionHand hand, LinkedTypewrit
             currentTag.put("Keys", new ListTag());
         }
 
-        final ListTag keys = currentTag.getList("Keys", Tag.TAG_COMPOUND);
+        final ListTag keys = currentTag.getListOrEmpty("Keys");
         boolean alreadyPresent = false;
 
         for (int i = 0; i < keys.size(); i++) {
             final Tag key = keys.get(i);
-            final int glfwKey = ((CompoundTag) key).getInt("GLFWKey");
+            final int glfwKey = ((CompoundTag) key).getIntOr("GLFWKey", 0);
 
             if (glfwKey == this.entry.glfwKeyCode) {
                 alreadyPresent = true;
@@ -76,7 +77,7 @@ public record TypewriterSaveKeyToItemPacket(InteractionHand hand, LinkedTypewrit
 
         currentTag.put("Keys", keys);
         if (item.is(SimBlocks.LINKED_TYPEWRITER.asItem())) {
-            CustomData.set(DataComponents.BLOCK_ENTITY_DATA, item, currentTag);
+            item.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(SimBlockEntityTypes.LINKED_TYPEWRITER.get(), currentTag));
         }
     }
 

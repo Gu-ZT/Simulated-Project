@@ -21,7 +21,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -44,7 +44,7 @@ public class PhysicsStaffRenderHandler {
     /**
      * Renders the selection / hovering box for the staff
      */
-    public static void renderSelectionBox(final LevelRenderer renderer, final MultiBufferSource.BufferSource bufferSource, final PoseStack ps, final Matrix4fc frustrumMat, final Matrix4fc projectionMat, final int renderTick, final DeltaTracker tracker, final Camera camera, final Frustum frustrum) {
+    public static void renderSelectionBox(final LevelRenderer renderer, final SubmitNodeCollector collector, final PoseStack ps, final Matrix4fc frustrumMat, final Matrix4fc projectionMat, final int renderTick, final DeltaTracker tracker, final Camera camera, final Frustum frustrum) {
         if (Minecraft.getInstance().gui.hud.isHidden()) {
             return;
         }
@@ -61,10 +61,10 @@ public class PhysicsStaffRenderHandler {
             return;
         }
 
-        final Vec3 cameraPos = camera.getPosition();
+        final Vec3 cameraPos = camera.position();
 
         final Level level = player.level();
-        renderAllLocks(bufferSource, ps, level, cameraPos);
+        renderAllLocks(collector, ps, level, cameraPos);
 
         updateHoverPos(minecraft, player);
 
@@ -116,7 +116,7 @@ public class PhysicsStaffRenderHandler {
     /**
      * Renders all the locks our client is aware about
      */
-    private static void renderAllLocks(final MultiBufferSource.BufferSource bufferSource, final PoseStack ps, final Level level, final Vec3 cameraPos) {
+    private static void renderAllLocks(final SubmitNodeCollector collector, final PoseStack ps, final Level level, final Vec3 cameraPos) {
         final Minecraft client = Minecraft.getInstance();
         final List<UUID> locks = SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER.getLocks(level);
         final SubLevelContainer container = SubLevelContainer.getContainer(level);
@@ -129,16 +129,15 @@ public class PhysicsStaffRenderHandler {
             ps.pushPose();
             final Vector3dc renderPos = clientSubLevel.renderPose().position();
             ps.translate(renderPos.x() - cameraPos.x(), renderPos.y() - cameraPos.y(), renderPos.z() - cameraPos.z());
-            ps.mulPose(client.getEntityRenderDispatcher().cameraOrientation());
+            ps.rotate(client.gameRenderer.mainCamera().rotation());
 
-            final VertexConsumer buffer = bufferSource.getBuffer(SimRenderTypes.lock());
-
-            final PoseStack.Pose pose = ps.last();
-            final int color = 0xffffffff;
-            buffer.addVertex(pose, 0.0f - 0.5f, 0.0f - 0.5f, 0.0f).setColor(color).setUv(0.0f, 1.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
-            buffer.addVertex(pose, 0.0f - 0.5f, 1.0f - 0.5f, 0.0f).setColor(color).setUv(0.0f, 0.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
-            buffer.addVertex(pose, 1.0f - 0.5f, 1.0f - 0.5f, 0.0f).setColor(color).setUv(1.0f, 0.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
-            buffer.addVertex(pose, 1.0f - 0.5f, 0.0f - 0.5f, 0.0f).setColor(color).setUv(1.0f, 1.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
+            collector.submitCustomGeometry(ps, SimRenderTypes.lock(), (pose, buffer) -> {
+                final int color = 0xffffffff;
+                buffer.addVertex(pose, 0.0f - 0.5f, 0.0f - 0.5f, 0.0f).setColor(color).setUv(0.0f, 1.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
+                buffer.addVertex(pose, 0.0f - 0.5f, 1.0f - 0.5f, 0.0f).setColor(color).setUv(0.0f, 0.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
+                buffer.addVertex(pose, 1.0f - 0.5f, 1.0f - 0.5f, 0.0f).setColor(color).setUv(1.0f, 0.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
+                buffer.addVertex(pose, 1.0f - 0.5f, 0.0f - 0.5f, 0.0f).setColor(color).setUv(1.0f, 1.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
+            });
 
             ps.popPose();
         }

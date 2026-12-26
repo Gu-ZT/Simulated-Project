@@ -1,7 +1,6 @@
 package dev.eriksonn.aeronautics.content.blocks.propeller.small.smart_propeller;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.AllPartialModels;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import dev.eriksonn.aeronautics.content.blocks.propeller.small.SimplePropellerRenderer;
@@ -9,9 +8,10 @@ import dev.eriksonn.aeronautics.index.AeroPartialModels;
 import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -25,14 +25,12 @@ public class SmartPropellerRenderer extends SimplePropellerRenderer<SmartPropell
     }
 
     @Override
-    public void renderSafe(final SmartPropellerBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
+    public void renderSafe(final SmartPropellerBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector collector, final int light, final int overlay) {
         final BlockState state = this.getRenderedBlockState(be);
         final RenderType type = this.getRenderType(be, state);
-        renderRotatingBuffer(be, this.getRotatedModel(be, state), ms, buffer.getBuffer(type), light);
+        renderRotatingBuffer(be, this.getRotatedModel(be, state), ms, collector, type, light);
 
         final Direction.Axis horizontal = state.getValue(BlockStateProperties.HORIZONTAL_AXIS);
-
-        final VertexConsumer vb = buffer.getBuffer(RenderType.solid());
 
         final SuperByteBuffer propeller = CachedBuffers.partialFacing(this.getCurrentModel(be), state, Direction.UP)
                 .light(light);
@@ -59,8 +57,9 @@ public class SmartPropellerRenderer extends SimplePropellerRenderer<SmartPropell
         hinge.translate(0, -1 / 16f, 0);
         hinge.rotateCentered(AngleHelper.rad(90), Direction.EAST);
 
-        propeller.renderInto(ms, vb);
-        hinge.renderInto(ms, vb);
+        final RenderType solid = RenderTypes.solidMovingBlock();
+        propeller.submitInto(ms, collector, solid);
+        hinge.submitInto(ms, collector, solid);
     }
 
     @Override

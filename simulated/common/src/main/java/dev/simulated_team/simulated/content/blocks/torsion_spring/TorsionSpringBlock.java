@@ -20,8 +20,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
 
 public class TorsionSpringBlock extends DirectionalKineticBlock implements IBE<TorsionSpringBlockEntity>, ExtraKinetics.ExtraKineticsBlock, IDirectionalAnalogOutput {
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
@@ -52,8 +54,8 @@ public class TorsionSpringBlock extends DirectionalKineticBlock implements IBE<T
     }
 
     @Override
-    protected void neighborChanged(final BlockState blockState, final Level level, final BlockPos blockPos, final Block block, final BlockPos blockPos2, final boolean bl) {
-        super.neighborChanged(blockState, level, blockPos, block, blockPos2, bl);
+    protected void neighborChanged(final BlockState blockState, final Level level, final BlockPos blockPos, final Block block, final @Nullable Orientation orientation, final boolean bl) {
+        super.neighborChanged(blockState, level, blockPos, block, orientation, bl);
         final boolean signal = level.hasNeighborSignal(blockPos);
         if (signal != blockState.getValue(POWERED)) {
             level.setBlock(blockPos, blockState.setValue(POWERED, signal), 2); // idk what this magic number does... copied from DiodeBlock
@@ -71,7 +73,7 @@ public class TorsionSpringBlock extends DirectionalKineticBlock implements IBE<T
         final Direction facing = blockState.getValue(FACING);
         final TorsionSpringBlockEntity be = this.getBlockEntity(level, blockPos);
 
-        final float frac = Mth.clamp (be.getAngle() / be.angleInput.getValue(), -1, 1);
+        final float frac = Math.clamp(be.getAngle() / be.angleInput.getValue(), -1, 1);
         if (Math.abs(be.getAngle()) < 0.99) {
             return 0;
         }

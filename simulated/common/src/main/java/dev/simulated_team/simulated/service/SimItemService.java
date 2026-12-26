@@ -9,7 +9,7 @@ public interface SimItemService {
     SimItemService INSTANCE = ServiceUtil.load(SimItemService.class);
 
     static DyeColor getDyeColor(final ItemStack itemStack) {
-        return itemStack.getItem() instanceof final DyeItem dyeItem ? dyeItem.getDyeColor() : null;
+        return DyeColor.getColor(itemStack);
     }
 
     int getBurnTime(final ItemStack stack);

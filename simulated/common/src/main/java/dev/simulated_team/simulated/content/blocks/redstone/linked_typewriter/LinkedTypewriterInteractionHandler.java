@@ -50,11 +50,11 @@ public class LinkedTypewriterInteractionHandler {
         presetKeys.put(InputConstants.KEY_RIGHT, 12);
         presetKeys.put(InputConstants.KEY_SPACE, 13);
         presetKeys.put(InputConstants.KEY_0, 12);
-        presetKeys.put(InputConstants.KEY_KP_0, 12);
+        presetKeys.put(InputConstants.KEY_NUMPAD0, 12);
 
         for (int i = 0; i < 9; i++) {
             presetKeys.put(InputConstants.KEY_1 + i, i);
-            presetKeys.put(InputConstants.KEY_KP_1 + i, i);
+            presetKeys.put(InputConstants.KEY_NUMPAD1 + i, i);
         }
     }
 
@@ -141,8 +141,9 @@ public class LinkedTypewriterInteractionHandler {
                     }
                 }
 
+                final net.minecraft.client.input.KeyEvent keyEvent = new net.minecraft.client.input.KeyEvent(key, scanCode, modifiers, false);
                 for (final KeyMapping control : ControlsUtil.getControls()) {
-                    if (control.matches(key, scanCode)) {
+                    if (control.matches(keyEvent)) {
                         control.consumeClick();
                         control.setDown(false);
                         break;
@@ -157,8 +158,9 @@ public class LinkedTypewriterInteractionHandler {
     }
 
     public static void preventPress(final int key, final int scanCode) {
+        final net.minecraft.client.input.KeyEvent keyEvent = new net.minecraft.client.input.KeyEvent(key, scanCode, 0, false);
         for (final KeyMapping mapping : Minecraft.getInstance().options.keyMappings) {
-            if (mapping.matches(key, scanCode)) {
+            if (mapping.matches(keyEvent)) {
                 // TODO: there might be a better, more robust way to prevent keystrokes from propagating
                 mapping.consumeClick();
                 mapping.setDown(false);
@@ -225,7 +227,7 @@ public class LinkedTypewriterInteractionHandler {
 
             linkedControllerItems = emptyData;
         } else {
-            linkedControllerItems = new ObjectArrayList<>(linkedControllerData.stream().toList());
+            linkedControllerItems = new ObjectArrayList<>(linkedControllerData.itemCopies().toList());
 
             while (linkedControllerItems.size() < 12) {
                 linkedControllerItems.add(ItemStack.EMPTY);

@@ -108,7 +108,7 @@ public class LinkedTypewriterItemBindHandler {
                 LinkedTypewriterInteractionHandler.preventPress(key, scanCode);
 
                 SimLang.builder()
-                        .translate("linked_typewriter.bind_success", InputConstants.getKey(key, scanCode).getDisplayName().getString())
+                        .translate("linked_typewriter.bind_success", InputConstants.getKey(new net.minecraft.client.input.KeyEvent(key, scanCode, 0, false)).getDisplayName().getString())
                         .sendStatus(Minecraft.getInstance().player);
             }
         }

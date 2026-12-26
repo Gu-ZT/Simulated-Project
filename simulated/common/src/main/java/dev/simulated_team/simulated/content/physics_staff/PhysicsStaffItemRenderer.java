@@ -2,7 +2,6 @@ package dev.simulated_team.simulated.content.physics_staff;
 
 import net.minecraft.util.LightCoordsUtil;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.simibubi.create.foundation.item.render.CustomRenderedItemModel;
@@ -20,8 +19,8 @@ import net.createmod.catnip.animation.AnimationTickHolder;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -49,7 +48,8 @@ public class PhysicsStaffItemRenderer extends CustomRenderedItemModelRenderer {
 
         final Vector4f v4 = new Vector4f((float) focusPoint.x, (float) focusPoint.y, (float) focusPoint.z, 1.0f);
 
-        final Matrix4f actualProjMat = gameRenderer.getProjectionMatrix(gameRenderer.getFov(camera, AnimationTickHolder.getPartialTicks(), true));
+        final Matrix4f projMat = gameRenderer.gameRenderState().levelRenderState.cameraRenderState.projectionMatrix;
+        final Matrix4f actualProjMat = projMat != null ? new Matrix4f(projMat) : new Matrix4f();
         actualProjMat.invert(new Matrix4f()).transform(v4);
 
         Matrix4f mat = itemProjMat;
@@ -61,7 +61,7 @@ public class PhysicsStaffItemRenderer extends CustomRenderedItemModelRenderer {
         focusPoint.set(v4.x, v4.y, v4.z);
         orientation.transform(focusPoint);
 
-        final double fov = gameRenderer.getFov(camera, pt, true);
+        final double fov = Math.max(1.0, camera.getFov());
         focusPoint.mul(100 / fov);
 
         return JOMLConversion.toMojang(focusPoint);
@@ -69,7 +69,7 @@ public class PhysicsStaffItemRenderer extends CustomRenderedItemModelRenderer {
 
     @Override
     protected void render(final ItemStack stack, final CustomRenderedItemModel model, final PartialItemModelRenderer renderer, final ItemDisplayContext context, final PoseStack ms,
-                          final MultiBufferSource buffer, final int light, final int overlay) {
+                          final SubmitNodeCollector collector, final int light, final int overlay) {
         float openAmount = 0;
         float cubeScale = 0;
         final PhysicsStaffClientHandler clientHandler = SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER;
@@ -113,34 +113,33 @@ public class PhysicsStaffItemRenderer extends CustomRenderedItemModelRenderer {
                 rotation.transformInverse(dirToAnchor);
 
                 final Quaternionf quat = SimMathUtils.getQuaternionfFromVectorRotation(new Vector3d(0.0, 0.0, -1.0), dirToAnchor);
-                ms.mulPose(utilQuat.identity().rotateY(-Mth.HALF_PI));
-                ms.mulPose(quat.slerp(utilQuat.identity(), 0.6f));
-                ms.mulPose(utilQuat.identity().rotateY(Mth.HALF_PI));
+                ms.rotate(utilQuat.identity().rotateY(-Mth.HALF_PI));
+                ms.rotate(quat.slerp(utilQuat.identity(), 0.6f));
+                ms.rotate(utilQuat.identity().rotateY(Mth.HALF_PI));
             }
             final float tiltMultiplier = context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND ? -1.0f : 1.0f;
 
-            ms.mulPose(utilQuat.identity().rotateZ((float) Math.toRadians((tiltAmount * 0.5 + 0.5) * -61.0f) * tiltMultiplier));
+            ms.rotate(utilQuat.identity().rotateZ((float) Math.toRadians((tiltAmount * 0.5 + 0.5) * -61.0f) * tiltMultiplier));
         }
 
 
-        renderer.render(model.getOriginalModel(), Sheets.cutoutBlockSheet(), light);
+        renderer.render(model.getOriginalModel(), RenderTypes.cutoutMovingBlock(), light);
 
         renderer.render(SimPartialModels.PHYSICS_STAFF_CORE.get(), SimRenderTypes.itemGlowingSolid(shadersActive), LightCoordsUtil.FULL_BRIGHT);
         renderer.render(SimPartialModels.PHYSICS_STAFF_CORE_GLOW.get(), SimRenderTypes.itemGlowingTranslucent(shadersActive), LightCoordsUtil.FULL_BRIGHT);
-        final float worldTime = AnimationTickHolder.getRenderTime() / 20;
 
         ms.pushPose();
         ms.translate(0, 6.5 / 16.0, 0);
-        renderer.render(SimPartialModels.PHYSICS_STAFF_RING.get(), Sheets.cutoutBlockSheet(), light);
+        renderer.render(SimPartialModels.PHYSICS_STAFF_RING.get(), RenderTypes.cutoutMovingBlock(), light);
         ms.popPose();
 
         ms.translate(0, 9 / 16.0, 0);
         for (int i = 0; i < 2; i++) {
             ms.pushPose();
-            ms.mulPose(Axis.YP.rotationDegrees(i * 180));
+            ms.rotate(Axis.YP.rotationDegrees(i * 180));
             ms.translate(-3 / 16.0, 0, 0);
-            ms.mulPose(Axis.ZP.rotationDegrees(openAmount * 20));
-            renderer.render(SimPartialModels.PHYSICS_STAFF_SIGMA.get(), Sheets.cutoutBlockSheet(), light);
+            ms.rotate(Axis.ZP.rotationDegrees(openAmount * 20));
+            renderer.render(SimPartialModels.PHYSICS_STAFF_SIGMA.get(), RenderTypes.cutoutMovingBlock(), light);
             ms.popPose();
         }
         ms.translate(0, 6 / 16.0, 0);
@@ -167,16 +166,14 @@ public class PhysicsStaffItemRenderer extends CustomRenderedItemModelRenderer {
             final Vector3f focusPoint = new Vector3f();
             ms.last().pose().transformPosition(focusPoint);
 
-            itemProjMat.set(RenderSystem.getProjectionMatrix());
+            final Matrix4f projMat = minecraft.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.projectionMatrix;
+            if (projMat != null) {
+                itemProjMat.set(projMat);
+            }
             focusPos.set(focusPoint.x, focusPoint.y, focusPoint.z);
         }
 
         ms.scale(1.2f, 1.2f, 1.2f);
         renderer.render(SimPartialModels.PHYSICS_STAFF_OUTER_CUBE.get(), SimRenderTypes.itemGlowingTranslucent(shadersActive), LightCoordsUtil.FULL_BRIGHT);
-
-        // Iris doesn't allow individual render types to be ended, so all batches must be ended for the translucent parts to draw correctly
-        if (IrisSupport.isIrisPresent() && !shadersActive) {
-            Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
-        }
     }
 }

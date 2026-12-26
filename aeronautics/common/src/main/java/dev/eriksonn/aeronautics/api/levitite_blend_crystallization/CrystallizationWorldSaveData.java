@@ -1,41 +1,64 @@
 package dev.eriksonn.aeronautics.api.levitite_blend_crystallization;
 
-import net.minecraft.core.HolderLookup;
+import com.mojang.serialization.Codec;
+import dev.eriksonn.aeronautics.Aeronautics;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import org.jspecify.annotations.Nullable;
 
 public class CrystallizationWorldSaveData extends SavedData {
 	public static final String ID = "aeronautics_levitite_data";
-	
-	Level level;
-	
-	@Override
-	public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
-		ListTag list = new ListTag();
-		LevititeCrystallizerManager.saveData(list, level);
-		tag.put("Levitite Manager Data", list);
-		
-		return tag;
+
+	public static final Codec<CrystallizationWorldSaveData> CODEC = CompoundTag.CODEC.xmap(
+			CrystallizationWorldSaveData::fromTag,
+			CrystallizationWorldSaveData::toTag
+	);
+
+	public static final SavedDataType<CrystallizationWorldSaveData> TYPE = new SavedDataType<>(
+			Aeronautics.path(ID),
+			CrystallizationWorldSaveData::new,
+			CODEC
+	);
+
+	@Nullable
+	private Level level;
+	@Nullable
+	private CompoundTag pendingTag;
+
+	public CrystallizationWorldSaveData() {
 	}
 
-	public static CrystallizationWorldSaveData load(ServerLevel level, CompoundTag tag, final HolderLookup.Provider registries) {
-		CrystallizationWorldSaveData data = new CrystallizationWorldSaveData();
-		data.level = level;
-
-		LevititeCrystallizerManager.loadData(tag, level);
-
+	private static CrystallizationWorldSaveData fromTag(final CompoundTag tag) {
+		final CrystallizationWorldSaveData data = new CrystallizationWorldSaveData();
+		data.pendingTag = tag.copy();
 		return data;
 	}
 
-	public static CrystallizationWorldSaveData get(ServerLevel level) {
-		CrystallizationWorldSaveData data = level.getChunkSource().getDataStorage().computeIfAbsent(
-				new SavedData.Factory<>(CrystallizationWorldSaveData::new, (nbt, lookup) -> load(level, nbt, lookup), null),
-				CrystallizationWorldSaveData.ID);
+	private CompoundTag toTag() {
+		final CompoundTag tag = new CompoundTag();
+		if (this.level != null) {
+			final ListTag list = new ListTag();
+			LevititeCrystallizerManager.saveData(list, this.level);
+			tag.put("Levitite Manager Data", list);
+		} else if (this.pendingTag != null) {
+			return this.pendingTag.copy();
+		}
+		return tag;
+	}
 
-		data.level = level;
+	public static CrystallizationWorldSaveData get(final ServerLevel level) {
+		final CrystallizationWorldSaveData data = level.getChunkSource().getDataStorage().computeIfAbsent(TYPE);
+		if (data.level != level) {
+			data.level = level;
+			if (data.pendingTag != null) {
+				LevititeCrystallizerManager.loadData(data.pendingTag, level);
+				data.pendingTag = null;
+			}
+		}
 		return data;
 	}
 }

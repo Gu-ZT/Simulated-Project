@@ -30,18 +30,18 @@ import net.createmod.catnip.theme.Color;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Renderable;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.createmod.catnip.data.Pair;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.Tuple;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import org.joml.*;
@@ -129,7 +129,7 @@ public class DiagramScreen extends AbstractSimiScreen {
         screen.updateViewportOrientation();
 
         minecraft.gui.setScreen(screen);
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VILLAGER_WORK_CARTOGRAPHER, 1.0f));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(Holder.direct(SoundEvents.VILLAGER_WORK_CARTOGRAPHER), 1.0f, 0.25f));
     }
 
     private void updateViewportOrientation() {
@@ -178,7 +178,7 @@ public class DiagramScreen extends AbstractSimiScreen {
 
         final DiagramButton forceButton = new DiagramButton(SimGUITextures.DIAGRAM_ICON_FORCES, diagramX + 9, diagramY + 9, Component.empty(), () -> {
             this.paperVisible = !this.paperVisible;
-            this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F));
+            this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F, 0.25F));
         }).setDiagramTooltip(() -> SimLang.translate("contraption_diagram.toggle_paper").component());
 
         this.mergeButton = new DiagramButton(this.getMergeIcon(), diagramX + 9, diagramY + 9 + 20, Component.empty(), () -> {
@@ -243,7 +243,7 @@ public class DiagramScreen extends AbstractSimiScreen {
 
         this.config.setYaw(this.config.yaw() + yawSteps * 90.0f);
         this.config.setPitch(Math.clamp(this.config.pitch() + pitchSteps * 90.0f, -90.0f, 90.0f));
-        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VILLAGER_WORK_CARTOGRAPHER, 1.0f));
+        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(Holder.direct(SoundEvents.VILLAGER_WORK_CARTOGRAPHER), 1.0f, 0.25f));
 
         this.updateViewportOrientation();
         this.setConfigDirty();
@@ -267,11 +267,11 @@ public class DiagramScreen extends AbstractSimiScreen {
     }
 
     // this is horrid :(
-    private HashMap<Identifier, Tuple<Greeble, ArrayList<Greeble.TextureSlice>>> genGreebleSet(final RandomSource random) {
-        final HashMap<Identifier, Tuple<Greeble, ArrayList<Greeble.TextureSlice>>> greebleSet = new HashMap<>();
+    private HashMap<Identifier, Pair<Greeble, ArrayList<Greeble.TextureSlice>>> genGreebleSet(final RandomSource random) {
+        final HashMap<Identifier, Pair<Greeble, ArrayList<Greeble.TextureSlice>>> greebleSet = new HashMap<>();
 
         for (final Map.Entry<Identifier, Greeble> entry : SimResourceManagers.GREEBLE.entrySet()) {
-            greebleSet.put(entry.getKey(), new Tuple<>(entry.getValue(), entry.getValue().shuffled()));
+            greebleSet.put(entry.getKey(), Pair.of(entry.getValue(), entry.getValue().shuffled()));
         }
 
         return greebleSet;
@@ -299,7 +299,7 @@ public class DiagramScreen extends AbstractSimiScreen {
     private void addGreebles(final int diagramX, final int diagramY) {
         final RandomSource random = this.subLevel.getLevel().getRandom();
 
-        final HashMap<Identifier, Tuple<Greeble, ArrayList<Greeble.TextureSlice>>> greebleSet = this.genGreebleSet(random);
+        final HashMap<Identifier, Pair<Greeble, ArrayList<Greeble.TextureSlice>>> greebleSet = this.genGreebleSet(random);
         final List<AABB> placed = new ObjectArrayList<>();
 
         // Avoid top-left region (diagram buttons are placed there)
@@ -314,7 +314,7 @@ public class DiagramScreen extends AbstractSimiScreen {
         for (int i = 0; i < greebles; i++) {
             final Identifier greebleID = this.randomGreeble(random);
             final Greeble greeble = SimResourceManagers.GREEBLE.get(greebleID);
-            final ArrayList<Greeble.TextureSlice> slices = greebleSet.get(greebleID).getB();
+            final ArrayList<Greeble.TextureSlice> slices = greebleSet.get(greebleID).getSecond();
             if (slices.isEmpty()) {
                 continue;
             }
@@ -337,7 +337,7 @@ public class DiagramScreen extends AbstractSimiScreen {
             }
 
             placed.add(box);
-            this.addRenderableOnly(new GreebleRenderable(x + diagramX, y + diagramY, greeble.width(), greeble.height(), greeble.texture(), slice));
+            this.renderables.add(new GreebleRenderable(x + diagramX, y + diagramY, greeble.width(), greeble.height(), greeble.texture(), slice));
         }
     }
 
@@ -385,7 +385,7 @@ public class DiagramScreen extends AbstractSimiScreen {
 
     @Override
     protected void renderWindowBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float partialTicks) {
-        graphics.fill(0, 0, this.width, this.height, -10, 0x4fffffff);
+        graphics.fill(0, 0, this.width, this.height, 0x4fffffff);
     }
 
     @Override
@@ -418,15 +418,13 @@ public class DiagramScreen extends AbstractSimiScreen {
     }
 
     @Override
-    public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
-        final boolean widgetPress = super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+        final double mouseX = event.x();
+        final double mouseY = event.y();
+        final boolean widgetPress = super.mouseClicked(event, doubleClick);
 
         final boolean withinNote = this.note.contains(mouseX, mouseY);
         if (withinNote || (!widgetPress && this.contains(mouseX, mouseY) /*&& this.isMagnifying()*/)) {
-//            if (!withinNote) {
-//                this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SimSoundEvents.DIAGRAM_TAP.event(), 1.0f));
-//            }
-
             MAGNIFYING_CENTER.set(mouseX, mouseY);
         }
 
@@ -434,8 +432,10 @@ public class DiagramScreen extends AbstractSimiScreen {
     }
 
     @Override
-    public boolean mouseReleased(final double mouseX, final double mouseY, final int button) {
-        final boolean parent = super.mouseReleased(mouseX, mouseY, button);
+    public boolean mouseReleased(final MouseButtonEvent event) {
+        final double mouseX = event.x();
+        final double mouseY = event.y();
+        final boolean parent = super.mouseReleased(event);
 
         this.updateNote(mouseX, mouseY, parent);
 
@@ -456,7 +456,7 @@ public class DiagramScreen extends AbstractSimiScreen {
             if (this.pointsWithinNote(MAGNIFYING_MAX, MAGNIFYING_MIN)) {
                 this.note.handleInternalUpdate(MAGNIFYING_MAX, MAGNIFYING_MIN);
 
-                this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VILLAGER_WORK_CARTOGRAPHER, 1.0f));
+                this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(Holder.direct(SoundEvents.VILLAGER_WORK_CARTOGRAPHER), 1.0f, 0.25f));
             }
 
             return;
@@ -479,7 +479,7 @@ public class DiagramScreen extends AbstractSimiScreen {
         this.setConfigDirty();
         this.magnifying = false;
 
-        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VILLAGER_WORK_CARTOGRAPHER, 1.0f));
+        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(Holder.direct(SoundEvents.VILLAGER_WORK_CARTOGRAPHER), 1.0f, 0.25f));
     }
 
     /**
@@ -500,23 +500,27 @@ public class DiagramScreen extends AbstractSimiScreen {
 
     @Override
     protected void renderWindow(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float partialTicks) {
-        final PoseStack ps = graphics.pose();
+        final Matrix3x2fStack ps = graphics.pose();
 
         if (this.subLevel.isRemoved() || this.diagram.isRemoved()) {
             this.onClose();
             return;
         }
 
-        this.note.renderWidget(graphics, mouseX, mouseY, partialTicks);
+        this.note.extractWidgetRenderState(graphics);
         this.renderContents(this.subLevel, partialTicks);
 
         // genuinely how can this be null they are assigned values in the constructor
         if (this.turnDownButton != null && this.turnUpButton != null) {
-            this.turnDownButton.visible = this.turnDownButton.active = this.config.pitch() < 45.0f;
-            this.turnUpButton.visible = this.turnUpButton.active = this.config.pitch() > -45.0f;
+            final boolean canDown = this.config.pitch() < 45.0f;
+            final boolean canUp = this.config.pitch() > -45.0f;
+            this.turnDownButton.setVisible(canDown);
+            this.turnDownButton.active = canDown;
+            this.turnUpButton.setVisible(canUp);
+            this.turnUpButton.active = canUp;
         }
 
-        ps.pushPose();
+        ps.pushMatrix();
 
         for (final DiagramForceGroupToggle widget : this.forceToggleWidgets) {
             widget.active = this.paperVisible;
@@ -528,32 +532,31 @@ public class DiagramScreen extends AbstractSimiScreen {
         final int diagramY = this.height / 2 - DIAGRAM_TEXTURE.height / 2;
 
         // Render config paper
-        ps.pushPose();
-        ps.translate(diagramX, diagramY, 0);
-        ps.translate(-this.getPaperOffset(partialTicks), 0, 0.0f);
+        ps.pushMatrix();
+        ps.translate(diagramX, diagramY);
+        ps.translate(-this.getPaperOffset(partialTicks), 0.0f);
         SimGUITextures.DIAGRAM_PAPER.render(graphics, 0, 0);
-        ps.popPose();
+        ps.popMatrix();
 
         for (final DiagramForceGroupToggle widget : this.forceToggleWidgets) {
-            widget.render(graphics, mouseX, mouseY, partialTicks);
+            widget.extractRenderState(graphics);
         }
 
         // Render diagram
-        ps.translate(diagramX, diagramY, 0);
+        ps.translate(diagramX, diagramY);
 
         // Main background
         DIAGRAM_TEXTURE.render(graphics, 0, 0);
 
         final String text = this.subLevel.getName();
 
-        ps.pushPose();
-        ps.translate(0, 0, 1);
+        ps.pushMatrix();
         if (text != null && !text.isEmpty()) {
             final int footerW = this.font.width(text);
             graphics.fill(DIAGRAM_TEXTURE.width - footerW - 7, DIAGRAM_TEXTURE.height - 5 - this.font.lineHeight, DIAGRAM_TEXTURE.width - 4, DIAGRAM_TEXTURE.height - 3, BG_COLOR.getRGB());
-            graphics.drawString(this.font, text, DIAGRAM_TEXTURE.width - footerW - 5, DIAGRAM_TEXTURE.height - 3 - this.font.lineHeight, TEXT_COLOR.getRGB(), false);
+            graphics.text(this.font, text, DIAGRAM_TEXTURE.width - footerW - 5, DIAGRAM_TEXTURE.height - 3 - this.font.lineHeight, TEXT_COLOR.getRGB(), false);
         }
-        ps.popPose();
+        ps.popMatrix();
 
         this.renderArrows(graphics,
                 mouseX,
@@ -570,13 +573,13 @@ public class DiagramScreen extends AbstractSimiScreen {
             this.renderCenterOfMass(graphics);
         }
 
-        ps.popPose();
+        ps.popMatrix();
 
     }
 
     @Override
     protected void renderWindowForeground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float partialTicks) {
-        final PoseStack ps = graphics.pose();
+        final Matrix3x2fStack ps = graphics.pose();
 
         this.renderMagnificationHighlight(graphics, mouseX, mouseY, ps);
 
@@ -589,7 +592,7 @@ public class DiagramScreen extends AbstractSimiScreen {
         super.renderWindowForeground(graphics, mouseX, mouseY, partialTicks);
     }
 
-    private void renderMagnificationHighlight(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final PoseStack ps) {
+    private void renderMagnificationHighlight(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final Matrix3x2fStack ps) {
         final boolean initiallyWithinNote = this.note.contains(MAGNIFYING_CENTER.x, MAGNIFYING_CENTER.y);
 
         this.updateMagnificationBox(mouseX, mouseY);
@@ -599,8 +602,7 @@ public class DiagramScreen extends AbstractSimiScreen {
         }
 
         if (initiallyWithinNote || (/*this.isMagnifying() && */this.contains(MAGNIFYING_CENTER.x, MAGNIFYING_CENTER.y))) {
-            ps.pushPose();
-            ps.translate(0, 0, 1);
+            ps.pushMatrix();
 
             final Vector2d min = new Vector2d(MAGNIFYING_MIN);
             final Vector2d max = new Vector2d(MAGNIFYING_MAX);
@@ -617,20 +619,20 @@ public class DiagramScreen extends AbstractSimiScreen {
                 this.clamp(max);
             }
 
-            final double startX = min.x;
-            final double startY = min.y;
-            final double endX = max.x;
-            final double endY = max.y;
+            final int startX = (int) min.x;
+            final int startY = (int) min.y;
+            final int endX = (int) max.x;
+            final int endY = (int) max.y;
             final int fillColor = valid ? 0x40fffcfc : 0x40aaaaaa;
             final int color = valid ? 0x90ffffff : 0x90ffaaaa;
 
-            graphics.fill((int) startX, (int) startY, (int) endX, (int) endY, fillColor);
-            graphics.hLine((int) startX, (int) endX, (int) startY, color);
-            graphics.hLine((int) startX, (int) endX, (int) endY, color);
-            graphics.vLine((int) startX, (int) startY, (int) endY, color);
-            graphics.vLine((int) endX, (int) startY, (int) endY, color);
+            graphics.fill(startX, startY, endX, endY, fillColor);
+            graphics.fill(startX, startY, endX + 1, startY + 1, color);
+            graphics.fill(startX, endY, endX + 1, endY + 1, color);
+            graphics.fill(startX, startY, startX + 1, endY + 1, color);
+            graphics.fill(endX, startY, endX + 1, endY + 1, color);
 
-            ps.popPose();
+            ps.popMatrix();
         }
     }
 
@@ -678,7 +680,7 @@ public class DiagramScreen extends AbstractSimiScreen {
             final Map<ForceGroup, List<ForceClusterFinder.Cluster>> clusters = new HashMap<>();
 
             for (final Identifier groupId : this.config.enabledForceGroups()) {
-                final ForceGroup group = ForceGroups.REGISTRY.get(groupId);
+                final ForceGroup group = ForceGroups.REGISTRY.getValue(groupId);
                 assert group != null;
 
                 final List<QueuedForceGroup.PointForce> forces = this.serverData.forces().get(group);
@@ -694,7 +696,7 @@ public class DiagramScreen extends AbstractSimiScreen {
             }
 
             for (final Identifier groupId : this.config.enabledForceGroups()) {
-                final ForceGroup group = ForceGroups.REGISTRY.get(groupId);
+                final ForceGroup group = ForceGroups.REGISTRY.getValue(groupId);
                 assert group != null;
 
                 final List<ForceClusterFinder.Cluster> cluster = clusters.get(group);
@@ -756,10 +758,8 @@ public class DiagramScreen extends AbstractSimiScreen {
         final double facingDot = orientation.transformInverse(globalFirstDir, new Vector3d()).dot(OrientedBoundingBox3d.FORWARD);
 
         if (Math.abs(facingDot) > 0.85) {
-            final PoseStack ps = graphics.pose();
-            ps.pushPose();
-
-            ps.translate(0.0, 0.0, 1.0f);
+            final Matrix3x2fStack ps = graphics.pose();
+            ps.pushMatrix();
 
             // tooltip time!
             if (mousePos.sub(originCoords, new Vector2d()).lengthSquared() < 8.0 * 8.0) {
@@ -774,7 +774,7 @@ public class DiagramScreen extends AbstractSimiScreen {
                 SimGUITextures.DIAGRAM_ICON_ARROW_OUT_PAGE.render(graphics, (int) originCoords.x - 8, (int) originCoords.y - 8, new Color(color));
             }
 
-            ps.popPose();
+            ps.popMatrix();
             return;
         }
 
@@ -795,10 +795,6 @@ public class DiagramScreen extends AbstractSimiScreen {
         final int x2 = (int) resultCoords.x();
         final int y2 = (int) resultCoords.y();
 
-        final MultiBufferSource.BufferSource bufferSource = graphics.bufferSource();
-        final VertexConsumer builder = bufferSource.getBuffer(RenderType.gui());
-        final Matrix4f pose = graphics.pose().last().pose();
-
         final Vector2d arrowLeft = new Vector2d(-arrowDir.y(), arrowDir.x()).mul(4.0);
         final Vector2d arrowRight = new Vector2d(arrowDir.y(), -arrowDir.x()).mul(4.0);
 
@@ -816,30 +812,23 @@ public class DiagramScreen extends AbstractSimiScreen {
         }
 
         // Draw base dot
-        final int z = 1;
         int inflation = 3;
-        builder.addVertex(pose, (float) x1 - inflation, (float) y1 - inflation, (float) z).setColor(shadowColor);
-        builder.addVertex(pose, (float) x1 - inflation, (float) y1 + 1 + inflation, (float) z).setColor(shadowColor);
-        builder.addVertex(pose, (float) x1 + 1 + inflation, (float) y1 + 1 + inflation, (float) z).setColor(shadowColor);
-        builder.addVertex(pose, (float) x1 + 1 + inflation, (float) y1 - inflation, (float) z).setColor(shadowColor);
+        graphics.fill(x1 - inflation, y1 - inflation, x1 + 1 + inflation, y1 + 1 + inflation, shadowColor);
 
         if (drawArrow) {
             // Arrow shadow
-            drawLine(builder, pose, x2, y2, (int) (x2 - arrowDir.x * headLen + arrowLeft.x), (int) (y2 - arrowDir.y * headLen + arrowLeft.y), shadowColor, 1);
-            drawLine(builder, pose, x2, y2, (int) (x2 - arrowDir.x * headLen + arrowRight.x), (int) (y2 - arrowDir.y * headLen + arrowRight.y), shadowColor, 1);
-            drawLine(builder, pose, x1, y1, x2, y2, shadowColor, 1);
+            drawLine(graphics, x2, y2, (int) (x2 - arrowDir.x * headLen + arrowLeft.x), (int) (y2 - arrowDir.y * headLen + arrowLeft.y), shadowColor, 1);
+            drawLine(graphics, x2, y2, (int) (x2 - arrowDir.x * headLen + arrowRight.x), (int) (y2 - arrowDir.y * headLen + arrowRight.y), shadowColor, 1);
+            drawLine(graphics, x1, y1, x2, y2, shadowColor, 1);
 
             // Actual arrow
-            drawLine(builder, pose, x2, y2, (int) (x2 - arrowDir.x * headLen + arrowLeft.x), (int) (y2 - arrowDir.y * headLen + arrowLeft.y), color, 0);
-            drawLine(builder, pose, x2, y2, (int) (x2 - arrowDir.x * headLen + arrowRight.x), (int) (y2 - arrowDir.y * headLen + arrowRight.y), color, 0);
-            drawLine(builder, pose, x1, y1, x2, y2, color, 0);
+            drawLine(graphics, x2, y2, (int) (x2 - arrowDir.x * headLen + arrowLeft.x), (int) (y2 - arrowDir.y * headLen + arrowLeft.y), color, 0);
+            drawLine(graphics, x2, y2, (int) (x2 - arrowDir.x * headLen + arrowRight.x), (int) (y2 - arrowDir.y * headLen + arrowRight.y), color, 0);
+            drawLine(graphics, x1, y1, x2, y2, color, 0);
         }
 
         inflation = 2;
-        builder.addVertex(pose, (float) x1 - inflation, (float) y1 - inflation, (float) z).setColor(color);
-        builder.addVertex(pose, (float) x1 - inflation, (float) y1 + 1 + inflation, (float) z).setColor(color);
-        builder.addVertex(pose, (float) x1 + 1 + inflation, (float) y1 + 1 + inflation, (float) z).setColor(color);
-        builder.addVertex(pose, (float) x1 + 1 + inflation, (float) y1 - inflation, (float) z).setColor(color);
+        graphics.fill(x1 - inflation, y1 - inflation, x1 + 1 + inflation, y1 + 1 + inflation, color);
     }
 
     private static void addForceArrowTooltip(final ForceGroup forceGroup, final int forceCount, final double forceMagnitude, final int color, final List<FormattedText> tooltipLines) {
@@ -857,9 +846,7 @@ public class DiagramScreen extends AbstractSimiScreen {
         return x >= padding && x < width - padding && y >= padding && y < height - padding;
     }
 
-    private static void drawLine(final VertexConsumer builder, final Matrix4f pose, int x1, int y1, final int x2, final int y2, final int color, final int inflation) {
-        // don't miss none of them pixels! you heard me!
-        final int z = 1;
+    private static void drawLine(final GuiGraphicsExtractor graphics, int x1, int y1, final int x2, final int y2, final int color, final int inflation) {
         final int dx = Math.abs(x2 - x1);
         final int dy = Math.abs(y2 - y1);
         final int sx = x1 < x2 ? 1 : -1;
@@ -867,10 +854,7 @@ public class DiagramScreen extends AbstractSimiScreen {
         int err = dx - dy;
 
         while (true) {
-            builder.addVertex(pose, (float) x1 - inflation, (float) y1 - inflation, (float) z).setColor(color);
-            builder.addVertex(pose, (float) x1 - inflation, (float) y1 + 1 + inflation, (float) z).setColor(color);
-            builder.addVertex(pose, (float) x1 + 1 + inflation, (float) y1 + 1 + inflation, (float) z).setColor(color);
-            builder.addVertex(pose, (float) x1 + 1 + inflation, (float) y1 - inflation, (float) z).setColor(color);
+            graphics.fill(x1 - inflation, y1 - inflation, x1 + 1 + inflation, y1 + 1 + inflation, color);
 
             if (x1 == x2 && y1 == y2) break;
 
@@ -904,11 +888,11 @@ public class DiagramScreen extends AbstractSimiScreen {
 
         final SimGUITextures tex = SimGUITextures.DIAGRAM_ICON_COM;
 
-        final PoseStack pose = graphics.pose();
-        pose.pushPose();
-        pose.translate(screenCoords.x - 8, screenCoords.y - 8, 0);
-        graphics.blit(tex.location, 0, 0, 5, tex.startX, tex.startY, tex.width, tex.height, tex.texWidth, tex.texHeight);
-        pose.popPose();
+        final Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate((float) (screenCoords.x - 8), (float) (screenCoords.y - 8));
+        graphics.blit(GuiPipeline.TEXTURED, tex.location, 0, 0, (float) tex.startX, (float) tex.startY, tex.width, tex.height, tex.texWidth, tex.texHeight);
+        pose.popMatrix();
     }
 
     /**
@@ -973,8 +957,8 @@ public class DiagramScreen extends AbstractSimiScreen {
     public record GreebleRenderable(int x, int y, int width, int height, Identifier texture,
                                     Greeble.TextureSlice slice) implements Renderable {
         @Override
-        public void render(final GuiGraphicsExtractor guiGraphics, final int i, final int i1, final float v) {
-            guiGraphics.blit(this.texture, this.x, this.y, this.slice.x(), this.slice.y(), this.slice.width(), this.slice.height(), this.width, this.height);
+        public void extractRenderState(final GuiGraphicsExtractor guiGraphics) {
+            guiGraphics.blit(GuiPipeline.TEXTURED, this.texture, this.x, this.y, (float) this.slice.x(), (float) this.slice.y(), this.slice.width(), this.slice.height(), this.width, this.height);
         }
     }
 }

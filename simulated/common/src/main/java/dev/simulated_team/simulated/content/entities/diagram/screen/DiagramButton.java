@@ -5,14 +5,15 @@ import dev.simulated_team.simulated.index.SimSoundEvents;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public class DiagramButton extends AbstractWidget {
@@ -31,8 +32,8 @@ public class DiagramButton extends AbstractWidget {
     }
 
     @Override
-    public void onClick(final double mouseX, final double mouseY) {
-        super.onClick(mouseX, mouseY);
+    public void onClick(final MouseButtonEvent event, final boolean doubleClick) {
+        super.onClick(event, doubleClick);
         this.onClick.run();
     }
 
@@ -45,18 +46,22 @@ public class DiagramButton extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(final GuiGraphicsExtractor guiGraphics, final int mouseX, final int mouseY, final float partialTicks) {
+    protected void extractWidgetRenderState(final GuiGraphicsExtractor guiGraphics) {
         this.texture.render(guiGraphics, this.getX() - 1, this.getY() - 1, this.isHovered() || this.iconSwitch.getAsBoolean() ? DiagramScreen.BUTTON_COLOR : DiagramScreen.DULL_BUTTON_COLOR);
 
         if (this.diagramTooltip != null && this.isHovered()) {
             final List<FormattedText> lines = List.of(this.diagramTooltip.get());
-            DiagramScreen.renderTooltip(guiGraphics, mouseX, mouseY, lines);
+            DiagramScreen.renderTooltip(guiGraphics, guiGraphics.mouseX(), guiGraphics.mouseY(), lines);
         }
     }
 
     @Override
     public void playDownSound(final SoundManager handler) {
-        handler.play(SimpleSoundInstance.forUI(SimSoundEvents.DIAGRAM_TAP.event(), 1.0F));
+        handler.play(SimpleSoundInstance.forUI(Holder.direct(SimSoundEvents.DIAGRAM_TAP.event()), 1.0F, 0.25F));
+    }
+
+    public void setVisible(final boolean visible) {
+        this.visible = visible;
     }
 
     @Override

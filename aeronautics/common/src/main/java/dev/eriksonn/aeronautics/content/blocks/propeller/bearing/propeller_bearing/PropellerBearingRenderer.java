@@ -10,27 +10,26 @@ import dev.eriksonn.aeronautics.index.AeroPartialModels;
 import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 public class PropellerBearingRenderer extends KineticBlockEntityRenderer<PropellerBearingBlockEntity> {
 
-
     public PropellerBearingRenderer(BlockEntityRendererProvider.Context context) {
         super(context);
     }
 
     @Override
-    protected void renderSafe(PropellerBearingBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer,
-							  int light, int overlay) {
+    protected void renderSafe(PropellerBearingBlockEntity be, float partialTicks, PoseStack ms, SubmitNodeCollector collector,
+                              int light, int overlay) {
 
         if (VisualizationManager.supportsVisualization(be.getLevel())) return;
 
-        super.renderSafe(be, partialTicks, ms, buffer, light, overlay);
+        super.renderSafe(be, partialTicks, ms, collector, light, overlay);
 
         final Direction facing = be.getBlockState()
                 .getValue(BlockStateProperties.FACING);
@@ -43,9 +42,9 @@ public class PropellerBearingRenderer extends KineticBlockEntityRenderer<Propell
         if (facing.getAxis()
                 .isHorizontal())
             superBuffer.rotateCentered(
-                    AngleHelper.rad(AngleHelper.horizontalAngle(facing.getOpposite())),Direction.UP);
-        superBuffer.rotateCentered(AngleHelper.rad(-90 - AngleHelper.verticalAngle(facing)),Direction.EAST);
-        superBuffer.renderInto(ms, buffer.getBuffer(RenderType.solid()));
+                    AngleHelper.rad(AngleHelper.horizontalAngle(facing.getOpposite())), Direction.UP);
+        superBuffer.rotateCentered(AngleHelper.rad(-90 - AngleHelper.verticalAngle(facing)), Direction.EAST);
+        superBuffer.submitInto(ms, collector, RenderTypes.solidMovingBlock());
     }
 
     @Override

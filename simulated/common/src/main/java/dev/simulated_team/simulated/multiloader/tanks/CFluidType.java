@@ -37,10 +37,10 @@ public record CFluidType(Fluid fluid, DataComponentPatch data) {
     }
 
     public static CFluidType read(final CompoundTag tag) {
-        final Fluid fluid = BuiltInRegistries.FLUID.get(Identifier.parse(tag.getString("Fluid")));
+        final Fluid fluid = BuiltInRegistries.FLUID.getValue(Identifier.parse(tag.getStringOr("Fluid", "minecraft:empty")));
         DataComponentPatch data = DataComponentPatch.EMPTY;
         if (tag.contains("data")) {
-            final DataResult<Pair<DataComponentPatch, Tag>> result = DataComponentPatch.CODEC.decode(NbtOps.INSTANCE, tag.getCompound("data"));
+            final DataResult<Pair<DataComponentPatch, Tag>> result = DataComponentPatch.CODEC.decode(NbtOps.INSTANCE, tag.getCompoundOrEmpty("data"));
             if (result.isError()) {
                 Simulated.LOGGER.warn(result.error().get().message());
             } else {
@@ -51,6 +51,17 @@ public record CFluidType(Fluid fluid, DataComponentPatch data) {
         return new CFluidType(fluid, data);
     }
 
+    public static boolean isSameFluid(final Fluid a, final Fluid b) {
+        if (a == b) {
+            return true;
+        }
+        if (a instanceof final net.minecraft.world.level.material.FlowingFluid fa
+                && b instanceof final net.minecraft.world.level.material.FlowingFluid fb) {
+            return fa.getSource().getType() == fb.getSource().getType();
+        }
+        return false;
+    }
+
     @Override
     public boolean equals(final Object obj) {
         if (this == obj) {
@@ -59,7 +70,7 @@ public record CFluidType(Fluid fluid, DataComponentPatch data) {
 
         if (obj instanceof CFluidType(Fluid fluid1, DataComponentPatch data1)) {
             // both haves tag, or both no haves tag
-            return this.fluid.isSame(fluid1) && this.data.equals(data1);
+            return isSameFluid(this.fluid, fluid1) && this.data.equals(data1);
         }
         return false;
     }

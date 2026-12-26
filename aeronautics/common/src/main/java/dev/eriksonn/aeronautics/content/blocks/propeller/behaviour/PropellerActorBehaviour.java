@@ -137,8 +137,8 @@ public class PropellerActorBehaviour extends BlockEntityBehaviour implements IHa
         quat.transform(max);
         quat.transform(min);
 
-        min.add(JOMLConversion.toJOML(this.getPos().getCenter()));
-        max.add(JOMLConversion.toJOML(this.getPos().getCenter()));
+        min.add(JOMLConversion.atCenterOf(this.getPos()));
+        max.add(JOMLConversion.atCenterOf(this.getPos()));
 
         final BoundingBox3d aabb = new BoundingBox3d(min.x, min.y, min.z, max.x, max.y, max.z);
 
@@ -162,7 +162,7 @@ public class PropellerActorBehaviour extends BlockEntityBehaviour implements IHa
                 final Vec3 qc = entity.getBoundingBox().getCenter();
                 STORED_MUT_POS.set(qc.x, qc.y, qc.z);
 
-                final Vector3d temp = new Vector3d().set(JOMLConversion.toJOML(this.getPos().getCenter()));
+                final Vector3d temp = new Vector3d().set(JOMLConversion.atCenterOf(this.getPos()));
                 if (subLevel != null) {
                     subLevel.logicalPose().transformPosition(temp);
                 }
@@ -290,7 +290,7 @@ public class PropellerActorBehaviour extends BlockEntityBehaviour implements IHa
                 JOMLConversion.toMojang(end),
                 ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.ANY,
-                (Entity) null
+                CollisionContext.empty()
         ));
 
         final Vec3 hitPos = clip.getLocation();
@@ -325,12 +325,12 @@ public class PropellerActorBehaviour extends BlockEntityBehaviour implements IHa
             this.getWorld().addParticle(ParticleTypes.DUST_PLUME, hitPos.x, hitPos.y, hitPos.z, particleVelocity.x, particleVelocity.y, particleVelocity.z);
             if (hitState.is(BlockTags.MINEABLE_WITH_SHOVEL)) {
                 this.getWorld().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, hitState), hitPos.x, hitPos.y, hitPos.z, particleVelocity.x, particleVelocity.y, particleVelocity.z);
-            } else if (fluid.isSame(Fluids.WATER)) {
+            } else if (fluid == Fluids.WATER) {
                 this.getWorld().addParticle(ParticleTypes.SPLASH, hitPos.x, hitPos.y, hitPos.z, 0, 0, 0);
                 if (this.getWorld().getRandom().nextDouble() < 0.2)
                     this.getWorld().addParticle(ParticleTypes.BUBBLE, hitPos.x, hitPos.y, hitPos.z, 0, 0, 0);
 
-            } else if (fluid.isSame(Fluids.LAVA)) {
+            } else if (fluid == Fluids.LAVA) {
                 this.getWorld().addParticle(ParticleTypes.SMOKE, hitPos.x, hitPos.y, hitPos.z, 0, 0, 0);
                 if (this.getWorld().getRandom().nextDouble() < 0.2)
                     this.getWorld().addParticle(ParticleTypes.LAVA, hitPos.x, hitPos.y, hitPos.z, 0, 0, 0);
@@ -349,7 +349,7 @@ public class PropellerActorBehaviour extends BlockEntityBehaviour implements IHa
         if (this.particleSmoothing > 0)
             count = Math.log(count / this.particleSmoothing + 1) * this.particleSmoothing;
 
-        return Math.min((int) (count + this.getWorld().random.nextFloat()), this.maxParticleAmount);
+        return Math.min((int) (count + this.getWorld().getRandom().nextFloat()), this.maxParticleAmount);
     }
 
     public void setThrustDirection(final Vector3dc thrustDirection) {

@@ -3,10 +3,12 @@ package dev.simulated_team.simulated.data.advancements;
 import dev.anvilcraft.lib.v2.registrum.util.entry.ItemProviderEntry;
 import dev.simulated_team.simulated.util.SimColors;
 import net.minecraft.advancements.*;
-import net.minecraft.advancements.critereon.InventoryChangeTrigger;
-import net.minecraft.advancements.critereon.ItemPredicate;
-import net.minecraft.advancements.critereon.ItemUsedOnLocationTrigger;
+import net.minecraft.advancements.predicates.ItemPredicate;
+import net.minecraft.advancements.triggers.Criterion;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
+import net.minecraft.advancements.triggers.ItemUsedOnLocationTrigger;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -60,9 +63,16 @@ public class SimulatedAdvancement {
             this.builder.addCriterion("0", this.builtinTrigger.createCriterion(this.builtinTrigger.instance()));
         }
 
-        this.builder.display(t.icon, Component.translatable(this.titleKey()),
-                Component.translatable(this.descriptionKey()).withStyle(s -> s.withColor(SimColors.ADVANCABLE_GOLD)),
-                id.equals("root") ? this.background : null, t.type.advancementType, t.type.toast, t.type.announce, t.type.hide);
+        final ItemStackTemplate iconTemplate = ItemStackTemplate.fromNonEmptyStack(t.icon);
+        final Component titleComponent = Component.translatable(this.titleKey());
+        final Component descComponent = Component.translatable(this.descriptionKey()).withStyle(s -> s.withColor(SimColors.ADVANCABLE_GOLD));
+        if (id.equals("root")) {
+            this.builder.rootDisplay(iconTemplate, titleComponent, descComponent,
+                    this.background, t.type.advancementType, t.type.toast, t.type.announce, t.type.hide);
+        } else {
+            this.builder.display(iconTemplate, titleComponent, descComponent,
+                    t.type.advancementType, t.type.toast, t.type.announce, t.type.hide);
+        }
 
         if(t.type == TaskType.SECRET)
             this.description += SECRET_SUFFIX;
@@ -79,7 +89,9 @@ public class SimulatedAdvancement {
     public boolean isAlreadyAwardedTo(final Player player) {
         if (!(player instanceof final ServerPlayer sp))
             return true;
-        final AdvancementHolder advancement = sp.getServer()
+        if (sp.level().getServer() == null)
+            return true;
+        final AdvancementHolder advancement = sp.level().getServer()
                 .getAdvancements()
                 .get(Identifier.fromNamespaceAndPath(this.modid, this.id));
         if (advancement == null)
@@ -125,8 +137,8 @@ public class SimulatedAdvancement {
         if (this.parent != null)
             this.builder.parent(this.parent.datagenResult);
 
-        this.datagenResult = this.builder.save(t, Identifier.fromNamespaceAndPath(this.modid, this.id)
-                .toString());
+        this.datagenResult = this.builder.build(Identifier.fromNamespaceAndPath(this.modid, this.id));
+        t.accept(this.datagenResult);
     }
 
     public void provideLang(final BiConsumer<String, String> consumer) {
@@ -204,7 +216,7 @@ public class SimulatedAdvancement {
         }
 
         public Builder whenBlockPlaced(final Block block) {
-            return this.externalTrigger(ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(block));
+            return this.externalTrigger(ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(BuiltInRegistries.BLOCK, block));
         }
 
         public Builder whenIconCollected() {
@@ -213,7 +225,7 @@ public class SimulatedAdvancement {
 
         public Builder whenIconPlaced() {
             if(this.icon.getItem() instanceof final BlockItem blockItem) {
-                return this.externalTrigger(ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(blockItem.getBlock()));
+                return this.externalTrigger(ItemUsedOnLocationTrigger.TriggerInstance.placedBlock(BuiltInRegistries.BLOCK, blockItem.getBlock()));
             }
             return this.whenIconCollected();
         }
@@ -229,7 +241,7 @@ public class SimulatedAdvancement {
 
         public Builder whenItemCollected(final TagKey<Item> tag) {
             return this.externalTrigger(InventoryChangeTrigger.TriggerInstance
-                    .hasItems(ItemPredicate.Builder.item().of(tag).build()));
+                    .hasItems(ItemPredicate.Builder.item().of(BuiltInRegistries.ITEM, tag).build()));
         }
 
         public  Builder awardedForFree() {

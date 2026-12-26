@@ -1,15 +1,13 @@
 package dev.ryanhcode.offroad.data;
 
 import com.simibubi.create.AllTags;
-import com.simibubi.create.foundation.data.TagGen;
 import dev.anvilcraft.lib.v2.registrum.providers.ProviderType;
-import dev.anvilcraft.lib.v2.registrum.providers.RegistrateTagsProvider;
+import dev.anvilcraft.lib.v2.registrum.providers.RegistrumTagsProvider;
 import dev.ryanhcode.offroad.Offroad;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 
 public class OffroadTags {
 
@@ -34,8 +32,7 @@ public class OffroadTags {
             Offroad.getRegistrate().addDataGenerator(ProviderType.BLOCK_TAGS, OffroadTags.Blocks::genBlockTags);
         }
 
-        private static void genBlockTags(final RegistrateTagsProvider<Block> provIn) {
-            final TagGen.CreateTagsProvider<Block> prov = new TagGen.CreateTagsProvider<>(provIn, Block::builtInRegistryHolder);
+        private static void genBlockTags(final RegistrumTagsProvider.IntrinsicImpl<Block> prov) {
             prov.tag(BOREHEAD_EFFECTIVE)
                     .addTag(AllTags.commonBlockTag("ores"));
             prov.tag(BOREHEAD_SUPER_EFFECTIVE)

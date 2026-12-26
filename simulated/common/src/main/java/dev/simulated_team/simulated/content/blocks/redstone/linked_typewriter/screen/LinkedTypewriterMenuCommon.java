@@ -35,7 +35,7 @@ public abstract class LinkedTypewriterMenuCommon extends GhostItemMenu<LinkedTyp
 
         final BlockEntity blockEntity = world.getBlockEntity(extraData.readBlockPos());
         if (blockEntity instanceof final LinkedTypewriterBlockEntity linkedTypewriter) {
-            linkedTypewriter.readClient(extraData.readNbt(), extraData.registryAccess());
+            linkedTypewriter.readClient(extraData.readNbt(), world.registryAccess());
             return linkedTypewriter;
         }
 
@@ -65,7 +65,7 @@ public abstract class LinkedTypewriterMenuCommon extends GhostItemMenu<LinkedTyp
 
     private class PlayerSlot extends Slot {
         public PlayerSlot(final Container pContainer, final int pIndex, final int pX, final int pY) {
-            super(pContainer, pIndex, pX, pY);
+            super(pContainer, pIndex, pX, pY, Slot.Section.INVENTORY);
         }
 
         @Override

@@ -27,7 +27,7 @@ public record SteeringWheelPacket(boolean shouldStop, float targetAngle, BlockPo
     public void handleOnServer(final Player _rawPlayer) {
         final ServerPlayer player = ((ServerPlayer) _rawPlayer);
 
-        if (player.canInteractWithBlock(this.pos, 4) &&
+        if (player.isWithinBlockInteractionRange(this.pos, 4) &&
                 player.level().getBlockEntity(this.pos) instanceof final SteeringWheelBlockEntity be) {
             be.targetAngleToUpdate = Math.clamp(this.targetAngle(), -be.angleInput.getValue(), be.angleInput.getValue());
 

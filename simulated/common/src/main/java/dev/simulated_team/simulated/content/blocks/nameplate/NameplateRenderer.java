@@ -7,7 +7,7 @@ import dev.simulated_team.simulated.data.SimLang;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -32,8 +32,8 @@ public class NameplateRenderer extends SafeBlockEntityRenderer<NameplateBlockEnt
     }
 
     @Override
-    public void renderSafe(final NameplateBlockEntity be, final float pPartialTick, final PoseStack ps, final MultiBufferSource pBuffer, int packedLight, final int pPackedOverlay) {
-        final Font font = this.context.getFont();
+    public void renderSafe(final NameplateBlockEntity be, final float pPartialTick, final PoseStack ps, final SubmitNodeCollector pBuffer, int packedLight, final int pPackedOverlay) {
+        final Font font = this.context.font();
 
         final BlockState state = be.getBlockState();
         final Direction facing = state.getValue(NameplateBlock.FACING);
@@ -50,7 +50,7 @@ public class NameplateRenderer extends SafeBlockEntityRenderer<NameplateBlockEnt
         ps.pushPose();
 
         ps.translate(0.5, 0.5, 0.5);
-        ps.mulPose(Axis.YP.rotationDegrees(-facing.toYRot() + 180.0f));
+        ps.rotate(Axis.YP.rotationDegrees(-facing.toYRot() + 180.0f));
         ps.translate(-0.5, -0.5, -0.5);
 
         ps.translate(1.0, 1.0, 1.0);
@@ -66,7 +66,7 @@ public class NameplateRenderer extends SafeBlockEntityRenderer<NameplateBlockEnt
 
         ps.scale(1 / 7f, 1 / 7f, 1 / 7f);
 
-        ps.mulPose(Axis.ZP.rotationDegrees(180.0f));
+        ps.rotate(Axis.ZP.rotationDegrees(180.0f));
 
         final int availableSpace = ((be.getControllerWidth()) * 16 - pixelsLeft * 2) * 7 / pixelsTall + 1;
         final String trimmed = font.plainSubstrByWidth(be.getName(), availableSpace);
@@ -84,7 +84,7 @@ public class NameplateRenderer extends SafeBlockEntityRenderer<NameplateBlockEnt
         final int textColor;
         final boolean glowing;
         if (be.glowing) {
-            textColor = be.getTextColor().getTextColor();
+            textColor = dev.simulated_team.simulated.util.SimColors.dyeTextColor(be.getTextColor());
             glowing = isOutlineVisible(be.getBlockPos(), textColor);
             packedLight = 15728880;
         } else {
@@ -93,11 +93,8 @@ public class NameplateRenderer extends SafeBlockEntityRenderer<NameplateBlockEnt
         }
 
         for (final FormattedCharSequence sequence : sequences) {
-            if (glowing) {
-                font.drawInBatch8xOutline(sequence, 0, 0, textColor, be.getDarkColor(be.getTextColor()), ps.last().pose(), pBuffer, packedLight);
-            } else {
-                font.drawInBatch(sequence, 0f /*x offset*/, 0f /*y offset*/, textColor, false, ps.last().pose(), pBuffer, Font.DisplayMode.NORMAL, 0x000000, packedLight);
-            }
+            final int outlineColor = glowing ? be.getDarkColor(be.getTextColor()) : 0;
+            pBuffer.submitText(ps, 0f, 0f, sequence, false, Font.DisplayMode.NORMAL, packedLight, textColor, 0, outlineColor);
         }
 
         ps.popPose();
@@ -105,7 +102,7 @@ public class NameplateRenderer extends SafeBlockEntityRenderer<NameplateBlockEnt
 
     //taken from sign renderer
     private static boolean isOutlineVisible(final BlockPos blockPos, final int i) {
-        if (i == DyeColor.BLACK.getTextColor()) {
+        if (i == dev.simulated_team.simulated.util.SimColors.dyeTextColor(DyeColor.BLACK)) {
             return true;
         } else {
             final Minecraft minecraft = Minecraft.getInstance();

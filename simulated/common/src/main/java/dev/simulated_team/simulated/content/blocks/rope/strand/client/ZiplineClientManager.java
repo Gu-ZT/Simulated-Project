@@ -157,7 +157,7 @@ public class ZiplineClientManager implements InteractCallback {
                     continue;
                 }
                 embark(foundStrand);
-                player.swing(InteractionHand.MAIN_HAND);
+                player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
                 return;
             }
         }
@@ -244,13 +244,13 @@ public class ZiplineClientManager implements InteractCallback {
     public static boolean canStartRiding(final ClosestQuery query, final Player player, final boolean sendMessage) {
         if (!canStartRidingDistance(query, player)) {
             if (sendMessage) {
-                player.displayClientMessage(SimLang.translate("zipline.too_far").color(SimColors.NUH_UH_RED).component(), true);
+                player.sendOverlayMessage(SimLang.translate("zipline.too_far").color(SimColors.NUH_UH_RED).component());
             }
             return false;
         }
         if (!canStartRidingSteepness(query, player)) {
             if (sendMessage) {
-                player.displayClientMessage(SimLang.translate("zipline.too_steep").color(SimColors.NUH_UH_RED).component(), true);
+                player.sendOverlayMessage(SimLang.translate("zipline.too_steep").color(SimColors.NUH_UH_RED).component());
             }
             return false;
         }
@@ -309,9 +309,11 @@ public class ZiplineClientManager implements InteractCallback {
     public static void embark(final UUID rope) {
         final Minecraft mc = Minecraft.getInstance();
         final Component component = Component.translatable("mount.onboard", mc.options.keyShift.getTranslatedKeyMessage());
-        mc.gui.setOverlayMessage(component, false);
+        if (mc.player != null) {
+            mc.player.sendOverlayMessage(component);
+        }
         mc.getSoundManager()
-                .play(SimpleSoundInstance.forUI(SoundEvents.WOOL_HIT, 1f, 0.5f));
+                .play(SimpleSoundInstance.forUI(SoundEvents.WOOL.hitSound().orElseThrow(), 1f, 0.5f));
         ridingRope = rope;
         mc.player.getAbilities().flying = false;
         mc.player.stopFallFlying();
@@ -325,7 +327,7 @@ public class ZiplineClientManager implements InteractCallback {
         ridingRope = null;
         Minecraft.getInstance()
                 .getSoundManager()
-                .play(SimpleSoundInstance.forUI(SoundEvents.WOOL_HIT, 0.75f, 0.35f));
+                .play(SimpleSoundInstance.forUI(SoundEvents.WOOL.hitSound().orElseThrow(), 0.75f, 0.35f));
     }
 
     @Override
@@ -353,13 +355,13 @@ public class ZiplineClientManager implements InteractCallback {
             }
 
             embark(hoveringRope);
-            mc.player.swing(InteractionHand.MAIN_HAND);
+            mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
             return new Result(true);
         }
 
         if (isDestroyer || (isWrench && mc.player.isShiftKeyDown())) {
             SimPacketManager.server().sendPacket(new RopeBreakPacket(hoveringRope));
-            mc.player.swing(InteractionHand.MAIN_HAND);
+            mc.player.swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
             return new Result(true);
         }
 

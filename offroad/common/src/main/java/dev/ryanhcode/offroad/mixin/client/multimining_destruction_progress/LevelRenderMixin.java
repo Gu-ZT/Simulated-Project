@@ -30,9 +30,6 @@ public abstract class LevelRenderMixin implements MultiMiningDestructionExtensio
     @Final
     private Long2ObjectMap<SortedSet<BlockDestructionProgress>> destructionProgress;
 
-    @Shadow
-    protected abstract void removeProgress(BlockDestructionProgress progress);
-
     /**
      * we need to manually handle this as our multimining progress does not have a tree set associated with it. It's just a holder for other progresses...
      */
@@ -86,7 +83,7 @@ public abstract class LevelRenderMixin implements MultiMiningDestructionExtensio
             });
 
             // update our timer to make sure we keep voided appropriately
-            mmProgress.updateTick((int) ((ClientLevel) (Object) this).getGameTime());
+            mmProgress.updateTick(((ClientLevel) (Object) this).getGameTime());
         }
     }
 

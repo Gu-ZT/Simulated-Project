@@ -6,7 +6,7 @@ import dev.anvilcraft.lib.v2.config.Config;
 import dev.anvilcraft.lib.v2.config.ConfigScreenStyle;
 import net.neoforged.fml.config.ModConfig;
 
-@Config(name = "offroad-server", type = ModConfig.Type.SERVER, screenStyle = ConfigScreenStyle.SIDEBAR)
+@Config(name = "offroad-server", type = ModConfig.Type.SYNCED, screenStyle = ConfigScreenStyle.SIDEBAR)
 public class OffroadServer {
     @Comment("Parameters and abilities of Offroad Blocks")
     @CollapsibleObject

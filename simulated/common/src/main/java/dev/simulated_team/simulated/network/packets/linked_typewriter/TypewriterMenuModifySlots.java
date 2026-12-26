@@ -9,6 +9,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 public record TypewriterMenuModifySlots(ItemStack first, ItemStack second) implements IServerboundPacket {
 
@@ -25,8 +26,8 @@ public record TypewriterMenuModifySlots(ItemStack first, ItemStack second) imple
         final ServerPlayer player = ((ServerPlayer) _rawPlayer);
 
         if (player.containerMenu instanceof final LinkedTypewriterMenuCommon menu) {
-            menu.ghostInventory.setStackInSlot(0, this.first);
-            menu.ghostInventory.setStackInSlot(1, this.second);
+            menu.ghostInventory.set(0, ItemResource.of(this.first), this.first.getCount());
+            menu.ghostInventory.set(1, ItemResource.of(this.second), this.second.getCount());
         }
     }
 

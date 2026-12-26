@@ -13,7 +13,9 @@ import dev.simulated_team.simulated.network.packets.linked_typewriter.Typewriter
 import dev.simulated_team.simulated.network.SimPacketManager;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix3x2fStack;
 
 import java.util.function.Consumer;
 
@@ -93,35 +95,34 @@ public class EntryModifierScreen {
         menu.slotsActive = true;
         final ItemStack first = psuedoEntry.first.getStack();
         final ItemStack second = psuedoEntry.second.getStack();
-        menu.ghostInventory.setStackInSlot(0, first);
-        menu.ghostInventory.setStackInSlot(1, second);
+        menu.ghostInventory.set(0, ItemResource.of(first), first.getCount());
+        menu.ghostInventory.set(1, ItemResource.of(second), second.getCount());
         SimPacketManager.server().sendPacket(new TypewriterMenuModifySlots(first, second));
 
         return psuedoEntry;
     }
 
-    public void render(final GuiGraphicsExtractor guiGraphics, final int mouseX, final int mouseY, final float pt, final PoseStack ps) {
+    public void render(final GuiGraphicsExtractor guiGraphics, final int mouseX, final int mouseY, final float pt, final Matrix3x2fStack ps) {
         if (this.modifying) {
-            ps.pushPose();
+            ps.pushMatrix();
 
-            this.confirmationWidget.render(guiGraphics, mouseX, mouseY, pt);
-            this.promptWidget.render(guiGraphics, mouseX, mouseY, pt);
-            this.cancelEntryWidget.render(guiGraphics, mouseX, mouseY, pt);
+            this.confirmationWidget.extractRenderState(guiGraphics);
+            this.promptWidget.extractRenderState(guiGraphics);
+            this.cancelEntryWidget.extractRenderState(guiGraphics);
 
-            ps.popPose();
+            ps.popMatrix();
         }
     }
 
     public void renderBG(final GuiGraphicsExtractor guiGraphics) {
-        final PoseStack ps = guiGraphics.pose();
+        final Matrix3x2fStack ps = guiGraphics.pose();
 
-        ps.pushPose();
-        guiGraphics.fillGradient(0, 0, this.parentScreen.width, this.parentScreen.height, 1, -1072689136, -804253680);
+        ps.pushMatrix();
+        guiGraphics.fillGradient(0, 0, this.parentScreen.width, this.parentScreen.height, -1072689136, -804253680);
 
-        ps.translate(0, 0, 2);
         MODIFICATION_MENU.render(guiGraphics, this.getCenterWidth(), this.getCenterHeight());
         this.parentScreen.renderPlayerInventory(guiGraphics, this.getCenterWidth() + 19, this.getCenterHeight() + (18 * 4));
-        ps.popPose();
+        ps.popMatrix();
     }
 
     public int getCenterWidth() {
@@ -149,8 +150,8 @@ public class EntryModifierScreen {
 
         this.finishedEntryCallback = null;
         menu.slotsActive = false;
-        menu.ghostInventory.setStackInSlot(0, ItemStack.EMPTY);
-        menu.ghostInventory.setStackInSlot(1, ItemStack.EMPTY);
+        menu.ghostInventory.set(0, ItemResource.EMPTY, 0);
+        menu.ghostInventory.set(1, ItemResource.EMPTY, 0);
         SimPacketManager.server().sendPacket(new TypewriterMenuModifySlots(ItemStack.EMPTY, ItemStack.EMPTY));
     }
 
@@ -176,8 +177,9 @@ public class EntryModifierScreen {
 
         public void finishModifications() {
             if (this.glfwKeyCode != -1) {
-                this.first(RedstoneLinkNetworkHandler.Frequency.of(EntryModifierScreen.this.parentScreen.getMenu().ghostInventory.getStackInSlot(0)));
-                this.second(RedstoneLinkNetworkHandler.Frequency.of(EntryModifierScreen.this.parentScreen.getMenu().ghostInventory.getStackInSlot(1)));
+                final var ghost = EntryModifierScreen.this.parentScreen.getMenu().ghostInventory;
+                this.first(RedstoneLinkNetworkHandler.Frequency.of(ghost.getResource(0).toStack(ghost.getAmountAsInt(0))));
+                this.second(RedstoneLinkNetworkHandler.Frequency.of(ghost.getResource(1).toStack(ghost.getAmountAsInt(1))));
 
                 final LinkedTypewriterEntries.KeyboardEntry entry = new LinkedTypewriterEntries.KeyboardEntry(EntryModifierScreen.this.psuedoEntry.first,
                         EntryModifierScreen.this.psuedoEntry.second,

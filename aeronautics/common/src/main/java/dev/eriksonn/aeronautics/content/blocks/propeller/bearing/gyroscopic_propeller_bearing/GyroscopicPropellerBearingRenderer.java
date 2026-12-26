@@ -11,9 +11,9 @@ import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.math.VecHelper;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -27,10 +27,10 @@ public class GyroscopicPropellerBearingRenderer extends KineticBlockEntityRender
     }
 
     @Override
-    protected void renderSafe(final GyroscopicPropellerBearingBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
+    protected void renderSafe(final GyroscopicPropellerBearingBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector collector, final int light, final int overlay) {
         if (VisualizationManager.supportsVisualization(be.getLevel())) return;
 
-        super.renderSafe(be, partialTicks, ms, buffer, light, overlay);
+        super.renderSafe(be, partialTicks, ms, collector, light, overlay);
 
         final Direction facing = be.getBlockState().getValue(BlockStateProperties.FACING);
         final Vec3 normal = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
@@ -58,7 +58,7 @@ public class GyroscopicPropellerBearingRenderer extends KineticBlockEntityRender
         }
 
         superBuffer.rotateCentered(AngleHelper.rad(-90 - AngleHelper.verticalAngle(facing)), Direction.EAST);
-        superBuffer.renderInto(ms, buffer.getBuffer(RenderType.solid()));
+        superBuffer.submitInto(ms, collector, RenderTypes.solidMovingBlock());
 
 
         for (int i = 0; i < 4; i++) {
@@ -108,8 +108,8 @@ public class GyroscopicPropellerBearingRenderer extends KineticBlockEntityRender
             headBuffer.rotate(AngleHelper.rad(-90 * j), Direction.UP);
             poleBuffer.rotate(AngleHelper.rad(-90 * j), Direction.UP);
 
-            headBuffer.light(light).renderInto(ms, buffer.getBuffer(RenderType.solid()));
-            poleBuffer.light(light).renderInto(ms, buffer.getBuffer(RenderType.solid()));
+            headBuffer.light(light).submitInto(ms, collector, RenderTypes.solidMovingBlock());
+            poleBuffer.light(light).submitInto(ms, collector, RenderTypes.solidMovingBlock());
 
         }
     }

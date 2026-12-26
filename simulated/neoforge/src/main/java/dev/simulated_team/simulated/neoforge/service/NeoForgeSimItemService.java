@@ -3,13 +3,23 @@ package dev.simulated_team.simulated.neoforge.service;
 import com.simibubi.create.api.data.datamaps.BlazeBurnerFuel;
 import com.simibubi.create.api.registry.CreateDataMaps;
 import dev.simulated_team.simulated.service.SimItemService;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.component.CookingFuel;
 
 public class NeoForgeSimItemService implements SimItemService {
 
+    @Override
     public int getBurnTime(final ItemStack stack) {
-        return stack.getBurnTime(RecipeType.SMELTING);
+        final CookingFuel fuel = stack.get(DataComponents.COOKING_FUEL);
+        if (fuel == null) {
+            return 0;
+        }
+        try {
+            return fuel.burnTime().get(null, 0);
+        } catch (final Exception ignored) {
+            return 1600;
+        }
     }
 
     @Override

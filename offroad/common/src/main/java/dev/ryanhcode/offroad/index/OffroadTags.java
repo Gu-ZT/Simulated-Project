@@ -1,19 +1,13 @@
 package dev.ryanhcode.offroad.index;
 
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.AllTags;
-import com.simibubi.create.foundation.data.TagGen;
 import dev.anvilcraft.lib.v2.registrum.providers.ProviderType;
-import dev.anvilcraft.lib.v2.registrum.providers.RegistrateItemTagsProvider;
-import dev.anvilcraft.lib.v2.registrum.providers.RegistrateTagsProvider;
+import dev.anvilcraft.lib.v2.registrum.providers.RegistrumItemTagsProvider;
+import dev.anvilcraft.lib.v2.registrum.providers.RegistrumTagsProvider;
 import dev.ryanhcode.offroad.Offroad;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 
 public class OffroadTags {
 	public static void addGenerators() {
@@ -26,8 +20,7 @@ public class OffroadTags {
 			return TagKey.create(Registries.BLOCK, Offroad.path(path));
 		}
 
-		private static void genBlockTags(final RegistrateTagsProvider<Block> provIn) {
-			final TagGen.CreateTagsProvider<Block> prov = new TagGen.CreateTagsProvider<>(provIn, Block::builtInRegistryHolder);
+		private static void genBlockTags(final RegistrumTagsProvider.IntrinsicImpl<Block> prov) {
 		}
 	}
 
@@ -36,8 +29,7 @@ public class OffroadTags {
 			return TagKey.create(Registries.ITEM, Offroad.path(path));
 		}
 
-		public static void genItemTags(final RegistrateItemTagsProvider provIn) {
-			final TagGen.CreateTagsProvider<Item> prov = new TagGen.CreateTagsProvider<>(provIn, Item::builtInRegistryHolder);
+		public static void genItemTags(final RegistrumItemTagsProvider prov) {
 		}
 	}
 }

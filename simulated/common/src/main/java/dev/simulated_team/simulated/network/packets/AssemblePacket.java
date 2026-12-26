@@ -29,7 +29,7 @@ public record AssemblePacket(BlockPos pos) implements IServerboundPacket {
         final ServerPlayer player = ((ServerPlayer) _rawPlayer);
         final ServerLevel level = (ServerLevel) player.level();
 
-        if (player.canInteractWithBlock(this.pos, 4) &&
+        if (player.isWithinBlockInteractionRange(this.pos, 4) &&
                 level.getBlockEntity(this.pos) instanceof final PhysicsAssemblerBlockEntity assembler) {
             assembler.assembleOrDisassemble();
             SimStats.INTERACT_WITH_ASSEMBLER.awardTo(((ServerPlayer) _rawPlayer));

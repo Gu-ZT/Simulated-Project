@@ -1,9 +1,9 @@
 package dev.simulated_team.simulated.data.advancements;
 
 import com.mojang.serialization.Codec;
-import net.minecraft.advancements.critereon.CriterionValidator;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.loot.ValidationContextSource;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -16,7 +16,7 @@ public class SimpleSimulatedTrigger extends SimulatedCriterionTriggerBase<Simula
     }
 
     public void trigger(final ServerPlayer player) {
-        super.trigger(player, null);
+        super.trigger(player, (List<Supplier<Object>>) null);
     }
 
     public Instance instance() {
@@ -40,6 +40,6 @@ public class SimpleSimulatedTrigger extends SimulatedCriterionTriggerBase<Simula
         }
 
         @Override
-        public void validate(@NotNull final CriterionValidator criterionValidator) {}
+        public void validate(@NotNull final ValidationContextSource validationContextSource) {}
     }
 }

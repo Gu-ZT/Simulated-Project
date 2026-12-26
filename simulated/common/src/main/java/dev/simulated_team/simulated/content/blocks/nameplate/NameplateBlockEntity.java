@@ -13,7 +13,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -109,7 +109,7 @@ public class NameplateBlockEntity extends SmartBlockEntity implements ClipboardC
      * this method is only called on the server. Data is synced to the client when data is sent afterwards
      */
     public void checkAndUpdateController(final DyeColor color, final Direction facing) {
-        final BlockPos leftPos = this.getBlockPos().offset(facing.getClockWise(Direction.Axis.Y).getNormal());
+        final BlockPos leftPos = this.getBlockPos().offset(facing.getClockWise(Direction.Axis.Y).getUnitVec3i());
 
         final boolean wasController = this.controller;
         final BlockState leftState = this.getLevel().getBlockState(leftPos);
@@ -177,8 +177,8 @@ public class NameplateBlockEntity extends SmartBlockEntity implements ClipboardC
             return getClosestDistance(nbe.findController(), point);
         }
 
-        final Vec3i dir = nbe.getBlockState().getValue(NameplateBlock.FACING).getCounterClockWise().getNormal();
-        Vec3 A = nbe.getBlockPos().getCenter();
+        final Vec3i dir = nbe.getBlockState().getValue(NameplateBlock.FACING).getCounterClockWise().getUnitVec3i();
+        Vec3 A = Vec3.atCenterOf(nbe.getBlockPos());
         Vec3 B = A.add(dir.getX() * nbe.controllerWidth, dir.getY() * nbe.controllerWidth, dir.getZ() * nbe.controllerWidth);
         final SubLevel subLevel = Sable.HELPER.getContaining(nbe);
         if (subLevel != null) {
@@ -222,15 +222,14 @@ public class NameplateBlockEntity extends SmartBlockEntity implements ClipboardC
     }
 
     public int getDarkColor(final DyeColor textColor) {
-        final int i = textColor.getTextColor();
-        if (i == DyeColor.BLACK.getTextColor() && this.glowing) {
+        final int i = dev.simulated_team.simulated.util.SimColors.dyeTextColor(textColor);
+        if (textColor == DyeColor.BLACK && this.glowing) {
             return -988212;
         } else {
-            final double d = 0.4;
-            final int j = (int) ((double) FastColor.ARGB32.red(i) * 0.4);
-            final int k = (int) ((double) FastColor.ARGB32.green(i) * 0.4);
-            final int l = (int) ((double) FastColor.ARGB32.blue(i) * 0.4);
-            return FastColor.ARGB32.color(0, j, k, l);
+            final int j = (int) ((double) ARGB.red(i) * 0.4);
+            final int k = (int) ((double) ARGB.green(i) * 0.4);
+            final int l = (int) ((double) ARGB.blue(i) * 0.4);
+            return ARGB.color(0, j, k, l);
         }
     }
 
@@ -325,8 +324,8 @@ public class NameplateBlockEntity extends SmartBlockEntity implements ClipboardC
 
         if (this.controller) {
             tag.putInt("Width", this.controllerWidth);
-        } else {
-            tag.put("ControllerPos", NbtUtils.writeBlockPos(this.controllerPos));
+        } else if (this.controllerPos != null) {
+            tag.putLong("ControllerPos", this.controllerPos.asLong());
         }
     }
 
@@ -334,20 +333,20 @@ public class NameplateBlockEntity extends SmartBlockEntity implements ClipboardC
     protected void read(final CompoundTag tag, final HolderLookup.Provider registries, final boolean clientPacket) {
         super.read(tag, registries, clientPacket);
 
-        this.textColor = DyeColor.byId(tag.getInt("TextColor"));
-        this.glowing = tag.getBoolean("Glow");
-        this.waxed = tag.getBoolean("Waxed");
+        this.textColor = DyeColor.byId(tag.getIntOr("TextColor", DyeColor.BLACK.getId()));
+        this.glowing = tag.getBooleanOr("Glow", false);
+        this.waxed = tag.getBooleanOr("Waxed", false);
         if (tag.contains("Name")) {
-            this.name = tag.getString("Name");
+            this.name = tag.getStringOr("Name", "");
         }
 
         if (tag.contains("ControllerPos")) {
             this.controller = false;
-            this.controllerPos = NbtUtils.readBlockPos(tag, "ControllerPos").get();
+            this.controllerPos = BlockPos.of(tag.getLongOr("ControllerPos", this.getBlockPos().asLong()));
         } else {
             this.controller = true;
             this.controllerPos = this.getBlockPos();
-            this.controllerWidth = tag.getInt("Width");
+            this.controllerWidth = tag.getIntOr("Width", 1);
         }
 
         if (clientPacket) {
@@ -362,7 +361,7 @@ public class NameplateBlockEntity extends SmartBlockEntity implements ClipboardC
         }
 
         final Direction facing = this.getBlockState().getValue(NameplateBlock.FACING);
-        final Vec3i off = facing.getCounterClockWise(Direction.Axis.Y).getNormal();
+        final Vec3i off = facing.getCounterClockWise(Direction.Axis.Y).getUnitVec3i();
 
         final AABB bounds = AABB.encapsulatingFullBlocks(this.getBlockPos(), this.getBlockPos().offset(off.multiply(this.controllerWidth - 1)));
         return bounds;
@@ -398,8 +397,8 @@ public class NameplateBlockEntity extends SmartBlockEntity implements ClipboardC
             return true;
         }
 
-        controller.setName(tag.getString("StoredName"), true, player);
-        controller.textColor = DyeColor.byId(tag.getInt("TextColor"));
+        controller.setName(tag.getStringOr("StoredName", ""), true, player);
+        controller.textColor = DyeColor.byId(tag.getIntOr("TextColor", DyeColor.BLACK.getId()));
         this.sendData();
 
         return true;

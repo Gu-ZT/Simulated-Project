@@ -1,8 +1,6 @@
 package dev.simulated_team.simulated.content.blocks.directional_gearshift;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import com.simibubi.create.content.kinetics.transmission.SplitShaftBlockEntity;
 import com.simibubi.create.content.kinetics.transmission.SplitShaftRenderer;
 import dev.simulated_team.simulated.index.SimBlocks;
@@ -10,9 +8,9 @@ import dev.simulated_team.simulated.index.SimPartialModels;
 import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -22,7 +20,7 @@ public class DirectionalGearshiftRenderer extends SplitShaftRenderer {
     }
 
     @Override
-    protected void renderSafe(final SplitShaftBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource bufferSource,
+    protected void renderSafe(final SplitShaftBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector bufferSource,
                               final int light, final int overlay) {
 
         final BlockState blockState = be.getBlockState();
@@ -51,7 +49,6 @@ public class DirectionalGearshiftRenderer extends SplitShaftRenderer {
         final Direction direction = blockState.getValue(DirectionalGearshiftBlock.FACING);
         final boolean vertical = axis.isVertical() || (direction.getAxis().isVertical() && !blockState.getValue(DirectionalGearshiftBlock.AXIS_ALONG_FIRST_COORDINATE));
 
-        final VertexConsumer consumer = bufferSource.getBuffer(RenderType.solid());
         final SuperByteBuffer barrel = CachedBuffers.partial(SimPartialModels.DIRECTIONAL_GEARSHIFT_CENTER, blockState);
 
         final SuperByteBuffer barrelShaftA = CachedBuffers.partial(SimPartialModels.DIRECTIONAL_GEARSHIFT_BARREL_SHAFT, blockState);
@@ -62,7 +59,7 @@ public class DirectionalGearshiftRenderer extends SplitShaftRenderer {
         }
         barrelShaftA.rotateZCentered((float) Math.PI);
         barrelShaftA.rotateYCentered(shaftAngle);
-        barrelShaftA.light(light).renderInto(ms, consumer);
+        barrelShaftA.light(light).submitInto(ms, bufferSource, RenderTypes.solidMovingBlock());
 
         final SuperByteBuffer barrelShaftB = CachedBuffers.partial(SimPartialModels.DIRECTIONAL_GEARSHIFT_BARREL_SHAFT, blockState);
         kineticRotationTransform(barrelShaftB, be, axis, angle, light);
@@ -71,7 +68,7 @@ public class DirectionalGearshiftRenderer extends SplitShaftRenderer {
             barrelShaftB.rotateZCenteredDegrees(90);
         }
         barrelShaftB.rotateYCentered(shaftAngle);
-        barrelShaftB.light(light).renderInto(ms, consumer);
+        barrelShaftB.light(light).submitInto(ms, bufferSource, RenderTypes.solidMovingBlock());
 
         kineticRotationTransform(barrel, be, axis, angle, light);
         barrel.center().rotateToFace(direction).uncenter();
@@ -80,7 +77,7 @@ public class DirectionalGearshiftRenderer extends SplitShaftRenderer {
             barrel.rotateZCenteredDegrees(90);
         }
 
-        barrel.light(light).renderInto(ms, consumer);
+        barrel.light(light).submitInto(ms, bufferSource, RenderTypes.solidMovingBlock());
 
         super.renderSafe(be, partialTicks, ms, bufferSource, light, overlay);
     }

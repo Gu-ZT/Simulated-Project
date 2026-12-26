@@ -33,6 +33,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -96,7 +97,7 @@ public class HoneyGlueClientHandler implements InteractCallback {
             if (AllKeys.altDown() && bhr.getType() == HitResult.Type.MISS) {
                 final boolean success = this.selectPos(bhr.getBlockPos(), player, player.getItemInHand(hand));
                 if (success) {
-                    player.swing(InteractionHand.MAIN_HAND);
+                    player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
                     return new Result(true);
                 } else {
                     return Result.empty();
@@ -372,7 +373,7 @@ public class HoneyGlueClientHandler implements InteractCallback {
     private void clearAndSwing(final Player player) {
         this.selectedPos = null;
         this.currentState = State.UNBOUND;
-        player.swing(InteractionHand.MAIN_HAND);
+        player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
     }
 
     public enum State {

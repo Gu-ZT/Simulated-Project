@@ -1,7 +1,10 @@
 package dev.simulated_team.simulated.neoforge.events;
 
+import com.simibubi.create.foundation.item.render.SimpleCustomRenderer;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.LinkedTypewriterItemBindHandler;
+import dev.simulated_team.simulated.content.items.plunger_launcher.PlungerLauncherItemRenderer;
+import dev.simulated_team.simulated.content.physics_staff.PhysicsStaffItemRenderer;
 import dev.simulated_team.simulated.events.SimulatedCommonClientEvents;
 import dev.simulated_team.simulated.index.SimClickInteractions;
 import dev.simulated_team.simulated.index.SimItems;
@@ -9,13 +12,14 @@ import dev.simulated_team.simulated.index.SimKeys;
 import dev.simulated_team.simulated.neoforge.service.SimpleResourceManagerRegistryService;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
+import net.minecraft.util.TriState;
 import net.minecraft.world.InteractionResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.*;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.gui.VanillaHudLayers;
-import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
@@ -76,6 +80,12 @@ public class SimNeoForgeClientEvents {
 
 	@EventBusSubscriber(modid = Simulated.MOD_ID, value = Dist.CLIENT)
 	public static class ModBusEvents {
+
+		@SubscribeEvent
+		public static void registerClientExtensions(final RegisterClientExtensionsEvent event) {
+			event.registerItem(SimpleCustomRenderer.create(SimItems.PHYSICS_STAFF.get(), new PhysicsStaffItemRenderer()), SimItems.PHYSICS_STAFF.get());
+			event.registerItem(SimpleCustomRenderer.create(SimItems.PLUNGER_LAUNCHER.get(), new PlungerLauncherItemRenderer()), SimItems.PLUNGER_LAUNCHER.get());
+		}
 
 		@SubscribeEvent
 		public static void registerKeyMappings(final RegisterKeyMappingsEvent event) {

@@ -1,13 +1,14 @@
 package dev.eriksonn.aeronautics.neoforge.index;
 
+import com.simibubi.create.foundation.utility.CreateLang;
 import dev.eriksonn.aeronautics.Aeronautics;
 import dev.eriksonn.aeronautics.index.AeroParticleTypes;
-import com.simibubi.create.foundation.utility.CreateLang;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 public class AeroParticleTypesNeoForge {
     public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES =
@@ -19,15 +20,19 @@ public class AeroParticleTypesNeoForge {
             PARTICLE_TYPES.register(name, type::get);
         }
 
-        modEventBus.addListener(AeroParticleTypesNeoForge::registerParticleProviders);
         PARTICLE_TYPES.register(modEventBus);
     }
 
-    public static void registerParticleProviders(final RegisterParticleProvidersEvent event) {
-        AeroParticleTypes.registerClientParticles((x) -> {
-            //noinspection rawtypes,unchecked
-            x.getTypeFactory().get().register((ParticleType) x.getObject(), event);
-        });
+    public static void registerClientEventListeners(final IEventBus modEventBus) {
+        modEventBus.addListener(AeroParticleTypesNeoForge::registerParticleProviders);
     }
 
+    public static void registerParticleProviders(final RegisterEvent event) {
+        event.register(ClientRegistries.PARTICLE_PROVIDER, helper ->
+                AeroParticleTypes.registerClientParticles(x -> {
+                    //noinspection rawtypes,unchecked
+                    x.getTypeFactory().get().register((ParticleType) x.getObject(), helper);
+                })
+        );
+    }
 }

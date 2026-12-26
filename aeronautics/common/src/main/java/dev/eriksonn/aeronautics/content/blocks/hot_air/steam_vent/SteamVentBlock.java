@@ -10,11 +10,12 @@ import dev.eriksonn.aeronautics.index.AeroTags;
 import net.createmod.catnip.data.Iterate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -23,20 +24,22 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 
@@ -44,7 +47,7 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 
 public class SteamVentBlock extends Block implements IBE<SteamVentBlockEntity>, SimpleWaterloggedBlock, IWrenchable {
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<Variant> VARIANT = EnumProperty.create("variant", Variant.class);
 
 
@@ -59,25 +62,26 @@ public class SteamVentBlock extends Block implements IBE<SteamVentBlockEntity>, 
     }
 
     @Override
-    protected @NotNull ItemInteractionResult useItemOn(final ItemStack itemStack,
-                                                       final @NotNull BlockState blockState,
-                                                       final @NotNull Level level,
-                                                       final @NotNull BlockPos blockPos,
-                                                       final @NotNull Player player,
-                                                       final @NotNull InteractionHand interactionHand,
-                                                       final @NotNull BlockHitResult blockHitResult) {
+    protected @NotNull InteractionResult useItemOn(final ItemStack itemStack,
+                                                   final @NotNull BlockState blockState,
+                                                   final @NotNull Level level,
+                                                   final @NotNull BlockPos blockPos,
+                                                   final @NotNull Player player,
+                                                   final @NotNull InteractionHand interactionHand,
+                                                   final @NotNull BlockHitResult blockHitResult) {
         final Variant conversion = Variant.getConversionFromItem(itemStack.getItem());
 
         if (conversion != null) {
             final Variant current = blockState.getValue(VARIANT);
             if (conversion != current) {
                 level.setBlockAndUpdate(blockPos, blockState.setValue(VARIANT, conversion));
-                level.playLocalSound(blockPos.getX(), blockPos.getY(), blockPos.getZ(), SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, 1, 1, false);
-                return ItemInteractionResult.SUCCESS;
+                Blocks.COPPER_BLOCK.weathering().unaffected().defaultBlockState().getSounds(level).placeSound().ifPresent(sound ->
+                        level.playLocalSound(blockPos.getX(), blockPos.getY(), blockPos.getZ(), sound.value(), SoundSource.BLOCKS, 1, 1, false));
+                return InteractionResult.SUCCESS;
             }
         }
 
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
@@ -93,11 +97,7 @@ public class SteamVentBlock extends Block implements IBE<SteamVentBlockEntity>, 
     }
 
     @Override
-    public void onRemove(final BlockState pState, final @NotNull Level level, final @NotNull BlockPos pos, final @NotNull BlockState newState, final boolean pIsMoving) {
-        this.withBlockEntityDo(level, pos, x -> x.rawSignalStrength = 0);
-        if (pState.hasBlockEntity() && (!pState.is(newState.getBlock()) || !newState.hasBlockEntity()))
-            level.removeBlockEntity(pos);
-
+    protected void affectNeighborsAfterRemoval(final BlockState pState, final @NotNull ServerLevel level, final @NotNull BlockPos pos, final boolean pIsMoving) {
         for (Direction dir : Iterate.directions) {
             if (level.getBlockEntity(pos.relative(dir)) instanceof SteamVentBlockEntity vent) {
                 vent.signalSync();
@@ -119,7 +119,7 @@ public class SteamVentBlock extends Block implements IBE<SteamVentBlockEntity>, 
     }
 
     @Override
-    public void neighborChanged(final BlockState state, final Level level, final BlockPos pos, final Block blockIn, final BlockPos fromPos, final boolean isMoving) {
+    protected void neighborChanged(final BlockState state, final Level level, final BlockPos pos, final Block blockIn, @Nullable final Orientation orientation, final boolean isMoving) {
         if (level.isClientSide())
             return;
 
@@ -139,7 +139,7 @@ public class SteamVentBlock extends Block implements IBE<SteamVentBlockEntity>, 
 
     @Override
     public FluidState getFluidState(final BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : Fluids.EMPTY.defaultFluidState();
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : Fluids.EMPTY.defaultFluidState();
     }
 
     @Override

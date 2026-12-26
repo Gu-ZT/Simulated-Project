@@ -16,11 +16,15 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
@@ -38,7 +42,7 @@ public class GustEntity extends Entity implements IEntityWithComplexSpawn {
         final Quaterniond orientation = new Quaterniond(direction.getRotation());
 
         final GustEntity gust = new GustEntity(AeroEntityTypes.GUST.get(), level, orientation);
-        gust.setPos(pos.getCenter());
+        gust.setPos(Vec3.atCenterOf(pos));
 
         level.addFreshEntity(gust);
     }
@@ -89,7 +93,7 @@ public class GustEntity extends Entity implements IEntityWithComplexSpawn {
 
             for (int i = 0; i < 3; i++) {
                 // 10% chance no gustuous action
-                if (level.random.nextFloat() < 0.1) {
+                if (level.getRandom().nextFloat() < 0.1) {
                     continue;
                 }
 
@@ -133,13 +137,18 @@ public class GustEntity extends Entity implements IEntityWithComplexSpawn {
 
     @Override
     public @NotNull PushReaction getPistonPushReaction() {
-        return PushReaction.IGNORE;
+        return PushReaction.IGNORE_ENTITY;
     }
 
     @Override
-    protected @NotNull AABB makeBoundingBox() {
-        final AABB boundingBox = this.getDimensions(this.getPose()).makeBoundingBox(this.position());
+    protected @NotNull AABB makeBoundingBox(final @NotNull Vec3 pos) {
+        final AABB boundingBox = this.getDimensions(this.getPose()).makeBoundingBox(pos);
         return boundingBox.move(0, -boundingBox.getYsize() / 2.0, 0);
+    }
+
+    @Override
+    public boolean hurtServer(final @NotNull ServerLevel level, final @NotNull DamageSource source, final float amount) {
+        return false;
     }
 
     @Override
@@ -148,13 +157,14 @@ public class GustEntity extends Entity implements IEntityWithComplexSpawn {
     }
 
     @Override
-    protected void readAdditionalSaveData(final CompoundTag compoundTag) {
-        compoundTag.put("GustOrientation", SableNBTUtils.writeQuaternion(this.orientation));
+    protected void readAdditionalSaveData(final @NotNull ValueInput input) {
+        input.read("GustOrientation", CompoundTag.CODEC)
+                .ifPresent(tag -> this.orientation.set(SableNBTUtils.readQuaternion(tag)));
     }
 
     @Override
-    protected void addAdditionalSaveData(final @NotNull CompoundTag compoundTag) {
-        this.orientation.set(SableNBTUtils.readQuaternion(compoundTag));
+    protected void addAdditionalSaveData(final @NotNull ValueOutput output) {
+        output.store("GustOrientation", CompoundTag.CODEC, SableNBTUtils.writeQuaternion(this.orientation));
     }
 
     @Override

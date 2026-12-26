@@ -1,7 +1,6 @@
 package dev.simulated_team.simulated.content.blocks.throttle_lever;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.content.redstone.analogLever.AnalogLeverBlock;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import dev.engine_room.flywheel.api.visualization.VisualizationManager;
@@ -9,14 +8,14 @@ import dev.engine_room.flywheel.lib.transform.PoseTransformStack;
 import dev.engine_room.flywheel.lib.transform.TransformStack;
 import dev.simulated_team.simulated.index.SimBlocks;
 import dev.simulated_team.simulated.index.SimPartialModels;
-import dev.simulated_team.simulated.mixin.accessor.LevelRendererAccessor;
 import dev.simulated_team.simulated.util.SimColors;
 import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.FaceAttachedHorizontalDirectionalBlock;
@@ -30,7 +29,7 @@ public class ThrottleLeverRenderer extends SafeBlockEntityRenderer<ThrottleLever
     protected static final double ANGLE_LIMIT = 40.0;
 
     public ThrottleLeverRenderer(final BlockEntityRendererProvider.Context context) {
-        
+
     }
 
     public static void transformHandleExternal(final ThrottleLeverBlockEntity blockEntity, final float partialTicks, final PoseStack ms) {
@@ -51,7 +50,7 @@ public class ThrottleLeverRenderer extends SafeBlockEntityRenderer<ThrottleLever
     }
 
     @Override
-    protected void renderSafe(final ThrottleLeverBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource bufferSource,
+    protected void renderSafe(final ThrottleLeverBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector collector,
                               final int light, final int overlay) {
         final BlockState leverState = be.getBlockState();
         final float state = be.clientAngle.getValue(partialTicks);
@@ -63,7 +62,7 @@ public class ThrottleLeverRenderer extends SafeBlockEntityRenderer<ThrottleLever
         }
 
         if (!VisualizationManager.supportsVisualization(be.getLevel())) {
-            final VertexConsumer vb = bufferSource.getBuffer(RenderType.cutoutMipped());
+            final RenderType cutoutType = RenderTypes.cutoutMovingBlock();
 
             final SuperByteBuffer handle = CachedBuffers.partial(SimPartialModels.THROTTLE_LEVER_HANDLE, leverState);
             final SuperByteBuffer button = CachedBuffers.partial(SimPartialModels.THROTTLE_LEVER_BUTTON, leverState);
@@ -81,29 +80,28 @@ public class ThrottleLeverRenderer extends SafeBlockEntityRenderer<ThrottleLever
             this.transformHandleExternal(handle, angle, face);
             handle
                     .light(light)
-                    .renderInto(ms, vb);
+                    .submitInto(ms, collector, cutoutType);
 
             this.transformHandleExternal(button, angle, face)
                     .translate(0, 14 / 16f, 8 / 16f)
                     .rotateXDegrees((float) buttonAngle)
                     .translateBack(0, 14 / 16f, 8 / 16f)
                     .light(light)
-                    .renderInto(ms, vb);
+                    .submitInto(ms, collector, cutoutType);
 
             diode.light(light)
                     .color(color)
-                    .renderInto(ms, vb);
+                    .submitInto(ms, collector, cutoutType);
         }
 
         final Minecraft minecraft = Minecraft.getInstance();
 
         if (!be.isVirtual() && minecraft.hitResult instanceof final BlockHitResult hitResult && hitResult.getBlockPos().equals(be.getBlockPos())) {
-            renderOutline(be, ms, bufferSource, angle);
+            renderOutline(be, ms, collector, angle);
         }
     }
 
-    private static void renderOutline(final ThrottleLeverBlockEntity be, final PoseStack ms, final MultiBufferSource bufferSource, final float angle) {
-        final VertexConsumer consumer = bufferSource.getBuffer(RenderType.lines());
+    private static void renderOutline(final ThrottleLeverBlockEntity be, final PoseStack ms, final SubmitNodeCollector collector, final float angle) {
         final VoxelShape leverShape = SimBlocks.THROTTLE_LEVER.get().getHandleShape(SimBlocks.THROTTLE_LEVER.getDefaultState());
 
         ms.pushPose();
@@ -113,7 +111,21 @@ public class ThrottleLeverRenderer extends SafeBlockEntityRenderer<ThrottleLever
                 .translate(1 / 2f, 3.0 / 16.0, 1 / 2f)
                 .rotateX(angle)
                 .translateBack(1 / 2f, 3.0 / 16.0, 1 / 2f);
-        LevelRendererAccessor.invokeRenderShape(ms, consumer, leverShape, 0.0, 0.0, 0.0, 0.0f, 0.0f, 0.0f, 0.4F);
+        collector.submitCustomGeometry(ms, RenderTypes.lines(), (pose, consumer) -> {
+            leverShape.forAllEdges((x0, y0, z0, x1, y1, z1) -> {
+                float dx = (float) (x1 - x0);
+                float dy = (float) (y1 - y0);
+                float dz = (float) (z1 - z0);
+                final float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (len > 1e-6f) {
+                    dx /= len;
+                    dy /= len;
+                    dz /= len;
+                }
+                consumer.addVertex(pose, (float) x0, (float) y0, (float) z0).setColor(0.0f, 0.0f, 0.0f, 0.4f).setNormal(pose, dx, dy, dz).setLineWidth(2.0f);
+                consumer.addVertex(pose, (float) x1, (float) y1, (float) z1).setColor(0.0f, 0.0f, 0.0f, 0.4f).setNormal(pose, dx, dy, dz).setLineWidth(2.0f);
+            });
+        });
         ms.popPose();
     }
 

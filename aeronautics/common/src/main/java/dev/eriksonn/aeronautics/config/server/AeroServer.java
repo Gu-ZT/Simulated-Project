@@ -6,7 +6,7 @@ import dev.anvilcraft.lib.v2.config.Config;
 import dev.anvilcraft.lib.v2.config.ConfigScreenStyle;
 import net.neoforged.fml.config.ModConfig;
 
-@Config(name = "aeronautics-server", type = ModConfig.Type.SERVER, screenStyle = ConfigScreenStyle.SIDEBAR)
+@Config(name = "aeronautics-server", type = ModConfig.Type.SYNCED, screenStyle = ConfigScreenStyle.SIDEBAR)
 public class AeroServer {
     @Comment("Parameters related to the physics of Aeronautics blocks")
     @CollapsibleObject

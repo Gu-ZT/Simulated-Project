@@ -6,7 +6,6 @@ import dev.simulated_team.simulated.command.SimCommand;
 import dev.simulated_team.simulated.content.end_sea.EndSeaPhysicsData;
 import dev.simulated_team.simulated.data.advancements.SimAdvancementTriggers;
 import dev.simulated_team.simulated.data.advancements.SimAdvancements;
-import dev.simulated_team.simulated.data.neoforge.SimProcessingRecipeGen;
 import dev.simulated_team.simulated.events.SimulatedCommonClientEvents;
 import dev.simulated_team.simulated.events.SimulatedCommonEvents;
 import dev.simulated_team.simulated.index.SimArmInteractions;
@@ -23,6 +22,9 @@ import dev.simulated_team.simulated.neoforge.service.NeoForgeSimConfigService;
 import dev.simulated_team.simulated.neoforge.service.NeoForgeSimInventoryService;
 import dev.simulated_team.simulated.util.hold_interaction.HoldInteractionManager;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
@@ -89,7 +91,12 @@ public class SimNeoForgeCommonEvents {
 
 	@SubscribeEvent
 	public static void syncDataPack(final OnDatapackSyncEvent event) {
-		EndSeaPhysicsData.syncDataPacket(packet -> event.getRelevantPlayers().forEach(player -> player.connection.send(packet)));
+		EndSeaPhysicsData.syncDataPacket((packet, additional) -> event.getRelevantPlayers().forEach(player -> {
+			player.connection.send(packet);
+			for (final var extra : additional) {
+				player.connection.send(extra);
+			}
+		}));
 	}
 
 	@SubscribeEvent
@@ -149,7 +156,23 @@ public class SimNeoForgeCommonEvents {
 
 		@SubscribeEvent
 		public static void modifyDefaultComponents(final ModifyDefaultComponentsEvent event) {
-			SimulatedCommonEvents.modifyDefaultComponents(event::modify);
+			SimulatedCommonEvents.modifyDefaultComponents((itemLike, patchConsumer) ->
+				event.modify(itemLike, (builder, registries, item) -> {
+					final DataComponentPatch.Builder patchBuilder = DataComponentPatch.builder();
+					patchConsumer.accept(patchBuilder);
+					final DataComponentPatch patch = patchBuilder.build();
+					final DataComponentPatch.SplitResult split = patch.split();
+					builder.addAll(split.added());
+					for (final DataComponentType<?> removedType : split.removed()) {
+						setComponentUnchecked(builder, removedType, null);
+					}
+				})
+			);
+		}
+
+		@SuppressWarnings("unchecked")
+		private static <T> void setComponentUnchecked(final DataComponentMap.Builder builder, final DataComponentType<T> type, final Object value) {
+			builder.set(type, (T) value);
 		}
 
 		@SubscribeEvent
@@ -163,24 +186,15 @@ public class SimNeoForgeCommonEvents {
 		}
 
 		@SubscribeEvent(priority = EventPriority.HIGHEST)
-		public static void gatherDataHighPriority(final GatherDataEvent event) {
-			if (event.getMods().contains(Simulated.MOD_ID))
-				SimTags.addGenerators();
+		public static void gatherDataClient(final GatherDataEvent.Client event) {
+			SimTags.addGenerators();
+			event.addProvider(output -> SimSoundEvents.REGISTRY.getProvider(output));
 		}
 
 		@SubscribeEvent
-		public static void gatherData(final GatherDataEvent event) {
-			final DataGenerator generator = event.getGenerator();
-
-			final PackOutput output = generator.getPackOutput();
-			final CompletableFuture<HolderLookup.Provider> lookupProvider = event.getLookupProvider();
-
-			if (event.includeClient()) {
-				event.addProvider(SimSoundEvents.REGISTRY.getProvider(output));
-			}
-
-			generator.addProvider(event.includeServer(), new SimAdvancements(output, lookupProvider));
-			generator.addProvider(event.includeServer(), SimProcessingRecipeGen.registerAll(output, lookupProvider));
+		public static void gatherDataServer(final GatherDataEvent.Server event) {
+			SimTags.addGenerators();
+			event.addProvider((output, lookupProvider) -> new SimAdvancements(output, lookupProvider));
 		}
 
 		@SubscribeEvent

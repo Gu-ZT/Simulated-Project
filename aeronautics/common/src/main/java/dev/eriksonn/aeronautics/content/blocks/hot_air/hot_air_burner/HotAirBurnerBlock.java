@@ -14,14 +14,16 @@ import dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.LevelEx
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -30,6 +32,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -38,11 +41,13 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Vector3d;
+import org.jspecify.annotations.Nullable;
 
 public class HotAirBurnerBlock extends Block implements IBE<HotAirBurnerBlockEntity>, IWrenchable {
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
@@ -56,7 +61,8 @@ public class HotAirBurnerBlock extends Block implements IBE<HotAirBurnerBlockEnt
         return state.getValue(POWERED) ? 15 : 0;
     }
 
-    public void entityInside(final BlockState state, final Level level, final BlockPos pos, final Entity entity) {
+    @Override
+    protected void entityInside(final BlockState state, final Level level, final BlockPos pos, final Entity entity, final InsideBlockEffectApplier effectApplier, final boolean isPrecise) {
         final BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof final HotAirBurnerBlockEntity be) {
             if (!entity.fireImmune() && state.getValue(POWERED) && entity instanceof LivingEntity) {
@@ -73,12 +79,12 @@ public class HotAirBurnerBlock extends Block implements IBE<HotAirBurnerBlockEnt
 
                 final OrientedBoundingBox3d burnerBounds = new OrientedBoundingBox3d(burnerCubePos, new Vector3d(10.0 / 16.0), subLevel != null ? subLevel.logicalPose().orientation() : JOMLConversion.QUAT_IDENTITY, jomlSink);
                 final OrientedBoundingBox3d entityBounds = new OrientedBoundingBox3d(entityCenter, sideLengths, JOMLConversion.QUAT_IDENTITY, jomlSink);
-                if (OrientedBoundingBox3d.sat(burnerBounds, entityBounds).lengthSquared() > 0.0) {
-                    entity.hurt(level.damageSources().inFire(), (float) be.getSignalStrength() / 7.5F);
+                if (OrientedBoundingBox3d.sat(burnerBounds, entityBounds).lengthSquared() > 0.0 && level instanceof final ServerLevel serverLevel) {
+                    entity.hurtServer(serverLevel, level.damageSources().inFire(), (float) be.getSignalStrength() / 7.5F);
                 }
             }
 
-            super.entityInside(state, level, pos, entity);
+            super.entityInside(state, level, pos, entity, effectApplier, isPrecise);
         }
     }
 
@@ -94,19 +100,20 @@ public class HotAirBurnerBlock extends Block implements IBE<HotAirBurnerBlockEnt
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(final ItemStack stack, final BlockState state, final Level level, final BlockPos pos, final Player player, final InteractionHand hand, final BlockHitResult hitResult) {
+    protected InteractionResult useItemOn(final ItemStack stack, final BlockState state, final Level level, final BlockPos pos, final Player player, final InteractionHand hand, final BlockHitResult hitResult) {
         final Variant conversion = Variant.getConversionFromItem(stack.getItem());
 
         if (conversion != null) {
             final Variant current = state.getValue(VARIANT);
             if (conversion != current) {
                 level.setBlockAndUpdate(pos, state.setValue(VARIANT, conversion));
-                level.playLocalSound(pos.getX(), pos.getY(), pos.getZ(), conversion.sound, SoundSource.BLOCKS, 1, 1, false);
-                return ItemInteractionResult.SUCCESS;
+                conversion.soundBlock.defaultBlockState().getSounds(level).placeSound().ifPresent(sound ->
+                        level.playLocalSound(pos.getX(), pos.getY(), pos.getZ(), sound.value(), SoundSource.BLOCKS, 1, 1, false));
+                return InteractionResult.SUCCESS;
             }
         }
 
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
@@ -116,7 +123,7 @@ public class HotAirBurnerBlock extends Block implements IBE<HotAirBurnerBlockEnt
     }
 
     @Override
-    public void neighborChanged(final BlockState state, final Level level, final BlockPos pos, final Block blockIn, final BlockPos fromPos,
+    protected void neighborChanged(final BlockState state, final Level level, final BlockPos pos, final Block blockIn, @Nullable final Orientation orientation,
                                 final boolean isMoving) {
         if (level.isClientSide())
             return;
@@ -155,15 +162,15 @@ public class HotAirBurnerBlock extends Block implements IBE<HotAirBurnerBlockEnt
     }
 
     public enum Variant implements StringRepresentable {
-        FIRE("fire", SoundEvents.NETHERRACK_PLACE),
-        SOUL_FIRE("soulful", SoundEvents.SOUL_SAND_PLACE);
+        FIRE("fire", Blocks.NETHERRACK),
+        SOUL_FIRE("soulful", Blocks.SOUL_SAND);
 
         public final String name;
-        public final SoundEvent sound;
+        public final Block soundBlock;
 
-        Variant(final String name, final SoundEvent sound) {
+        Variant(final String name, final Block soundBlock) {
             this.name = name;
-            this.sound = sound;
+            this.soundBlock = soundBlock;
         }
 
         public static Variant getConversionFromItem(final Item item) {

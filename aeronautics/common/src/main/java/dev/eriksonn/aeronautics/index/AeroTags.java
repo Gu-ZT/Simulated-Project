@@ -4,8 +4,8 @@ import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllTags;
 import com.simibubi.create.foundation.data.TagGen;
 import dev.anvilcraft.lib.v2.registrum.providers.ProviderType;
-import dev.anvilcraft.lib.v2.registrum.providers.RegistrateItemTagsProvider;
-import dev.anvilcraft.lib.v2.registrum.providers.RegistrateTagsProvider;
+import dev.anvilcraft.lib.v2.registrum.providers.RegistrumItemTagsProvider;
+import dev.anvilcraft.lib.v2.registrum.providers.RegistrumTagsProvider;
 import dev.eriksonn.aeronautics.Aeronautics;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -37,7 +37,7 @@ public class AeroTags {
 			return TagKey.create(Registries.BLOCK, Aeronautics.path(path));
 		}
 
-		private static void genBlockTags(final RegistrateTagsProvider<Block> provIn) {
+		private static void genBlockTags(final RegistrumTagsProvider<Block> provIn) {
 			final TagGen.CreateTagsProvider<Block> prov = new TagGen.CreateTagsProvider<>(provIn, Block::builtInRegistryHolder);
 
 			prov.tag(AIRTIGHT)
@@ -56,7 +56,7 @@ public class AeroTags {
 					.add(Blocks.CAMPFIRE, Blocks.MAGMA_BLOCK, Blocks.TORCH, Blocks.WALL_TORCH, AllBlocks.LIT_BLAZE_BURNER.get(), Blocks.FIRE);
 			prov.tag(LEVITITE_ADJACENT_CATALYZER)
 					.add(Blocks.NETHERRACK)
-					.addTag(Tags.Blocks.STORAGE_BLOCKS_COAL);
+					.addTag(Tags.BlockItems.STORAGE_BLOCKS_COAL.block());
 
 			prov.tag(LEVITITE_SOUL_CATALYZER)
 					.add(Blocks.SOUL_CAMPFIRE, Blocks.SOUL_TORCH, Blocks.SOUL_WALL_TORCH, Blocks.SOUL_FIRE);
@@ -86,7 +86,7 @@ public class AeroTags {
 			return TagKey.create(Registries.ITEM, Aeronautics.path(path));
 		}
 
-		public static void genItemTags(final RegistrateItemTagsProvider provIn) {
+		public static void genItemTags(final RegistrumItemTagsProvider provIn) {
 			final TagGen.CreateTagsProvider<Item> prov = new TagGen.CreateTagsProvider<>(provIn, Item::builtInRegistryHolder);
 
 			prov.tag(LEVITITE_CATALYZER).add(Items.FLINT_AND_STEEL, Items.FIRE_CHARGE, Items.TORCH, Items.CAMPFIRE);

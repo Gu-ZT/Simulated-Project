@@ -13,10 +13,10 @@ import dev.simulated_team.simulated.util.SimDirectionUtil;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -29,7 +29,7 @@ public class NavTableRenderer extends SmartBlockEntityRenderer<NavTableBlockEnti
     }
 
     @Override
-    protected void renderSafe(final NavTableBlockEntity navBE, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
+    protected void renderSafe(final NavTableBlockEntity navBE, final float partialTicks, final PoseStack ms, final SubmitNodeCollector buffer, final int light, final int overlay) {
         super.renderSafe(navBE, partialTicks, ms, buffer, light, overlay);
 
         final ItemStack heldItem = navBE.getHeldItem();
@@ -49,7 +49,7 @@ public class NavTableRenderer extends SmartBlockEntityRenderer<NavTableBlockEnti
             final Vector3f logicalDirectionF = new Vector3f();
             for (final Direction direction : SimDirectionUtil.Y_AXIS_PLANE) {
                 facing.getRotation().transform(direction.getStepX(), direction.getStepY(), direction.getStepZ(), logicalDirectionF);
-                final Direction logicalDirection = Direction.getNearest(logicalDirectionF.x, logicalDirectionF.y, logicalDirectionF.z);
+                final Direction logicalDirection = Direction.getApproximateNearest(logicalDirectionF.x, logicalDirectionF.y, logicalDirectionF.z);
 
                 ms.pushPose();
                 final SuperByteBuffer indicator = CachedBuffers.partial(SimPartialModels.NAV_TABLE_INDICATOR, navState);
@@ -57,10 +57,10 @@ public class NavTableRenderer extends SmartBlockEntityRenderer<NavTableBlockEnti
                 indicator.rotateToFace(direction);
                 indicator.translate(0, 0, 0.5);
                 final float signalStrength = navBE.isPowering ? Math.max(navBE.getRedstoneStrength(logicalDirection), 0) / 15.0F : 0;
-                final int color = SimColors.redstone(signalStrength); // Analog indicators (mixes between colors smoothly)
+                final int color = SimColors.redstone(signalStrength);
                 indicator.light(light)
                         .color(color)
-                        .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
+                        .submitInto(ms, buffer, RenderTypes.cutoutMovingBlock());
 
                 ms.popPose();
             }
@@ -72,29 +72,32 @@ public class NavTableRenderer extends SmartBlockEntityRenderer<NavTableBlockEnti
             final SuperByteBuffer pointer = CachedBuffers.partial(SimPartialModels.NAV_TABLE_POINTER, navState);
 
             pointer.rotateY(arrowAngle);
-            pointer.light(light).renderInto(ms, buffer.getBuffer(RenderType.cutout()));
+            pointer.light(light).submitInto(ms, buffer, RenderTypes.cutoutMovingBlock());
             ms.popPose();
         }
 
         //keep item rendering outside of visual instances to allow for more flexability of custom renderers
         // Render Nav table's item
-        ms.pushPose();
-        ms.translate(0, 0.3, 0);
-        final ItemRenderer itemRenderer = Minecraft.getInstance().getItemRenderer();
-        final boolean blockItem = itemRenderer.getModel(heldItem, null, null, 0).isGui3d();
-        TransformStack.of(ms)
-                .translate(0, blockItem ? 0.25f : 0.15f, 0)
-                .rotate((float) Math.toRadians(90f), Direction.WEST)
-                .scale(blockItem ? 0.5f : 0.375f);
+        if (!heldItem.isEmpty()) {
+            ms.pushPose();
+            ms.translate(0, 0.3, 0);
+            final ItemStackRenderState itemRenderState = new ItemStackRenderState();
+            Minecraft.getInstance().getItemModelResolver().updateForTopItem(itemRenderState, heldItem, ItemDisplayContext.FIXED, navBE.getLevel(), null, 0);
+            final boolean blockItem = itemRenderState.usesBlockLight();
+            TransformStack.of(ms)
+                    .translate(0, blockItem ? 0.25f : 0.15f, 0)
+                    .rotate((float) Math.toRadians(90f), Direction.WEST)
+                    .scale(blockItem ? 0.5f : 0.375f);
 
-        if (heldItem.getItem() instanceof final RenderableNavigationTarget rnti) {
-            rnti.renderInNavTable(heldItem, navBE, navState, partialTicks, ms, buffer, light, overlay);
-        } else {
-            if (heldItem.is(SimTags.Items.ROTATE_WITH_NAV_ARROW))
-                ms.mulPose(Axis.ZP.rotation(arrowAngle));
-            itemRenderer.renderStatic(heldItem, ItemDisplayContext.FIXED, light, overlay, ms, buffer, navBE.getLevel(), 0);
+            if (heldItem.getItem() instanceof final RenderableNavigationTarget rnti) {
+                rnti.renderInNavTable(heldItem, navBE, navState, partialTicks, ms, buffer, light, overlay);
+            } else {
+                if (heldItem.is(SimTags.Items.ROTATE_WITH_NAV_ARROW))
+                    ms.rotate(Axis.ZP.rotation(arrowAngle));
+                itemRenderState.submit(ms, buffer, light, overlay, 0);
+            }
+            ms.popPose();
         }
-        ms.popPose();
 
         ms.popPose();
     }

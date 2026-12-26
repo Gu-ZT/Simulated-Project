@@ -1,7 +1,6 @@
 package dev.eriksonn.aeronautics.content.blocks.mounted_potato_cannon;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.content.kinetics.base.DirectionalAxisKineticBlock;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringRenderer;
@@ -10,15 +9,16 @@ import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import dev.engine_room.flywheel.lib.transform.PoseTransformStack;
 import dev.engine_room.flywheel.lib.transform.TransformStack;
 import dev.eriksonn.aeronautics.index.AeroPartialModels;
-import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.util.Mth;
@@ -33,18 +33,18 @@ public class MountedPotatoCannonRenderer extends SafeBlockEntityRenderer<Mounted
 	}
 
 	@Override
-	protected void renderSafe(final MountedPotatoCannonBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
-		FilteringRenderer.renderOnBlockEntity(be, partialTicks, ms, buffer, light, overlay);
-		this.renderComponents(be, partialTicks, ms, buffer, light, overlay);
-		this.renderItem(be, partialTicks, ms, buffer, light, overlay);
+	protected void renderSafe(final MountedPotatoCannonBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector collector, final int light, final int overlay) {
+		FilteringRenderer.renderOnBlockEntity(be, partialTicks, ms, collector, light, overlay);
+		this.renderComponents(be, partialTicks, ms, collector, light, overlay);
+		this.renderItem(be, partialTicks, ms, collector, light, overlay);
 	}
 
-	private void renderComponents(final MountedPotatoCannonBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
-		final VertexConsumer vb = buffer.getBuffer(RenderType.cutoutMipped());
+	private void renderComponents(final MountedPotatoCannonBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector collector, final int light, final int overlay) {
+		final RenderType cutout = RenderTypes.cutoutMovingBlock();
 
 		final boolean drawParts = !VisualizationManager.supportsVisualization(be.getLevel());
 		if (drawParts) {
-			KineticBlockEntityRenderer.renderRotatingKineticBlock(be, this.getRenderedBlockState(be), ms, vb, light);
+			KineticBlockEntityRenderer.renderRotatingKineticBlock(be, this.getRenderedBlockState(be), ms, collector, cutout, light);
 		}
 
 		final BlockState blockState = be.getBlockState();
@@ -57,18 +57,19 @@ public class MountedPotatoCannonRenderer extends SafeBlockEntityRenderer<Mounted
 		transform(barrel, blockState, true)
 				.translate(0, 0, barrelOffset)
 				.light(light)
-				.renderInto(ms, vb);
+				.submitInto(ms, collector, cutout);
 
 		final SuperByteBuffer bellow = CachedBuffers.partial(AeroPartialModels.CANNON_BELLOW, blockState);
 		transform(bellow, blockState, true)
 				.translate(0, bellowOffset, 0)
 				.light(light)
-				.renderInto(ms, vb);
+				.submitInto(ms, collector, cutout);
 
 		transform(bellow, blockState, true)
 				.rotateCentered((float) (Math.PI), Direction.SOUTH)
 				.light(light)
-				.translate(0, bellowOffset, 0).renderInto(ms, vb);
+				.translate(0, bellowOffset, 0)
+				.submitInto(ms, collector, cutout);
 
 		if (drawParts) {
 			final SuperByteBuffer cogwheel = CachedBuffers.partial(AeroPartialModels.CANNON_COG, blockState);
@@ -76,7 +77,7 @@ public class MountedPotatoCannonRenderer extends SafeBlockEntityRenderer<Mounted
 			transform(cogwheel, blockState, true)
 					.rotateCentered(Mth.DEG_TO_RAD * (angle % 360), Direction.SOUTH)
 					.light(light)
-					.renderInto(ms, vb);
+					.submitInto(ms, collector, cutout);
 		}
 	}
 
@@ -101,18 +102,21 @@ public class MountedPotatoCannonRenderer extends SafeBlockEntityRenderer<Mounted
 		return KineticBlockEntityRenderer.shaft(KineticBlockEntityRenderer.getRotationAxisOf(te));
 	}
 
-	public void renderItem(final MountedPotatoCannonBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
+	public void renderItem(final MountedPotatoCannonBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector collector, final int light, final int overlay) {
 		if (be.getInventory().isEmpty()) {
 			return;
 		}
 
-		final ItemRenderer itemRenderer = Minecraft.getInstance().getItemRenderer();
+		final ItemModelResolver itemModelResolver = Minecraft.getInstance().getItemModelResolver();
+		final ItemStackRenderState itemState = new ItemStackRenderState();
+		itemModelResolver.updateForTopItem(itemState, be.getInventory().slot.getStack(), ItemDisplayContext.FIXED, be.getLevel(), null, 0);
+
 		final TransformStack<PoseTransformStack> msr = TransformStack.of(ms);
 		ms.pushPose();
 		msr.center();
 
 		final Direction facing = be.getBlockState().getValue(BlockStateProperties.FACING);
-		final Vec3i facingVec = facing.getNormal();
+		final Vec3i facingVec = facing.getUnitVec3i();
 
 		final float itemScale = 0.35f;
 		final float normalizedTimer = be.getItemTime(partialTicks);
@@ -125,7 +129,7 @@ public class MountedPotatoCannonRenderer extends SafeBlockEntityRenderer<Mounted
 		final Quaternionf Q = new Quaternionf((float) Math.sin(itemRotationId * 0.4f), (float) Math.cos(itemRotationId * 1.4f), (float) Math.sin(itemRotationId * 3.0f), (float) Math.cos(itemRotationId * 5.0f));
 		Q.normalize();
 		msr.rotate(Q);
-		itemRenderer.renderStatic(be.getInventory().slot.getStack(), ItemDisplayContext.FIXED, light, overlay, ms, buffer, be.getLevel(), 0);
+		itemState.submit(ms, collector, light, overlay, 0);
 		ms.popPose();
 	}
 }

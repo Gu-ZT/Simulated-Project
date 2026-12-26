@@ -29,7 +29,9 @@ tasks.withType(JavaCompile).configureEach {
     exclude '**/mixin/diagram/VisualizationManagerImplMixin.java'
     exclude '**/mixin/diagram/VisualManagerImplMixin.java'
     exclude '**/mixin/diagram/VanillaSubLevelRenderDispatcherMixin.java'
+    exclude '**/mixin/diagram/LightTextureMixin.java'
     exclude '**/mixin/end_sea/VanillaSubLevelRenderDispatcherMixin.java'
+    exclude '**/mixin/end_sea/LevelRendererMixin.java'
     exclude '**/mixin/harvesters/SableHarvesterTickerMixin.java'
     exclude '**/mixin/levitite/VanillaChunkedSubLevelRenderDataMixin.java'
     exclude '**/registrate/neoforge/SimBlockEntityBuilderImpl.java'
@@ -39,6 +41,13 @@ tasks.withType(JavaCompile).configureEach {
     exclude '**/compat/computercraft/**'
     exclude '**/compat/naturescompass/**'
     exclude '**/compat/explorerscompass/**'
+    exclude '**/compat/jei/**'
+    exclude '**/data/neoforge/SimDatagen.java'
+    exclude '**/data/neoforge/SimFillingRecipes.java'
+    exclude '**/data/neoforge/SimMechanicalCraftingRecipes.java'
+    exclude '**/data/neoforge/SimProcessingRecipeGen.java'
+    exclude '**/data/neoforge/SimSequencedAssemblyRecipes.java'
+    exclude '**/data/neoforge/SimStandardRecipeGen.java'
     exclude '**/neoforge/service/compat/NeoForgeSimPeripheralService.java'
 }
 
@@ -84,9 +93,9 @@ if (project.path.endsWith(":common")) {
         implementation("dev.ryanhcode.sable:sable-neoforge-${minecraft_version}:${sable_version}")
         implementation("dev.ryanhcode.sable-companion:sable-companion-neoforge-${minecraft_version}:${sable_companion_version}")
 
-        if (!project.hasProperty('skipCreateDep')) {
-            compileOnly("com.simibubi.create:create-${minecraft_version}:${create_version}") { transitive = false }
-        }
+        compileOnly("dev.engine-room.flywheel:flywheel-neoforge:${flywheel_version}") { transitive = false }
+        compileOnly("net.createmod.ponder:ponder-neoforge:${ponder_version}") { transitive = false }
+        compileOnly("com.simibubi.create:create-${minecraft_version}:${create_version}") { transitive = false }
 
         // Mod compat (26.4.1 available)
         compileOnly("maven.modrinth:sodium:${sodium_version}")

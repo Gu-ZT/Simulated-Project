@@ -1,12 +1,15 @@
 package dev.simulated_team.simulated.index.sounds;
 
+import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 
 import java.util.function.Supplier;
 
-public class SimLazySoundType extends SoundType {
+public class SimLazySoundType {
 
+    private final float volume;
+    private final float pitch;
     private final LazySupplier<SoundEvent> lazyBreak;
     private final LazySupplier<SoundEvent> lazyStep;
     private final LazySupplier<SoundEvent> lazyPlace;
@@ -14,7 +17,8 @@ public class SimLazySoundType extends SoundType {
     private final LazySupplier<SoundEvent> lazyFall;
 
     public SimLazySoundType(final float volume, final float pitch, final Supplier<SoundEvent> lazyBreak, final Supplier<SoundEvent> lazyStep, final Supplier<SoundEvent> lazyPlace, final Supplier<SoundEvent> lazyHit, final Supplier<SoundEvent> lazyFall) {
-        super(volume, pitch, null, null, null, null, null);
+        this.volume = volume;
+        this.pitch = pitch;
         this.lazyBreak = LazySupplier.of(lazyBreak);
         this.lazyStep = LazySupplier.of(lazyStep);
         this.lazyPlace = LazySupplier.of(lazyPlace);
@@ -22,27 +26,34 @@ public class SimLazySoundType extends SoundType {
         this.lazyFall = LazySupplier.of(lazyFall);
     }
 
-    @Override
+    public BlockSoundSet toBlockSoundSet() {
+        return new BlockSoundSet(
+                this.volume,
+                this.pitch,
+                Holder.direct(this.getBreakSound()),
+                Holder.direct(this.getStepSound()),
+                Holder.direct(this.getPlaceSound()),
+                Holder.direct(this.getHitSound()),
+                Holder.direct(this.getFallSound())
+        );
+    }
+
     public SoundEvent getBreakSound() {
         return this.lazyBreak.cast();
     }
 
-    @Override
     public SoundEvent getStepSound() {
         return this.lazyStep.cast();
     }
 
-    @Override
     public SoundEvent getPlaceSound() {
         return this.lazyPlace.cast();
     }
 
-    @Override
     public SoundEvent getHitSound() {
         return this.lazyHit.cast();
     }
 
-    @Override
     public SoundEvent getFallSound() {
         return this.lazyFall.cast();
     }

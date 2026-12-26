@@ -4,7 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.foundation.particle.ICustomParticleDataWithSprite;
 import dev.eriksonn.aeronautics.index.AeroParticleTypes;
-import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.client.particle.ParticleResources;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -18,11 +18,11 @@ public record GustParticleData(
 
     private static final MapCodec<GustParticleData> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             ExtraCodecs.QUATERNIONF.fieldOf("orientation").forGetter(o -> o.orientation)
-    ).apply(instance, GustParticleData::new));
+    ).apply(instance, q -> new GustParticleData(new Quaternionf(q))));
 
     private static final StreamCodec<RegistryFriendlyByteBuf, GustParticleData> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.QUATERNIONF, (o -> o.orientation),
-            GustParticleData::new
+            q -> new GustParticleData(new Quaternionf(q))
     );
 
     public GustParticleData() {
@@ -31,7 +31,7 @@ public record GustParticleData(
 
 
     @Override
-    public ParticleEngine.SpriteParticleRegistration<GustParticleData> getMetaFactory() {
+    public ParticleResources.SpriteParticleRegistration<GustParticleData> getMetaFactory() {
         return GustParticle.Factory::new;
     }
 

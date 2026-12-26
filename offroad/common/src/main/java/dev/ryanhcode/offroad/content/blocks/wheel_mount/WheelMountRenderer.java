@@ -1,7 +1,6 @@
 package dev.ryanhcode.offroad.content.blocks.wheel_mount;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
@@ -16,9 +15,11 @@ import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -35,13 +36,13 @@ public class WheelMountRenderer extends KineticBlockEntityRenderer<WheelMountBlo
     }
 
     @Override
-    protected void renderSafe(final WheelMountBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
+    protected void renderSafe(final WheelMountBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector buffer, final int light, final int overlay) {
         final BlockState state = this.getRenderedBlockState(be);
         final RenderType type = this.getRenderType(be, state);
-        renderRotatingBuffer(be, this.getRotatedModel(be, state), ms, buffer.getBuffer(type), light);
+        renderRotatingBuffer(be, this.getRotatedModel(be, state), ms, buffer, type, light);
 
         FilteringRenderer.renderOnBlockEntity(be, partialTicks, ms, buffer, light, overlay);
-        final VertexConsumer vb = buffer.getBuffer(RenderType.cutoutMipped());
+        final RenderType cutout = RenderTypes.cutoutMovingBlock();
 
         final Direction direction = be.getBlockState()
                 .getValue(BlockStateProperties.HORIZONTAL_FACING)
@@ -88,11 +89,11 @@ public class WheelMountRenderer extends KineticBlockEntityRenderer<WheelMountBlo
         ms.pushPose();
         ms.translate(0.0, -6.0 / 16.0, 0.0);
         ms.translate(0.5, 0.5, 0.5);
-        ms.mulPose(Axis.XP.rotation((float) teleAngle));
+        ms.rotate(Axis.XP.rotation((float) teleAngle));
         ms.translate(-0.5, -0.5, -0.5);
-        teleOuter.light(light).renderInto(ms, vb);
+        teleOuter.light(light).submitInto(ms, buffer, cutout);
         ms.translate(0.0, 0.0, -(teleDistance - 1.0));
-        teleInner.light(light).renderInto(ms, vb);
+        teleInner.light(light).submitInto(ms, buffer, cutout);
         ms.popPose();
 
         ms.pushPose();
@@ -102,7 +103,7 @@ public class WheelMountRenderer extends KineticBlockEntityRenderer<WheelMountBlo
         ms.rotateAround(Axis.YP.rotation((float) be.getLerpedYaw(partialTicks)), 0.0F, 0.0F, (float) (-horizontalWheelPosition + 6.0 / 16.0));
         ms.translate(-0.5, -0.5, -0.5);
 
-        teleMount.light(light).renderInto(ms, vb);
+        teleMount.light(light).submitInto(ms, buffer, cutout);
 
         ms.translate(0.5, 0.5, 0.5);
         ms.translate(0.0, 0.0, -26.0 / 16.0f);
@@ -111,15 +112,15 @@ public class WheelMountRenderer extends KineticBlockEntityRenderer<WheelMountBlo
                 * (direction.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1.0 : -1.0)
                 * (direction.getAxis() == Direction.Axis.X ? 1.0 : -1.0);
 
-        ms.mulPose(Axis.ZP.rotation((float) signMultiplier));
+        ms.rotate(Axis.ZP.rotation((float) signMultiplier));
 
         final ItemStack itemStack = be.getHeldItem();
         final TireLike tireLike = itemStack.get(OffroadDataComponents.TIRE);
         if (tireLike != null) {
             final Vec3 rotation = tireLike.rotation();
-            ms.mulPose(Axis.XP.rotation((float) Math.toRadians(rotation.x)));
-            ms.mulPose(Axis.YP.rotation((float) Math.toRadians(rotation.y)));
-            ms.mulPose(Axis.ZP.rotation((float) Math.toRadians(rotation.z)));
+            ms.rotate(Axis.XP.rotation((float) Math.toRadians(rotation.x)));
+            ms.rotate(Axis.YP.rotation((float) Math.toRadians(rotation.y)));
+            ms.rotate(Axis.ZP.rotation((float) Math.toRadians(rotation.z)));
 
             if (tireLike.model().isPresent()) {
                 final Identifier model = tireLike.model().get();
@@ -127,20 +128,19 @@ public class WheelMountRenderer extends KineticBlockEntityRenderer<WheelMountBlo
                 final SuperByteBuffer wheel = CachedBuffers.partial(PartialModel.of(model), state);
                 wheel.light(light)
                         .translate(-0.5f, 0.0f, -0.5f)
-                        .renderInto(ms, vb);
+                        .submitInto(ms, buffer, cutout);
             } else {
                 ms.translate(tireLike.offset().x, tireLike.offset().y, tireLike.offset().z);
-                Minecraft.getInstance().getItemRenderer()
-                        .renderStatic(
-                                itemStack,
-                                ItemDisplayContext.NONE,
-                                light,
-                                overlay,
-                                ms,
-                                buffer,
-                                be.getLevel(),
-                                0
-                        );
+                final ItemStackRenderState itemRenderState = new ItemStackRenderState();
+                Minecraft.getInstance().getItemModelResolver().updateForTopItem(
+                        itemRenderState,
+                        itemStack,
+                        ItemDisplayContext.NONE,
+                        be.getLevel(),
+                        null,
+                        0
+                );
+                itemRenderState.submit(ms, buffer, light, overlay, 0);
             }
         }
 
@@ -151,30 +151,30 @@ public class WheelMountRenderer extends KineticBlockEntityRenderer<WheelMountBlo
         // spring
         ms.pushPose();
         ms.translate(0.5, 0.5 + springMountVer, 0.5 - springMountHor);
-        ms.mulPose(Axis.XP.rotation((float) springAngle + Mth.PI / 2.0f));
+        ms.rotate(Axis.XP.rotation((float) springAngle + Mth.PI / 2.0f));
         ms.translate(-0.5, -0.5 - springMountVer, -0.5 + springMountHor);
 
         final float springExtension = (float) springDistance;
         final float springSpan = springExtension - 4.0f / 16.0f;
 
-        springTop.light(light).renderInto(ms, vb);
+        springTop.light(light).submitInto(ms, buffer, cutout);
         springMiddle.light(light)
                 .translate(0.0f, 13.0f / 16.0f, 0.0f)
                 .scale(1.0f, springSpan / (14.0f / 16.0f), 1.0f)
                 .translateBack(0.0f, 13.0f / 16.0f, 0.0f)
-                .renderInto(ms, vb);
+                .submitInto(ms, buffer, cutout);
         springBottom.light(light)
                 .translate(0.0, -(springSpan + -14.0 / 16.0), 0.0)
-                .renderInto(ms, vb);
+                .submitInto(ms, buffer, cutout);
         ms.popPose();
 
         diodeLeft.light(light)
                 .color(SimColors.redstone(be.clientSteeringSignalLeft / 15.0f))
-                .renderInto(ms, vb);
+                .submitInto(ms, buffer, cutout);
 
         diodeRight.light(light)
                 .color(SimColors.redstone(be.clientSteeringSignalRight / 15.0f))
-                .renderInto(ms, vb);
+                .submitInto(ms, buffer, cutout);
         ms.popPose();
     }
 

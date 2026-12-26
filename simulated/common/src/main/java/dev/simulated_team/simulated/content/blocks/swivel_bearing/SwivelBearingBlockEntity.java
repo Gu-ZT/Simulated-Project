@@ -262,14 +262,14 @@ public class SwivelBearingBlockEntity extends KineticBlockEntity implements Extr
     private void playGrindingEffect() {
         final Direction facing = this.getBlockState().getValue(SwivelBearingBlock.FACING);
 
-        final RandomSource random = this.level.random;
+        final RandomSource random = this.level.getRandom();
 
         final int stepX = facing.getStepX();
         final int stepY = facing.getStepY();
         final int stepZ = facing.getStepZ();
 
         for (int i = 0; i < 2; i++) {
-            final Vec3 particlePos = this.getBlockPos().getCenter()
+            final Vec3 particlePos = Vec3.atCenterOf(this.getBlockPos())
                     .add(stepX * 7.0 / 16.0, stepY * 7.0 / 16.0, stepZ * 7.0 / 16.0)
                     .add((random.nextFloat() - 0.5f) * (stepX == 0 ? 1 : 0), (random.nextFloat() - 0.5f) * (stepY == 0 ? 1 : 0), (random.nextFloat() - 0.5f) * (stepZ == 0 ? 1 : 0));
 
@@ -369,7 +369,7 @@ public class SwivelBearingBlockEntity extends KineticBlockEntity implements Extr
         final SubLevel subLevelA = this.getContainingSubLevel();
         final SubLevel subLevelB = this.getAttachedSubLevel();
 
-        final Vec3i facingVec3I = this.getBlockState().getValue(DirectionalKineticBlock.FACING).getNormal();
+        final Vec3i facingVec3I = this.getBlockState().getValue(DirectionalKineticBlock.FACING).getUnitVec3i();
         final Vector3dc facingVec = new Vector3d(facingVec3I.getX(), facingVec3I.getY(), facingVec3I.getZ());
 
         double inertiaA = Double.MAX_VALUE;
@@ -558,7 +558,7 @@ public class SwivelBearingBlockEntity extends KineticBlockEntity implements Extr
             if (!plateState.is(SimBlocks.SWIVEL_BEARING_LINK_BLOCK)) return;
 
             final Direction plateFacing = plateState.getValue(SwivelBearingPlateBlock.FACING);
-            this.attachConstraints(plateSubLevel, JOMLConversion.toJOML(platePos.relative(plateFacing).getCenter()));
+            this.attachConstraints(plateSubLevel, JOMLConversion.toJOML(Vec3.atCenterOf(platePos.relative(plateFacing))));
         }
     }
 
@@ -579,9 +579,9 @@ public class SwivelBearingBlockEntity extends KineticBlockEntity implements Extr
 
         if (!plateState.is(SimBlocks.SWIVEL_BEARING_LINK_BLOCK)) return;
 
-        final Vector3d anchorPos = JOMLConversion.toJOML(this.getBlockPos().relative(this.getBlockState().getValue(DirectionalKineticBlock.FACING)).getCenter());
-        final Vec3 facingVec = Vec3.atLowerCornerOf(this.getBlockState().getValue(DirectionalKineticBlock.FACING).getNormal());
-        final Vec3 plateFacingVec = Vec3.atLowerCornerOf(plateState.getValue(DirectionalKineticBlock.FACING).getNormal());
+        final Vector3d anchorPos = JOMLConversion.toJOML(Vec3.atCenterOf(this.getBlockPos().relative(this.getBlockState().getValue(DirectionalKineticBlock.FACING))));
+        final Vec3 facingVec = Vec3.atLowerCornerOf(this.getBlockState().getValue(DirectionalKineticBlock.FACING).getUnitVec3i());
+        final Vec3 plateFacingVec = Vec3.atLowerCornerOf(plateState.getValue(DirectionalKineticBlock.FACING).getUnitVec3i());
 
         final RotaryConstraintConfiguration constraint = new RotaryConstraintConfiguration(
                 anchorPos,
@@ -622,11 +622,11 @@ public class SwivelBearingBlockEntity extends KineticBlockEntity implements Extr
         }
 
         if (id != null) {
-            compound.putUUID("SubLevelID", id);
+            compound.putIntArray("SubLevelID", net.minecraft.core.UUIDUtil.uuidToIntArray(id));
         }
 
         if (platePos != null) {
-            compound.put("SwivelPlate", NbtUtils.writeBlockPos(platePos));
+            compound.putLong("SwivelPlate", platePos.asLong());
         }
 
         if (this.sequencedAngleLimit >= 0)
@@ -638,14 +638,17 @@ public class SwivelBearingBlockEntity extends KineticBlockEntity implements Extr
     @Override
     protected void read(final CompoundTag compound, final HolderLookup.Provider registries, final boolean clientPacket) {
         super.read(compound, registries, clientPacket);
-        this.targetAngleDegrees = compound.getDouble("TargetAngle");
+        this.targetAngleDegrees = compound.getDoubleOr("TargetAngle", 0.0);
 
         final SubLevelSchematicSerializationContext schematicContext = SubLevelSchematicSerializationContext.getCurrentContext();
 
         SubLevelSchematicSerializationContext.SchematicMapping mapping = null;
 
-        if (compound.hasUUID("SubLevelID")) {
-            UUID subLevelID = compound.getUUID("SubLevelID");
+        final java.util.Optional<UUID> subLevelOpt = compound.getIntArray("SubLevelID")
+                .filter(arr -> arr.length == 4)
+                .map(net.minecraft.core.UUIDUtil::uuidFromIntArray);
+        if (subLevelOpt.isPresent()) {
+            UUID subLevelID = subLevelOpt.get();
 
             if (schematicContext != null) {
                 mapping = schematicContext.getMapping(subLevelID);
@@ -658,12 +661,9 @@ public class SwivelBearingBlockEntity extends KineticBlockEntity implements Extr
             this.setSubLevelID(subLevelID);
         }
 
-        if (compound.contains("SwivelPlate")) {
-            final BlockPos blockPos = NbtUtils.readBlockPos(compound, "SwivelPlate").orElseThrow();
-            this.setPlatePos(blockPos);
-        }
+        compound.getLong("SwivelPlate").ifPresent(l -> this.setPlatePos(BlockPos.of(l)));
 
-        this.sequencedAngleLimit = compound.contains("SequencedAngleLimit") ? compound.getDouble("SequencedAngleLimit") : -1;
+        this.sequencedAngleLimit = compound.getDoubleOr("SequencedAngleLimit", -1.0);
         this.lastException = AssemblyException.read(compound, registries);
     }
 
@@ -708,7 +708,7 @@ public class SwivelBearingBlockEntity extends KineticBlockEntity implements Extr
     }
 
     private @NotNull Vector3d getConstraintPos(final BlockPos relative, final BlockPos offset) {
-        return JOMLConversion.toJOML(relative.offset(offset).getCenter());
+        return JOMLConversion.toJOML(Vec3.atCenterOf(relative.offset(offset)));
     }
 
     private void destroyPlate() {
@@ -852,7 +852,7 @@ public class SwivelBearingBlockEntity extends KineticBlockEntity implements Extr
         @Override
         public Vec3 getLocalOffset(final LevelAccessor level, final BlockPos pos, final BlockState state) {
             return super.getLocalOffset(level, pos, state)
-                    .subtract(Vec3.atLowerCornerOf(state.getValue(SwivelBearingBlock.FACING).getNormal())
+                    .subtract(Vec3.atLowerCornerOf(state.getValue(SwivelBearingBlock.FACING).getUnitVec3i())
                             .scale(5 / 16f));
         }
 

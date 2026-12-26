@@ -1,8 +1,9 @@
 package dev.simulated_team.simulated.content.navigation_targets.lodestone_compass_compatability;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.engine_room.flywheel.lib.util.LevelAttached;
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -12,27 +13,27 @@ import dev.ryanhcode.sable.sublevel.storage.holding.SubLevelHoldingChunkMap;
 import dev.ryanhcode.sable.sublevel.storage.serialization.SubLevelData;
 import dev.ryanhcode.sable.sublevel.tracking_points.SubLevelTrackingPointSavedData;
 import dev.ryanhcode.sable.sublevel.tracking_points.TrackingPoint;
+import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.network.packets.lodestone_compass.UpdateClientLodestonePositionPacket;
 import dev.simulated_team.simulated.network.SimPacketManager;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
 import java.lang.ref.WeakReference;
+import java.util.List;
 import java.util.UUID;
 
 public class LodestoneTrackingMap extends SavedData {
@@ -40,14 +41,25 @@ public class LodestoneTrackingMap extends SavedData {
 	//Static members begin//
 	public static final String FILE_ID = "simulated_lodestone_tracker";
 
+	private static Codec<LodestoneTrackingMap> codec(final ServerLevel sl) {
+		return RecordCodecBuilder.create(instance -> instance.group(
+				LodestoneInformation.CODEC.listOf().optionalFieldOf("TrackerInformation", List.of())
+						.forGetter(map -> List.copyOf(map.lodestoneInformationSet))
+		).apply(instance, list -> {
+			final LodestoneTrackingMap map = new LodestoneTrackingMap(sl);
+			map.lodestoneInformationSet.addAll(list);
+			return map;
+		}));
+	}
+
 	private static final LevelAttached<LodestoneTrackingMap> LODESTONE_MAP = new LevelAttached<>(level -> {
 		if (level instanceof ServerLevel sl) {
 			return sl.getDataStorage().computeIfAbsent(
-					new Factory<>(
+					new SavedDataType<>(
+							Identifier.fromNamespaceAndPath(Simulated.MOD_ID, FILE_ID),
 							() -> new LodestoneTrackingMap(sl),
-							(tag, prov) -> LodestoneTrackingMap.load(sl, tag),
-							null
-					), FILE_ID);
+							codec(sl)
+					));
 		}
 
 		return null;
@@ -64,17 +76,6 @@ public class LodestoneTrackingMap extends SavedData {
 
 		return LODESTONE_MAP.get(level);
 	}
-
-	private static LodestoneTrackingMap load(final ServerLevel level, final CompoundTag tag) {
-		final LodestoneTrackingMap lodestoneMap = new LodestoneTrackingMap(level);
-		final ListTag serializedInfo = tag.getList("TrackerInformation", Tag.TAG_COMPOUND);
-
-		for (final Tag infoInner : serializedInfo) {
-			lodestoneMap.lodestoneInformationSet.add(LodestoneInformation.loadFromCompound((CompoundTag) infoInner));
-		}
-
-		return lodestoneMap;
-	}
 	//Static members end//
 
 	private final ObjectOpenHashSet<LodestoneInformation> lodestoneInformationSet = new ObjectOpenHashSet<>();
@@ -82,19 +83,6 @@ public class LodestoneTrackingMap extends SavedData {
 
 	public LodestoneTrackingMap(final ServerLevel level) {
 		this.associatedLevel = new WeakReference<>(level);
-	}
-
-	@Override
-	@NotNull
-	public CompoundTag save(final @NotNull CompoundTag compoundTag, final HolderLookup.@NotNull Provider provider) {
-		final ListTag lodestoneInformationList = new ListTag();
-
-		for (final LodestoneInformation info : this.lodestoneInformationSet) {
-			lodestoneInformationList.add(info.saveAsCompound());
-		}
-
-		compoundTag.put("TrackerInformation", lodestoneInformationList);
-		return compoundTag;
 	}
 
 	/**

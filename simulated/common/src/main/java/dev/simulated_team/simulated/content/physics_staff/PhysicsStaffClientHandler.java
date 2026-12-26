@@ -358,7 +358,7 @@ public class PhysicsStaffClientHandler {
         final SuperRenderTypeBuffer buffer = DefaultSuperRenderTypeBuffer.getInstance();
         final float pt = AnimationTickHolder.getPartialTicks();
         final Minecraft client = Minecraft.getInstance();
-        final Vec3 camera = client.gameRenderer.mainCamera().getPosition();
+        final Vec3 camera = client.gameRenderer.mainCamera().position();
 
         this.beams.forEach((uuid, beam) -> {
             final Player player = client.level.getPlayerByUUID(uuid);
@@ -386,7 +386,6 @@ public class PhysicsStaffClientHandler {
         });
 
         buffer.draw();
-        RenderSystem.enableCull();
     }
 
     public void updateBeam(final Level level, final UUID uuid, final Vec3 start, final Vec3 end) {
@@ -519,7 +518,7 @@ public class PhysicsStaffClientHandler {
             Vec3 previousPosition = new Vec3(0, 0, 0);
 
             void update() {
-                final RandomSource random = Minecraft.getInstance().level.random;
+                final RandomSource random = Minecraft.getInstance().level.getRandom();
                 this.previousPosition = this.position;
                 this.position = this.position.offsetRandom(random, 3).scale(0.5);
             }

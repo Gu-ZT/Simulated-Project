@@ -1,6 +1,5 @@
 package dev.simulated_team.simulated.content.blocks.nav_table;
 
-import com.mojang.serialization.MapCodec;
 import com.simibubi.create.api.schematic.requirement.SpecialBlockItemRequirement;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
@@ -17,7 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -38,15 +37,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 public class NavTableBlock extends DirectionalBlock implements IBE<NavTableBlockEntity>, IWrenchable, CommonRedstoneBlock, SpecialBlockItemRequirement {
-    public static final MapCodec<NavTableBlock> CODEC = simpleCodec(NavTableBlock::new);
 
     public NavTableBlock(final Properties pProperties) {
         super(pProperties);
-    }
-
-    @Override
-    protected MapCodec<? extends DirectionalBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -61,13 +54,13 @@ public class NavTableBlock extends DirectionalBlock implements IBE<NavTableBlock
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(final ItemStack itemStack, final BlockState blockState, final Level level, final BlockPos blockPos, final Player player, final InteractionHand interactionHand, final BlockHitResult blockHitResult) {
+    protected InteractionResult useItemOn(final ItemStack itemStack, final BlockState blockState, final Level level, final BlockPos blockPos, final Player player, final InteractionHand interactionHand, final BlockHitResult blockHitResult) {
         if (level.isClientSide() && this.canSwitchStacks(itemStack, level, blockPos)) {
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
 
         if (this.switchStacks(level, blockPos, player, interactionHand)) {
-            return ItemInteractionResult.CONSUME;
+            return InteractionResult.CONSUME;
         }
 
         return super.useItemOn(itemStack, blockState, level, blockPos, player, interactionHand, blockHitResult);
@@ -108,14 +101,14 @@ public class NavTableBlock extends DirectionalBlock implements IBE<NavTableBlock
                     heldItem.shrink(1);
                 }
                 if (!extract.isEmpty()) {
-                    player.getInventory().placeItemBackInInventory(extract.copy());
+                    player.getInventory().placeItemBackInInventory(extract.copy(), net.minecraft.util.Prediction.SERVER_ONLY);
                 }
 
                 final ItemStack newSlotItem = slot.getStack();
                 nav.setChanged();
                 nav.sendData();
 
-                final float pitch = 0.8f + level.random.nextFloat() * 0.4f;
+                final float pitch = 0.8f + level.getRandom().nextFloat() * 0.4f;
                 final float volume = .75f;
 
                 if (extract.isEmpty() && !newSlotItem.isEmpty()) {
@@ -177,12 +170,6 @@ public class NavTableBlock extends DirectionalBlock implements IBE<NavTableBlock
     @Override
     public boolean isSignalSource(final BlockState state) {
         return true;
-    }
-
-    @Override
-    public void onRemove(final BlockState state, final Level level, final BlockPos pos, final BlockState newState, final boolean movedByPiston) {
-        this.withBlockEntityDo(level, pos, NavTableBlockEntity::dropHeldItem);
-        IBE.onRemove(state, level, pos, newState);
     }
 
     @Override

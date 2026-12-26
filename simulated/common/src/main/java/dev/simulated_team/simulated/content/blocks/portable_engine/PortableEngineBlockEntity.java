@@ -110,6 +110,15 @@ public class PortableEngineBlockEntity extends GeneratingKineticBlockEntity impl
         this.inventory.clearContent();
     }
 
+    @Override
+    public void preRemoveSideEffects(final BlockPos pos, final BlockState state) {
+        if (this.level != null && !this.inventory.isEmpty()) {
+            net.minecraft.world.Containers.dropItemStack(this.level, pos.getX(), pos.getY(), pos.getZ(), this.inventory.getItem(0));
+            this.inventory.clearContent();
+        }
+        super.preRemoveSideEffects(pos, state);
+    }
+
     private static class PortableEngineValueBoxTransform extends ValueBoxTransform {
 
         @Override
@@ -137,7 +146,7 @@ public class PortableEngineBlockEntity extends GeneratingKineticBlockEntity impl
     }
 
     protected static BlockPos getCameraPos() {
-        final Entity renderViewEntity = Minecraft.getInstance().cameraEntity;
+        final Entity renderViewEntity = Minecraft.getInstance().getCameraEntity();
         if (renderViewEntity == null) {
             return BlockPos.ZERO;
         }
@@ -222,8 +231,9 @@ public class PortableEngineBlockEntity extends GeneratingKineticBlockEntity impl
             this.burnTime = SimItemService.INSTANCE.getBurnTime(stack);
             this.superHeated = this.getNextSuperHeated();
             if (this.burnTime > 0) {
-                if (stack.getCount() == 1 && stack.getItem().hasCraftingRemainingItem()) {
-                    slot.setStack(slot.getType().getCraftingRemainingItem().getDefaultInstance());
+                final net.minecraft.world.item.ItemStackTemplate remainder = stack.getItem().getCraftingRemainder();
+                if (stack.getCount() == 1 && remainder != null) {
+                    slot.setStack(remainder.create());
                 } else {
                     slot.shrink(1);
                 }
@@ -261,13 +271,13 @@ public class PortableEngineBlockEntity extends GeneratingKineticBlockEntity impl
         if (!isLitState && isLit) {
             this.level.setBlock(this.getBlockPos(), this.getBlockState().setValue(LIT, true), 2);
             this.level.playSound(null, this.worldPosition, SimSoundEvents.PORTABLE_ENGINE_ROARS.event(), SoundSource.BLOCKS,
-                    .125f + this.level.random.nextFloat() * .125f, .75f - this.level.random.nextFloat() * .25f);
+                    .125f + this.level.getRandom().nextFloat() * .125f, .75f - this.level.getRandom().nextFloat() * .25f);
 
             Vec3 pos = VecHelper.getCenterOf(this.worldPosition);
 
             final Direction direction = this.getBlockState()
                     .getValue(BlockStateProperties.HORIZONTAL_FACING);
-            final Vec3i N = direction.getNormal();
+            final Vec3i N = direction.getUnitVec3i();
             final Vec3 N2 = new Vec3(N.getX(), N.getY(), N.getZ());
             pos = pos.add(-N.getX() * 0.53, -0.1, -N.getZ() * 0.53);
             final Vec3 speed = VecHelper.offsetRandomly(Vec3.ZERO, RandomSource.create(), 0.01f).add(N2.scale(-0.03));
@@ -324,7 +334,7 @@ public class PortableEngineBlockEntity extends GeneratingKineticBlockEntity impl
         boolean openHatch = false;
 
         final BlockPos pos = this.getBlockPos();
-        final Vec3 center = pos.getCenter();
+        final Vec3 center = Vec3.atCenterOf(pos);
         final List<Player> players = this.level.getEntitiesOfClass(Player.class, new AABB(pos).inflate(7.0));
 
         for (final Player player : players) {
@@ -355,7 +365,7 @@ public class PortableEngineBlockEntity extends GeneratingKineticBlockEntity impl
         Vec3 hatchPos = VecHelper.getCenterOf(this.worldPosition);
 
         final Direction direction = this.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
-        final Vec3i facingDirI = direction.getNormal();
+        final Vec3i facingDirI = direction.getUnitVec3i();
         final Vec3 facingDir = new Vec3(facingDirI.getX(), facingDirI.getY(), facingDirI.getZ());
         final Vec3 rightDir = facingDir.yRot((float) (Math.PI / 2.0));
 
@@ -414,13 +424,13 @@ public class PortableEngineBlockEntity extends GeneratingKineticBlockEntity impl
 
     protected void read(final CompoundTag compound, final HolderLookup.Provider registries, final boolean clientPacket) {
         super.read(compound, registries, clientPacket);
-        this.superHeated = compound.getBoolean("SuperHeated");
+        this.superHeated = compound.getBooleanOr("SuperHeated", false);
 
-        this.inventory.read(registries, compound.getCompound("Inventory"));
+        this.inventory.read(registries, compound.getCompoundOrEmpty("Inventory"));
 
-        this.burnTime = compound.getInt("BurnTime");
-        this.generatedSpeed = compound.getFloat("GeneratedSpeed");
-        this.eatingCake = compound.getBoolean("EatingCake");
+        this.burnTime = compound.getIntOr("BurnTime", 0);
+        this.generatedSpeed = compound.getFloatOr("GeneratedSpeed", 0.0f);
+        this.eatingCake = compound.getBooleanOr("EatingCake", false);
 
         if (clientPacket || this.isVirtual()) {
             this.visualSpeed.chase(this.getGeneratedSpeed(), 1 / 8f, LerpedFloat.Chaser.EXP);

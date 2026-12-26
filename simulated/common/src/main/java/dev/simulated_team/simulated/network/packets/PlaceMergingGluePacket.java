@@ -23,6 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 public record PlaceMergingGluePacket(BlockPos parentPos, BlockPos childPos, Direction parentFacing, Direction childFacing,
                                      InteractionHand hand) implements IServerboundPacket {
@@ -48,12 +49,12 @@ public record PlaceMergingGluePacket(BlockPos parentPos, BlockPos childPos, Dire
         final ServerPlayer player = ((ServerPlayer) _rawPlayer);
         final Level level = _rawPlayer.level();
 
-        if (!player.canInteractWithBlock(this.childPos, 4)) {
+        if (!player.isWithinBlockInteractionRange(this.childPos, 4)) {
             return;
         }
 
         final ItemStack glue = player.getItemInHand(this.hand);
-        final double distanceSquared = Sable.HELPER.distanceSquaredWithSubLevels(level, this.parentPos.getCenter(), this.childPos.getCenter());
+        final double distanceSquared = Sable.HELPER.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(this.parentPos), Vec3.atCenterOf(this.childPos));
         final float mergingGlueRange = SimConfigService.INSTANCE.server().assembly.mergingGlueRange;
 
         if (!(glue.is(SimTags.Items.MERGING_GLUE)) || distanceSquared > mergingGlueRange * mergingGlueRange) {

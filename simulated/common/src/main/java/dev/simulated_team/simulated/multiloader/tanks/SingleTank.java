@@ -1,8 +1,8 @@
 package dev.simulated_team.simulated.multiloader.tanks;
 
 import dev.simulated_team.simulated.service.SimFluidService;
+import net.createmod.catnip.data.Pair;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.Tuple;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -90,8 +90,8 @@ public class SingleTank {
     }
 
     public void read(final CompoundTag tag) {
-        this.amount = tag.getInt("Amount");
-        this.type = CFluidType.read(tag.getCompound("Variant"));
+        this.amount = tag.getLongOr("Amount", 0L);
+        this.type = CFluidType.read(tag.getCompoundOrEmpty("Variant"));
     }
 
     public CompoundTag write() {
@@ -104,8 +104,8 @@ public class SingleTank {
     /**
      * @return Type and amount of fluid to be snapshotted for fabrics fluid API
      */
-    public Tuple<CFluidType, Long> createSnapshot() {
-        return new Tuple<>(this.type, this.amount);
+    public Pair<CFluidType, Long> createSnapshot() {
+        return Pair.of(this.type, this.amount);
     }
 
     /**

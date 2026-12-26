@@ -18,9 +18,8 @@ import dev.simulated_team.simulated.util.SimMathUtils;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -36,7 +35,7 @@ import java.util.Objects;
 public class RopeStrandRenderer {
     public record RopeRenderPoint(Quaternionf orientation, Vector3d position) { }
 
-    public static void render(final SmartBlockEntity be, final RopeStrandHolderBehavior ropeHolder, final float partialTick, final PoseStack ps, final MultiBufferSource buffer) {
+    public static void render(final SmartBlockEntity be, final RopeStrandHolderBehavior ropeHolder, final float partialTick, final PoseStack ps, final SubmitNodeCollector buffer) {
 
         final Level level = be.getLevel();
         assert level != null;
@@ -45,7 +44,6 @@ public class RopeStrandRenderer {
 
         final SuperByteBuffer middle = CachedBuffers.partialFacing(SimPartialModels.ROPE, AllBlocks.ROPE.getDefaultState(), Direction.NORTH);
         final SuperByteBuffer knot = CachedBuffers.partialFacing(SimPartialModels.ROPE_KNOT, AllBlocks.ROPE.getDefaultState(), Direction.NORTH);
-        final VertexConsumer vb = buffer.getBuffer(RenderType.solid());
 
         final SubLevel subLevel = Sable.HELPER.getContaining(be);
         Pose3dc containingPose = null;
@@ -88,20 +86,20 @@ public class RopeStrandRenderer {
 
                 ps.pushPose();
                 ps.translate(renderPos.x - (ownerPos.getX()), renderPos.y - (ownerPos.getY()), renderPos.z - (ownerPos.getZ()));
-                ps.mulPose(orientation);
+                ps.rotate(orientation);
                 ps.translate(-0.5, -0.5, -0.5);
                 final BlockPos pos = BlockPos.containing(globalRenderPos.x, globalRenderPos.y, globalRenderPos.z);
                 final int worldLight = LightCoordsUtil.getLightCoords(level, pos);
 
                 if (i > 1) {
                     knot.light(worldLight)
-                            .renderInto(ps, vb);
+                            .submitInto(ps, buffer, RenderTypes.solidMovingBlock());
                 }
                 ps.translate(0.0, 0.5, 0.0);
                 ps.scale(1.0f, (float) length, 1.0f);
 
                 middle.light(worldLight)
-                        .renderInto(ps, vb);
+                        .submitInto(ps, buffer, RenderTypes.solidMovingBlock());
                 ps.popPose();
             }
             ps.popPose();
@@ -121,7 +119,7 @@ public class RopeStrandRenderer {
         }
     }
 
-    private static void renderOutline(final PoseStack ps, final MultiBufferSource buffer, final float rad, final ObjectArrayList<RopeRenderPoint> ropeRenderPoints, final BlockPos ownerPos) {
+    private static void renderOutline(final PoseStack ps, final SubmitNodeCollector buffer, final float rad, final ObjectArrayList<RopeRenderPoint> ropeRenderPoints, final BlockPos ownerPos) {
         final Vector3d previousCorner = new Vector3d();
         final Vector3d currentCorner = new Vector3d();
         final Vector3d cornerDiff = new Vector3d();
@@ -133,35 +131,36 @@ public class RopeStrandRenderer {
                 new Vector3d(rad, 0, -rad),
         };
 
-        final VertexConsumer linesVB = buffer.getBuffer(RenderType.lines());
-        final Matrix4f pose = ps.last().pose();
+        buffer.submitCustomGeometry(ps, RenderTypes.lines(), (msPose, linesVB) -> {
+            final Matrix4f pose = msPose.pose();
 
-        for (int i = 0; i < ropeRenderPoints.size() + 1; i++) {
-            final RopeRenderPoint renderPoint0 = ropeRenderPoints.get(Math.max(0, i - 1));
-            final RopeRenderPoint renderPoint1 = ropeRenderPoints.get(Math.min(ropeRenderPoints.size() - 1, i));
+            for (int i = 0; i < ropeRenderPoints.size() + 1; i++) {
+                final RopeRenderPoint renderPoint0 = ropeRenderPoints.get(Math.max(0, i - 1));
+                final RopeRenderPoint renderPoint1 = ropeRenderPoints.get(Math.min(ropeRenderPoints.size() - 1, i));
                 final boolean start = i == 0;
                 final boolean end = i == ropeRenderPoints.size();
 
-            for (final Vector3d ropeCorner : ropeCorners) {
-                renderPoint0.orientation().transform(start ? ropeCorner.rotateY(Math.PI / 2.0, previousCorner) : ropeCorner, previousCorner)
-                        .add(renderPoint0.position())
-                        .sub(ownerPos.getX(), ownerPos.getY(), ownerPos.getZ());
+                for (final Vector3d ropeCorner : ropeCorners) {
+                    renderPoint0.orientation().transform(start ? ropeCorner.rotateY(Math.PI / 2.0, previousCorner) : ropeCorner, previousCorner)
+                            .add(renderPoint0.position())
+                            .sub(ownerPos.getX(), ownerPos.getY(), ownerPos.getZ());
 
-                renderPoint1.orientation().transform(end ? ropeCorner.rotateY(Math.PI / 2.0, ropeCorner) : ropeCorner, currentCorner)
-                        .add(renderPoint1.position())
-                        .sub(ownerPos.getX(), ownerPos.getY(), ownerPos.getZ());
+                    renderPoint1.orientation().transform(end ? ropeCorner.rotateY(Math.PI / 2.0, ropeCorner) : ropeCorner, currentCorner)
+                            .add(renderPoint1.position())
+                            .sub(ownerPos.getX(), ownerPos.getY(), ownerPos.getZ());
 
-                currentCorner.sub(previousCorner, cornerDiff).normalize();
+                    currentCorner.sub(previousCorner, cornerDiff).normalize();
 
-                linesVB.addVertex(pose, (float) previousCorner.x, (float) previousCorner.y, (float) previousCorner.z)
-                        .setColor(0f, 0f, 0f, .4f)
-                        .setNormal(ps.last(), (float) cornerDiff.x, (float) cornerDiff.y, (float) cornerDiff.z);
+                    linesVB.addVertex(pose, (float) previousCorner.x, (float) previousCorner.y, (float) previousCorner.z)
+                            .setColor(0f, 0f, 0f, .4f)
+                            .setNormal(msPose, (float) cornerDiff.x, (float) cornerDiff.y, (float) cornerDiff.z);
 
-                linesVB.addVertex(pose, (float) currentCorner.x, (float) currentCorner.y, (float) currentCorner.z)
-                        .setColor(0f, 0f, 0f, .4f)
-                        .setNormal(ps.last(), (float) cornerDiff.x, (float) cornerDiff.y, (float) cornerDiff.z);
+                    linesVB.addVertex(pose, (float) currentCorner.x, (float) currentCorner.y, (float) currentCorner.z)
+                            .setColor(0f, 0f, 0f, .4f)
+                            .setNormal(msPose, (float) cornerDiff.x, (float) cornerDiff.y, (float) cornerDiff.z);
+                }
             }
-        }
+        });
     }
 
     private static @NotNull ObjectArrayList<RopeRenderPoint> buildRenderPoints(final float partialTick, final List<ClientRopePoint> inputPoints) {

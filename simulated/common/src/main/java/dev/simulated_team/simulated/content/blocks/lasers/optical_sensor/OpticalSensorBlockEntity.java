@@ -29,6 +29,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -128,7 +129,7 @@ public class OpticalSensorBlockEntity extends AbstractLaserBlockEntity implement
             if (!filterItem.isEmpty()) {
                 final Fluid fluidInItem = SimFluidService.INSTANCE.getFluidInItem(filterItem);
                 if (fluidInItem != null && !hitFluid.isEmpty()) {
-                    passed = fluidInItem.isSame(hitFluid.getType());
+                    passed = dev.simulated_team.simulated.multiloader.tanks.CFluidType.isSameFluid(fluidInItem, hitFluid.getType());
                 } else {
                     passed = !hitBlock.isAir() && this.filter.test(new ItemStack(hitBlock.getBlock()));
                 }
@@ -180,8 +181,9 @@ public class OpticalSensorBlockEntity extends AbstractLaserBlockEntity implement
      * @return true if successful opacity change
      */
     public boolean tryApplyDye(final ItemStack item) {
-        if (item.getItem() instanceof final DyeItem dyeItem) {
-            final Color color = new Color(dyeItem.getDyeColor().getTextColor());
+        final DyeColor dyeColor = DyeColor.getColor(item);
+        if (dyeColor != null) {
+            final Color color = new Color(dev.simulated_team.simulated.util.SimColors.dyeTextColor(dyeColor));
             
             // color is grayscale
             if (color.getRed() == color.getGreen() && color.getGreen() == color.getBlue()) {
@@ -203,7 +205,7 @@ public class OpticalSensorBlockEntity extends AbstractLaserBlockEntity implement
     @Override
     protected void read(final CompoundTag tag, final HolderLookup.Provider registries, final boolean clientPacket) {
         super.read(tag, registries, clientPacket);
-        this.opacity = Math.clamp(tag.contains("Opacity") ? tag.getFloat("Opacity") : 1, 0, 1);
+        this.opacity = Math.clamp(tag.getFloatOr("Opacity", 1.0f), 0.0f, 1.0f);
     }
 
     @Override
@@ -233,7 +235,7 @@ public class OpticalSensorBlockEntity extends AbstractLaserBlockEntity implement
         if(simulate) {
             return true;
         }
-        this.opacity = tag.getFloat("Opacity");
+        this.opacity = tag.getFloatOr("Opacity", 1.0f);
         return true;
     }
 

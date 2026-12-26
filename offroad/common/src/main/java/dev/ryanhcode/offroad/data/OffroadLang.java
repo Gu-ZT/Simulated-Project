@@ -3,15 +3,13 @@ package dev.ryanhcode.offroad.data;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.simibubi.create.foundation.utility.FilesHelper;
-import dev.anvilcraft.lib.v2.registrum.providers.RegistrateLangProvider;
+import dev.anvilcraft.lib.v2.registrum.providers.RegistrumLangProvider;
 import dev.ryanhcode.offroad.Offroad;
-import dev.ryanhcode.offroad.content.ponder.OffroadPonderPlugin;
 import dev.ryanhcode.offroad.index.OffroadAdvancements;
 import dev.ryanhcode.offroad.index.OffroadSoundEvents;
 import net.createmod.catnip.lang.Lang;
 import net.createmod.catnip.lang.LangBuilder;
 import net.createmod.catnip.lang.LangNumberFormat;
-import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -86,7 +84,7 @@ public class OffroadLang {
     }
 
 
-    public static void registrateLang(final RegistrateLangProvider provider) {
+    public static void registrateLang(final RegistrumLangProvider provider) {
         final BiConsumer<String, String> consumer = provider::add;
 
         final Map<String, String> lang = getLangMap("en_us");
@@ -95,8 +93,9 @@ public class OffroadLang {
         OffroadAdvancements.provideLang(consumer);
         OffroadSoundEvents.REGISTRY.provideLang(consumer);
 
-        PonderIndex.addPlugin(new OffroadPonderPlugin());
-        PonderIndex.getLangAccess().provideLang(Offroad.MOD_ID, consumer);
+        // Milestone 1: Ponder plugin excluded
+        // PonderIndex.addPlugin(new OffroadPonderPlugin());
+        // PonderIndex.getLangAccess().provideLang(Offroad.MOD_ID, consumer);
     }
 
     private static Map<String, String> getLangMap(final String lang) {

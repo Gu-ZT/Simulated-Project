@@ -24,7 +24,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -102,8 +102,8 @@ public class SimulatedCommonClientEvents {
         return Result.empty();
     }
 
-    public static void onRenderLevelStage(final LevelRenderer levelRenderer, final MultiBufferSource.BufferSource bufferSource, final PoseStack poseStack, final Matrix4fc frustumMat, final Matrix4fc projectionMat, final int renderTick, final DeltaTracker deltaTracker, final Camera camera, final Frustum frustum) {
-        PhysicsStaffRenderHandler.renderSelectionBox(levelRenderer, bufferSource, poseStack, frustumMat, projectionMat, renderTick, deltaTracker, camera, frustum);
+    public static void onRenderLevelStage(final LevelRenderer levelRenderer, final SubmitNodeCollector collector, final PoseStack poseStack, final Matrix4fc frustumMat, final Matrix4fc projectionMat, final int renderTick, final DeltaTracker deltaTracker, final Camera camera, final Frustum frustum) {
+        PhysicsStaffRenderHandler.renderSelectionBox(levelRenderer, collector, poseStack, frustumMat, projectionMat, renderTick, deltaTracker, camera, frustum);
     }
 
     public static void onAfterKeyPress(final int key, final int scanCode, final int action, final int modifiers) {

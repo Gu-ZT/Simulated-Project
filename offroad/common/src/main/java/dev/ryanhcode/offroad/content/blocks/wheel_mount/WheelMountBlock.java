@@ -13,9 +13,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.Containers;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -47,27 +47,6 @@ public class WheelMountBlock extends HorizontalKineticBlock implements IBE<Wheel
     }
 
     @Override
-    public void onRemove(final BlockState state, final Level level, final BlockPos pos, final BlockState newState, final boolean isMoving) {
-        if (state.hasBlockEntity() && state.getBlock() != newState.getBlock()) {
-            final WheelMountBlockEntity be = (WheelMountBlockEntity) level.getBlockEntity(pos);
-
-            if (be != null && !be.getHeldItem().isEmpty()) {
-                final Direction facing = state.getValue(WheelMountBlock.HORIZONTAL_FACING);
-
-                BlockPos dropPos = pos;
-
-                if (facing != null) {
-                    dropPos = dropPos.relative(facing);
-                }
-
-                Containers.dropItemStack(level, dropPos.getX(), dropPos.getY(), dropPos.getZ(), be.getHeldItem());
-            }
-
-            level.removeBlockEntity(pos);
-        }
-    }
-
-    @Override
     public boolean hasShaftTowards(final LevelReader world, final BlockPos pos, final BlockState state, final Direction face) {
         return face == state.getValue(HORIZONTAL_FACING).getOpposite();
     }
@@ -91,7 +70,7 @@ public class WheelMountBlock extends HorizontalKineticBlock implements IBE<Wheel
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(final ItemStack heldItem, final BlockState blockState, final Level level, final BlockPos blockPos, final Player player, final InteractionHand interactionHand, final BlockHitResult blockHitResult) {
+    protected InteractionResult useItemOn(final ItemStack heldItem, final BlockState blockState, final Level level, final BlockPos blockPos, final Player player, final InteractionHand interactionHand, final BlockHitResult blockHitResult) {
         final Direction hitDirection = blockHitResult.getDirection();
 
         if(!hitDirection.equals(blockState.getValue(HORIZONTAL_FACING)) && hitDirection != Direction.DOWN) {
@@ -105,7 +84,7 @@ public class WheelMountBlock extends HorizontalKineticBlock implements IBE<Wheel
                         || (heldItem.has(OffroadDataComponents.TIRE) && potentialTire.has(OffroadDataComponents.TIRE))
                         || (heldItem.has(OffroadDataComponents.TIRE) && potentialTire.isEmpty())
                 ) {
-                    return ItemInteractionResult.SUCCESS;
+                    return InteractionResult.SUCCESS;
                 }
 
                 return super.useItemOn(heldItem, blockState, level, blockPos, player, interactionHand, blockHitResult);
@@ -113,7 +92,7 @@ public class WheelMountBlock extends HorizontalKineticBlock implements IBE<Wheel
         }
 
         if (this.switchStacks(level, blockPos, player, interactionHand)) {
-            return ItemInteractionResult.CONSUME;
+            return InteractionResult.CONSUME;
         }
 
         return super.useItemOn(heldItem, blockState, level, blockPos, player, interactionHand, blockHitResult);
@@ -135,14 +114,14 @@ public class WheelMountBlock extends HorizontalKineticBlock implements IBE<Wheel
                 if (!player.hasInfiniteMaterials()) {
                     heldItem.shrink(1);
                 }
-                player.getInventory().placeItemBackInInventory(save);
+                player.getInventory().placeItemBackInInventory(save, Prediction.SERVER_ONLY);
 
                 final ItemStack newSlotItem = slot.getStack();
                 mount.setChanged();
                 mount.sendData();
                 passed[0] = true;
 
-                final float pitch = 0.8f + level.random.nextFloat() * 0.4f;
+                final float pitch = 0.8f + level.getRandom().nextFloat() * 0.4f;
                 final float volume = .75f;
 
                 if (oldSlotItem.isEmpty() && !newSlotItem.isEmpty()) {

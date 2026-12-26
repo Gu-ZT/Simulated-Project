@@ -7,22 +7,23 @@ import dev.simulated_team.simulated.index.SimPartialModels;
 import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 
 public class RedstoneAccumulatorRenderer extends SmartBlockEntityRenderer<RedstoneAccumulatorBlockEntity> {
     public static Identifier SHADER_NAME = Simulated.path("redstone_accumulator/diode");
-    public static RenderType DIODE_RENDER_TYPE = RenderType.cutoutMipped();
+    public static RenderType DIODE_RENDER_TYPE = RenderTypes.cutoutMovingBlock();
 
     public RedstoneAccumulatorRenderer(final BlockEntityRendererProvider.Context context) {
         super(context);
     }
 
     @Override
-    protected void renderSafe(final RedstoneAccumulatorBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
+    protected void renderSafe(final RedstoneAccumulatorBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector buffer, final int light, final int overlay) {
         final SuperByteBuffer render = CachedBuffers.partial(SimPartialModels.REDSTONE_ACCUMULATOR_DIODE, be.getBlockState())
                 .color(255, 255, 255, this.getLitAmount(be, partialTicks));
 
@@ -30,7 +31,7 @@ public class RedstoneAccumulatorRenderer extends SmartBlockEntityRenderer<Redsto
         render.light(light);
         render.translate(0.5, 0, 0.5);
         render.rotateYDegrees(AngleHelper.horizontalAngle(facing)).pushPose();
-        render.renderInto(ms, buffer.getBuffer(DIODE_RENDER_TYPE));
+        render.submitInto(ms, buffer, DIODE_RENDER_TYPE);
     }
 
     private int getLitAmount(final RedstoneAccumulatorBlockEntity be, final float partialTicks) {

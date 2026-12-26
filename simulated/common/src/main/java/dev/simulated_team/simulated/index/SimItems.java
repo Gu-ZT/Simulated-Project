@@ -3,9 +3,7 @@ package dev.simulated_team.simulated.index;
 import com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem;
 import com.simibubi.create.foundation.data.AssetLookup;
 import com.simibubi.create.foundation.data.CreateRegistrate;
-import com.simibubi.create.foundation.data.recipe.CommonMetal;
 import dev.anvilcraft.lib.v2.registrum.builders.ItemBuilder;
-import dev.anvilcraft.lib.v2.registrum.providers.RegistrateRecipeProvider;
 import dev.anvilcraft.lib.v2.registrum.util.entry.ItemEntry;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.entities.diagram.DiagramItem;
@@ -16,13 +14,9 @@ import dev.simulated_team.simulated.content.items.spring.SpringItem;
 import dev.simulated_team.simulated.content.physics_staff.PhysicsStaffItem;
 import dev.simulated_team.simulated.registrate.SimulatedRegistrate;
 import dev.simulated_team.simulated.registrate.simulated_tab.CreativeTabItemTransforms;
-import net.minecraft.data.recipes.RecipeCategory;
-import net.minecraft.data.recipes.ShapedRecipeBuilder;
-import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.neoforge.common.Tags;
 
@@ -31,38 +25,15 @@ public class SimItems {
 
     public static final ItemEntry<DiagramItem> CONTRAPTION_DIAGRAM =
             REGISTRATE.item("contraption_diagram", DiagramItem::new)
-                    .recipe((c, p) -> ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, c.get(), 1)
-                            .requires(Items.PAPER)
-                            .requires(SimBlocks.PHYSICS_ASSEMBLER)
-                            .unlockedBy("has_ingredient", RegistrateRecipeProvider.has(SimBlocks.PHYSICS_ASSEMBLER))
-                            .save(p))
                     .register();
 
     public static final ItemEntry<SpringItem> SPRING =
             REGISTRATE.item("spring", SpringItem::new)
                     .properties(p -> p.component(SimDataComponents.BOUNCINESS, 1f))
-                    .recipe((ctx, prov) ->
-                            ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ctx.get(), 2)
-                                    .pattern("S")
-                                    .pattern("N")
-                                    .pattern("S")
-                                    .define('S', CommonMetal.IRON.plates)
-                                    .define('N', CommonMetal.IRON.nuggets)
-                                    .unlockedBy("has_ingredient", RegistrateRecipeProvider.has(CommonMetal.IRON.plates))
-                                    .save(prov)
-                    )
                     .register();
 
     public static ItemEntry<RopeItem> ROPE_COUPLING = REGISTRATE
             .item("rope_coupling", RopeItem::new)
-            .recipe((ctx, prov) -> ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ctx.get(), 1)
-                    .pattern(" S ")
-                    .pattern("NSN")
-                    .pattern(" S ")
-                    .define('S', Tags.Items.STRINGS)
-                    .define('N', Tags.Items.NUGGETS_IRON)
-                    .unlockedBy("has_ingredient", RegistrateRecipeProvider.has(Tags.Items.STRINGS))
-                    .save(prov))
             .register();
 
     public static ItemEntry<Item> GYRO_MECHANISM = ingredient("gyroscopic_mechanism");

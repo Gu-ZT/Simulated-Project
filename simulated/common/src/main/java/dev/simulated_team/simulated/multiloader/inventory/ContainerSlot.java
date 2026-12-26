@@ -148,7 +148,9 @@ public class ContainerSlot implements NBTSerializable {
 
         slotTag.putInt("index", this.getIndex());
         if (!this.getStack().isEmpty()) {
-            slotTag.put("item", this.getStack().save(provider));
+            ItemStack.CODEC.encodeStart(provider.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), this.getStack())
+                    .result()
+                    .ifPresent(encoded -> slotTag.put("item", encoded));
         }
 
         return slotTag;
@@ -159,7 +161,9 @@ public class ContainerSlot implements NBTSerializable {
         this.stack = ItemStack.EMPTY;
 
         if (nbt.contains("item")) {
-            this.stack = ItemStack.parseOptional(provider, nbt.getCompound("item"));
+            this.stack = nbt.getCompound("item")
+                    .flatMap(compound -> ItemStack.CODEC.parse(provider.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), compound).result())
+                    .orElse(ItemStack.EMPTY);
         }
 
         this.type = this.stack.getItem();

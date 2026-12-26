@@ -106,11 +106,9 @@ public class ModulatingLinkedReceiverScreen extends AbstractSimiScreen {
         final int x = this.guiLeft;
         final int y = this.guiTop;
 
-        final PoseStack ms = graphics.pose();
-
         this.background.render(graphics, x, y);
 
-        graphics.drawString(this.font, this.title, x + (this.background.width - 8) / 2 - this.font.width(this.title) / 2, y + 4, SimColors.TITLE_DARK_RED, false);
+        graphics.text(this.font, this.title, x + (this.background.width - 8) / 2 - this.font.width(this.title) / 2, y + 4, 0xFF000000 | SimColors.TITLE_DARK_RED, false);
 
         int currentX = 22;
 
@@ -137,33 +135,12 @@ public class ModulatingLinkedReceiverScreen extends AbstractSimiScreen {
 
         final SimGUITextures sprite = SimGUITextures.MODULATINGLINK_POWERED_LANE;
 
-        sprite.bind();
-
-        graphics.blit(sprite.location, x + bandStart + 1, y + 25, sprite.startX, sprite.startY, minPos - bandStart, sprite.height);
-
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        final Tesselator tesselator = Tesselator.getInstance();
-        final BufferBuilder bufferbuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-
-        final float imageSize = 256f;
-        final float uvx1 = (sprite.startX + minPos - bandStart) / imageSize;
-        final float uvx2 = (sprite.startX + maxPos - bandStart) / imageSize;
-        final float uvy1 = sprite.startY / imageSize;
-        final float uvy2 = (sprite.startY + sprite.height) / imageSize;
-
-        final float px1 = (float) (x + minPos);
-        final float px2 = (float) (x + maxPos);
-        final float py1 = (float) (y + 25);
-        final float py2 = (y + 25 + sprite.height);
-
-        bufferbuilder.addVertex(ms.last().pose(), px2, py1, 0).setUv(uvx2, uvy1).setColor(1f, 1f, 1f, 0f);
-        bufferbuilder.addVertex(ms.last().pose(), px1, py1, 0).setUv(uvx1, uvy1).setColor(1f, 1f, 1f, 1f);
-        bufferbuilder.addVertex(ms.last().pose(), px1, py2, 0).setUv(uvx1, uvy2).setColor(1f, 1f, 1f, 1f);
-        bufferbuilder.addVertex(ms.last().pose(), px2, py2, 0).setUv(uvx2, uvy2).setColor(1f, 1f, 1f, 0f);
-        BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
-        RenderSystem.disableBlend();
+        if (minPos > bandStart) {
+            graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, sprite.location, x + bandStart + 1, y + 25, (float) sprite.startX, (float) sprite.startY, minPos - bandStart, sprite.height, sprite.texWidth, sprite.texHeight);
+        }
+        if (maxPos > minPos) {
+            graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, sprite.location, x + minPos, y + 25, (float) (sprite.startX + minPos - bandStart), (float) sprite.startY, maxPos - minPos, sprite.height, sprite.texWidth, sprite.texHeight);
+        }
 
         SimGUITextures.MODULATINGLINK_MARKER.render(graphics, x + minPos, y + 23);
         SimGUITextures.MODULATINGLINK_MARKER.render(graphics, x + maxPos, y + 23);
@@ -177,38 +154,24 @@ public class ModulatingLinkedReceiverScreen extends AbstractSimiScreen {
         final float maxPos2 = 5.5f * ((this.be.maxRange - 1) * (smoothing + maxDistance - 1)) / ((maxDistance - 1) * (smoothing + this.be.maxRange - 1));
 
         for (final boolean bottom : Iterate.trueAndFalse) {
-
-
-            final TransformStack<PoseTransformStack> msr = TransformStack.of(ms);
-            msr.pushPose()
-                    .translate(x + this.background.width + 4, y + this.background.height + 4, 100)
-                    .scale(40)
-                    .rotateXDegrees(-22)
-                    .rotateYDegrees(63);
-            if (!bottom)
-                msr.translate(0, -0.5 / 16.0, 0);//why on earth are these translations backwards?
-            msr.translate(0, -(bottom ? minPos2 : maxPos2) / 16.0, 0);
-
+            final float yShift = (bottom ? minPos2 : maxPos2 + 0.5f) / 16.0f * 40.0f;
             GuiGameElement.of(SimPartialModels.MODULATING_RECEIVER_PLATE)
+                    .scale(40)
+                    .rotate(-22, 63, 0)
+                    .at(x + this.background.width + 4, y + this.background.height + 4 - yShift, 100)
                     .render(graphics);
-            msr.popPose();
         }
 
-        ms.pushPose();
-        final TransformStack<PoseTransformStack> msr = TransformStack.of(ms);
-        msr.pushPose()
-                .translate(x + this.background.width + 4, y + this.background.height + 4, 100)
-                .scale(40)
-                .rotateXDegrees(-22)
-                .rotateYDegrees(63);
         GuiGameElement.of(this.be.getBlockState()
                         .setValue(ModulatingLinkedReceiverBlock.FACING, Direction.UP))
+                .scale(40)
+                .rotate(-22, 63, 0)
+                .at(x + this.background.width + 4, y + this.background.height + 4, 100)
                 .render(graphics);
-        msr.popPose();
     }
 
     private void label(final GuiGraphicsExtractor graphics, final int x, final int y, final Component text) {
-        graphics.drawString(this.font, text, this.guiLeft + x, this.guiTop + 26 + y, 0xFFFFEE);
+        graphics.text(this.font, text, this.guiLeft + x, this.guiTop + 26 + y, 0xFFFFFFEE);
     }
 
     @Override

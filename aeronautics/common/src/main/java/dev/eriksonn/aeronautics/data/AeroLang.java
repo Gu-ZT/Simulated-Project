@@ -3,15 +3,13 @@ package dev.eriksonn.aeronautics.data;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.simibubi.create.foundation.utility.FilesHelper;
-import dev.anvilcraft.lib.v2.registrum.providers.RegistrateLangProvider;
+import dev.anvilcraft.lib.v2.registrum.providers.RegistrumLangProvider;
 import dev.eriksonn.aeronautics.Aeronautics;
-import dev.eriksonn.aeronautics.content.ponder.AeroPonderPlugin;
 import dev.eriksonn.aeronautics.index.AeroAdvancements;
 import dev.eriksonn.aeronautics.index.AeroSoundEvents;
 import net.createmod.catnip.lang.Lang;
 import net.createmod.catnip.lang.LangBuilder;
 import net.createmod.catnip.lang.LangNumberFormat;
-import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -88,7 +86,7 @@ public class AeroLang {
 	}
 
 
-	public static void registrateLang(final RegistrateLangProvider provider) {
+	public static void registrateLang(final RegistrumLangProvider provider) {
 		final BiConsumer<String, String> consumer = provider::add;
 
 		final Map<String, String> lang = getLangMap("en_us");
@@ -97,9 +95,7 @@ public class AeroLang {
 		AeroAdvancements.provideLang(consumer);
 		AeroSoundEvents.REGISTRY.provideLang(consumer);
 
-
-		PonderIndex.addPlugin(new AeroPonderPlugin());
-		PonderIndex.getLangAccess().provideLang(Aeronautics.MOD_ID, consumer);
+		// Milestone 1: AeroPonderPlugin excluded until Ponder 3D scenes are ported.
 	}
 
 	private static Map<String, String> getLangMap(final String lang) {

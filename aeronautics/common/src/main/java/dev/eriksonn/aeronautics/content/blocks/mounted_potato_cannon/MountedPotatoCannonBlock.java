@@ -8,8 +8,9 @@ import dev.simulated_team.simulated.multiloader.inventory.ContainerSlot;
 import dev.simulated_team.simulated.multiloader.inventory.ItemInfoWrapper;
 import dev.simulated_team.simulated.util.DirectionalAxisShaper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -21,9 +22,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
 
 public class MountedPotatoCannonBlock extends DirectionalAxisKineticBlock implements IBE<MountedPotatoCannonBlockEntity> {
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
@@ -45,11 +48,11 @@ public class MountedPotatoCannonBlock extends DirectionalAxisKineticBlock implem
 	}
 
 	@Override
-	protected ItemInteractionResult useItemOn(final ItemStack heldItem, final BlockState blockState, final Level level, final BlockPos blockPos, final Player player, final InteractionHand interactionHand, final BlockHitResult blockHitResult) {
+	protected InteractionResult useItemOn(final ItemStack heldItem, final BlockState blockState, final Level level, final BlockPos blockPos, final Player player, final InteractionHand interactionHand, final BlockHitResult blockHitResult) {
 		if (level.getBlockEntity(blockPos) instanceof final MountedPotatoCannonBlockEntity be) {
 			final ContainerSlot slot = be.getInventory().slot;
 			if (heldItem.isEmpty() && slot.isEmpty()) {
-				return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+				return InteractionResult.TRY_WITH_EMPTY_HAND;
 			}
 
 			//either we were able to add more to the current stack, or we added a new stack
@@ -64,14 +67,14 @@ public class MountedPotatoCannonBlock extends DirectionalAxisKineticBlock implem
 					if (!player.hasInfiniteMaterials()) {
 						heldItem.shrink((int) inserted);
 					}
-					return ItemInteractionResult.sidedSuccess(level.isClientSide());
+					return InteractionResult.SUCCESS;
 				}
 			}
 
 			//We're attempting to swap
 			if (slot.getType() != heldItem.getItem() && slot.canInsert(info)) {
 				final ItemStack extracted = slot.getStack().copy();
-				player.getInventory().placeItemBackInInventory(extracted);
+				player.getInventory().placeItemBackInInventory(extracted, Prediction.SERVER_ONLY);
 				slot.setStack(ItemStack.EMPTY);
 
 				if (!level.isClientSide()) {
@@ -79,7 +82,7 @@ public class MountedPotatoCannonBlock extends DirectionalAxisKineticBlock implem
 					heldItem.shrink((int) inserted);
 				}
 
-				return ItemInteractionResult.SUCCESS;
+				return InteractionResult.SUCCESS;
 			}
 		}
 
@@ -87,7 +90,7 @@ public class MountedPotatoCannonBlock extends DirectionalAxisKineticBlock implem
 	}
 
 	@Override
-	public void neighborChanged(final BlockState state, final Level level, final BlockPos pos, final Block block, final BlockPos fromPos, final boolean isMoving) {
+	protected void neighborChanged(final BlockState state, final Level level, final BlockPos pos, final Block block, @Nullable final Orientation orientation, final boolean isMoving) {
 		if (level.isClientSide()) {
 			return;
 		}

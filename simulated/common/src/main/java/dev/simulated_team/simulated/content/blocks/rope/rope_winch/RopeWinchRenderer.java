@@ -2,10 +2,7 @@ package dev.simulated_team.simulated.content.blocks.rope.rope_winch;
 
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.simibubi.create.AllSpriteShifts;
 import com.simibubi.create.content.contraptions.pulley.AbstractPulleyRenderer;
-import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringRenderer;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
@@ -16,11 +13,9 @@ import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SpriteShiftEntry;
 import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -51,7 +46,7 @@ public class RopeWinchRenderer extends SafeBlockEntityRenderer<RopeWinchBlockEnt
     }
 
     @Override
-    public boolean shouldRenderOffScreen(final RopeWinchBlockEntity be) {
+    public boolean shouldRenderOffScreen() {
         return true;
     }
 
@@ -60,14 +55,13 @@ public class RopeWinchRenderer extends SafeBlockEntityRenderer<RopeWinchBlockEnt
         return true;
     }
 
-    protected void renderSafe(final RopeWinchBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
+    protected void renderSafe(final RopeWinchBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector buffer, final int light, final int overlay) {
         FilteringRenderer.renderOnBlockEntity(be, partialTicks, ms, buffer, light, overlay);
         this.renderComponents(be, partialTicks, ms, buffer, light, overlay);
     }
 
-    protected void renderComponents(final RopeWinchBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
+    protected void renderComponents(final RopeWinchBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector buffer, final int light, final int overlay) {
         ms.pushPose();
-        final VertexConsumer vb = buffer.getBuffer(RenderType.solid());
 
         final BlockState state = be.getBlockState();
         final SuperByteBuffer shaft = CachedBuffers.partial(SimPartialModels.ROPE_WINCH_SHAFT, state);
@@ -76,7 +70,7 @@ public class RopeWinchRenderer extends SafeBlockEntityRenderer<RopeWinchBlockEnt
         final Direction.Axis axis = KineticBlockEntityRenderer.getRotationAxisOf(be);
         final float angle = KineticBlockEntityRenderer.getAngleForBe(be, be.getBlockPos(), axis);
         KineticBlockEntityRenderer.kineticRotationTransform(shaft, be, axis, angle, light);
-        transform(shaft, state, true).renderInto(ms, vb);
+        transform(shaft, state, true).submitInto(ms, buffer, RenderTypes.solidMovingBlock());
 
         if (be.getRopeHolder().isAttached() || (be.isVirtual() && be.getRopeHolder().renderAttached)) {
             ropeCoil.light(light);
@@ -92,7 +86,7 @@ public class RopeWinchRenderer extends SafeBlockEntityRenderer<RopeWinchBlockEnt
 
             AbstractPulleyRenderer.scrollCoil(ropeCoil, this.getCoilShift(), be.clientAngle.getValue(partialTicks), speed);
 
-            transform(ropeCoil, state, true).renderInto(ms, vb);
+            transform(ropeCoil, state, true).submitInto(ms, buffer, RenderTypes.solidMovingBlock());
         }
         ms.popPose();
         RopeStrandRenderer.render(be, be.getRopeHolder(), partialTicks, ms, buffer);

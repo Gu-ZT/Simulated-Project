@@ -1,7 +1,5 @@
 package dev.simulated_team.simulated.content.blocks.handle;
 
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.AllTags;
 import com.simibubi.create.api.contraption.BlockMovementChecks;
@@ -15,18 +13,17 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -38,12 +35,6 @@ import java.util.Locale;
 import static net.minecraft.core.Direction.Axis.Y;
 
 public class HandleBlock extends AbstractDirectionalAxisBlock implements IBE<HandleBlockEntity>, IWrenchable {
-
-    public static final MapCodec<HandleBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            propertiesCodec(),
-            DyeColor.CODEC.fieldOf("color").forGetter(HandleBlock::getColor),
-            StringRepresentable.fromValues(Variant::values).fieldOf("variant").forGetter(HandleBlock::getVariant)
-    ).apply(instance, HandleBlock::new));
 
     private static final HandleShaper SHAPER = HandleShaper.make();
 
@@ -78,18 +69,18 @@ public class HandleBlock extends AbstractDirectionalAxisBlock implements IBE<Han
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(final ItemStack itemStack, final BlockState blockState, final Level level, final BlockPos blockPos, final Player player, final InteractionHand interactionHand, final BlockHitResult blockHitResult) {
+    protected InteractionResult useItemOn(final ItemStack itemStack, final BlockState blockState, final Level level, final BlockPos blockPos, final Player player, final InteractionHand interactionHand, final BlockHitResult blockHitResult) {
         if (AllItems.WRENCH.isIn(itemStack))
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
 
         if (canInteractWithHandle(player)) {
             if (level.isClientSide() && player.isLocalPlayer()) {
                 SimClickInteractions.HANDLE_HANDLER.startHold(level, player, blockPos);
             }
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
 
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
@@ -103,16 +94,13 @@ public class HandleBlock extends AbstractDirectionalAxisBlock implements IBE<Han
     }
 
     @Override
-    public void neighborChanged(final BlockState state, final Level worldIn, final BlockPos pos, final Block blockIn, final BlockPos fromPos,
+    public void neighborChanged(final BlockState state, final Level worldIn, final BlockPos pos, final Block blockIn, final @Nullable Orientation orientation,
                                 final boolean isMoving) {
         if (worldIn.isClientSide())
             return;
 
-        final Direction blockFacing = state.getValue(FACING);
-        if (fromPos.equals(pos.relative(blockFacing.getOpposite()))) {
-            if (!this.canSurvive(state, worldIn, pos)) {
-                worldIn.destroyBlock(pos, true);
-            }
+        if (!this.canSurvive(state, worldIn, pos)) {
+            worldIn.destroyBlock(pos, true);
         }
     }
 
@@ -127,7 +115,7 @@ public class HandleBlock extends AbstractDirectionalAxisBlock implements IBE<Han
     }
 
     @Override
-    protected int getAnalogOutputSignal(final BlockState state, final Level level, final BlockPos pos) {
+    protected int getAnalogOutputSignal(final BlockState state, final Level level, final BlockPos pos, final Direction direction) {
         if (level.getBlockEntity(pos) instanceof final HandleBlockEntity be) {
             return be.hasPlayer() ? 15 : 0;
         }
@@ -141,11 +129,6 @@ public class HandleBlock extends AbstractDirectionalAxisBlock implements IBE<Han
     @Override
     public Class<HandleBlockEntity> getBlockEntityClass() {
         return HandleBlockEntity.class;
-    }
-
-    @Override
-    protected MapCodec<? extends DirectionalBlock> codec() {
-        return CODEC;
     }
 
     public @Nullable DyeColor getColor() {
@@ -163,14 +146,14 @@ public class HandleBlock extends AbstractDirectionalAxisBlock implements IBE<Han
 
 
     public enum Variant implements StringRepresentable {
-        IRON(Ingredient.of(Tags.Items.NUGGETS_IRON)),
-        COPPER(Ingredient.of(AllTags.commonItemTag("nuggets/copper"))),
+        IRON(Tags.Items.NUGGETS_IRON),
+        COPPER(AllTags.commonItemTag("nuggets/copper")),
         DYED(null);
 
-        @Nullable final Ingredient ingredient;
+        @Nullable final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag;
 
-        Variant(@Nullable final Ingredient ingredient) {
-            this.ingredient = ingredient;
+        Variant(@Nullable final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag) {
+            this.tag = tag;
         }
 
         @Override
@@ -178,8 +161,8 @@ public class HandleBlock extends AbstractDirectionalAxisBlock implements IBE<Han
             return this.name().toLowerCase(Locale.ROOT);
         }
 
-        public @Nullable Ingredient getIngredient() {
-            return this.ingredient;
+        public @Nullable net.minecraft.tags.TagKey<net.minecraft.world.item.Item> getTag() {
+            return this.tag;
         }
     }
 }

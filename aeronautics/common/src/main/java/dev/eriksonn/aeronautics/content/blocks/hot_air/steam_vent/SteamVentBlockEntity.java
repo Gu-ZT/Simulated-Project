@@ -82,7 +82,7 @@ public class SteamVentBlockEntity extends SmartBlockEntity implements BlockEntit
         this.setMaxCapacity(config.steamVentMaxHotAir);
         this.steamAmountBehaviour = new SteamVentValueBehaviour(SCROLL_OPTION_TITLE, this,
                 new SteamVentValueBoxTransform())
-                .between(() -> 50, config.steamVentMaxHotAir::get)
+                .between(() -> 50, () -> AeroConfig.server().blocks.steamVentMaxHotAir)
                 .withFormatter(VALUE_FORMAT::formatted);
         this.steamAmountBehaviour.value = this.maxCapacity;
 
@@ -205,10 +205,10 @@ public class SteamVentBlockEntity extends SmartBlockEntity implements BlockEntit
 
             if (this.signalStrength == 0 && signal != 0) {
                 this.level.playSound(null, this.worldPosition, AeroSoundEvents.STEAM_VENT_OPEN.event(),  SoundSource.BLOCKS,
-                        .25f, 1.1f - this.level.random.nextFloat() * .2f);
+                        .25f, 1.1f - this.level.getRandom().nextFloat() * .2f);
             } else if (signal == 0) {
                 this.level.playSound(null, this.worldPosition, AeroSoundEvents.STEAM_VENT_CLOSE.event(), SoundSource.BLOCKS,
-                        .5f, 0.7f - this.level.random.nextFloat() * .2f);
+                        .5f, 0.7f - this.level.getRandom().nextFloat() * .2f);
             }
             this.signalStrength = signal;
             this.sendData();
@@ -289,11 +289,17 @@ public class SteamVentBlockEntity extends SmartBlockEntity implements BlockEntit
     }
 
     @Override
+    public void preRemoveSideEffects(final BlockPos pos, final BlockState state) {
+        this.rawSignalStrength = 0;
+        super.preRemoveSideEffects(pos, state);
+    }
+
+    @Override
     protected void read(final CompoundTag tag, final HolderLookup.Provider registries, final boolean clientPacket) {
         super.read(tag, registries, clientPacket);
 
-        this.signalStrength = tag.getInt("SignalStrength");
-        this.rawSignalStrength = tag.getInt("RawSignalStrength");
+        this.signalStrength = tag.getIntOr("SignalStrength", 0);
+        this.rawSignalStrength = tag.getIntOr("RawSignalStrength", 0);
         if (clientPacket) {
             this.ticksSinceSync = 0;
             this.clientBalloonInfo = ClientBalloonInfo.readFromNBT(tag);
@@ -370,7 +376,7 @@ public class SteamVentBlockEntity extends SmartBlockEntity implements BlockEntit
                     final Vec3 hit = target.getLocation();
                     final Vec3 localHit = hit.subtract(Vec3.atCenterOf(this.be.getBlockPos()));
                     if (localHit.y < 0.4) {
-                        this.direction = Direction.getNearest(localHit.x, 0, localHit.z);
+                        this.direction = Direction.getApproximateNearest(localHit.x, 0, localHit.z);
                     }
                 }
             }

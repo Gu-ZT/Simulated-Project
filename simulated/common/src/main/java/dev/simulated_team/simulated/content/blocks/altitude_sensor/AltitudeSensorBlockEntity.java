@@ -63,11 +63,11 @@ public class AltitudeSensorBlockEntity extends SmartBlockEntity implements IHave
 	}
 
 	public float toWorldHeight(final float normalHeight) {
-		return Mth.map(normalHeight, 0.0f, 1.0f, this.getLevel().getMinBuildHeight(), this.getLevel().getMaxBuildHeight());
+		return Mth.map(normalHeight, 0.0f, 1.0f, this.getLevel().getMinY(), this.getLevel().getMaxY());
 	}
 
 	public float toNormalHeight(final float worldHeight) {
-		return Mth.map(worldHeight, this.getLevel().getMinBuildHeight(), this.getLevel().getMaxBuildHeight(), 0.0f, 1.0f);
+		return Mth.map(worldHeight, this.getLevel().getMinY(), this.getLevel().getMaxY(), 0.0f, 1.0f);
 	}
 
 	public double getAirPressure() {
@@ -125,8 +125,8 @@ public class AltitudeSensorBlockEntity extends SmartBlockEntity implements IHave
 	@Override
 	protected void read(final CompoundTag tag, final HolderLookup.Provider registries, final boolean clientPacket) {
 		super.read(tag, registries, clientPacket);
-		this.highSignal = tag.getFloat("high_signal");
-		this.lowSignal = tag.getFloat("low_signal");
+		this.highSignal = tag.getFloatOr("high_signal", 0.0f);
+		this.lowSignal = tag.getFloatOr("low_signal", 0.0f);
 	}
 
 	@Override
@@ -181,8 +181,8 @@ public class AltitudeSensorBlockEntity extends SmartBlockEntity implements IHave
 		if(simulate) {
 			return true;
 		}
-		this.highSignal = tag.getFloat("high_signal");
-		this.lowSignal = tag.getFloat("low_signal");
+		this.highSignal = tag.getFloatOr("high_signal", 0.0f);
+		this.lowSignal = tag.getFloatOr("low_signal", 0.0f);
 		this.setChanged();
 		this.sendData();
 		return true;

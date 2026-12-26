@@ -79,7 +79,7 @@ public class VelocitySensorBlockEntity extends SmartBlockEntity implements IHave
 
     @Override
     public void tick() {
-        this.currentNormal = JOMLConversion.toJOML(Vec3.atLowerCornerOf(AbstractDirectionalAxisBlock.getDirectionOfAxis(this.getBlockState()).getNormal()));
+        this.currentNormal = JOMLConversion.toJOML(Vec3.atLowerCornerOf(AbstractDirectionalAxisBlock.getDirectionOfAxis(this.getBlockState()).getUnitVec3i()));
         super.tick();
 
         final SubLevel subLevel = this.subLevelReference.get();
@@ -142,7 +142,7 @@ public class VelocitySensorBlockEntity extends SmartBlockEntity implements IHave
             return new Vector3d();
         }
 
-        final Vector3d jomlPos = JOMLConversion.toJOML(this.worldPosition.getCenter());
+        final Vector3d jomlPos = JOMLConversion.toJOML(Vec3.atCenterOf(this.worldPosition));
         return subLevel.logicalPose().transformPosition(jomlPos, new Vector3d()).sub(subLevel.lastPose().transformPosition(jomlPos, new Vector3d()), jomlPos).mul(20.0F);
     }
 
@@ -158,8 +158,8 @@ public class VelocitySensorBlockEntity extends SmartBlockEntity implements IHave
     protected void read(final CompoundTag tag, final HolderLookup.Provider registries, final boolean clientPacket) {
         super.read(tag, registries, clientPacket);
 
-        this.adjustedVelocity = tag.getFloat("AdjustedVelocity");
-        this.signedRedstoneStrength = Math.clamp(-15, 15, tag.getInt("SignedRedstoneStrength"));
+        this.adjustedVelocity = tag.getFloatOr("AdjustedVelocity", 0.0f);
+        this.signedRedstoneStrength = Math.clamp(tag.getIntOr("SignedRedstoneStrength", 0), -15, 15);
     }
 
     public Vector3dc getCurrentNormal() {
@@ -247,7 +247,7 @@ public class VelocitySensorBlockEntity extends SmartBlockEntity implements IHave
 
         @Override
         public void read(final CompoundTag nbt, final HolderLookup.Provider registries, final boolean clientPacket) {
-            this.towards = nbt.getBoolean("ScrollValueTowards");
+            this.towards = nbt.getBooleanOr("ScrollValueTowards", false);
             super.read(nbt, registries, clientPacket);
         }
 

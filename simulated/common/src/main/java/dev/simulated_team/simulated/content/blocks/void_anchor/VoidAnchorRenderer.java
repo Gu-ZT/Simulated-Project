@@ -1,13 +1,13 @@
 package dev.simulated_team.simulated.content.blocks.void_anchor;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import dev.simulated_team.simulated.content.end_sea.EndSeaShadowRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.phys.Vec3;
 
-public class VoidAnchorRenderer implements BlockEntityRenderer<VoidAnchorBlockEntity> {
+public class VoidAnchorRenderer extends SafeBlockEntityRenderer<VoidAnchorBlockEntity> {
     public VoidAnchorRenderer(final BlockEntityRendererProvider.Context context) {
 
     }
@@ -23,12 +23,12 @@ public class VoidAnchorRenderer implements BlockEntityRenderer<VoidAnchorBlockEn
     }
 
     @Override
-    public boolean shouldRenderOffScreen(final VoidAnchorBlockEntity blockEntity) {
+    public boolean shouldRenderOffScreen() {
         return true;
     }
 
     @Override
-    public void render(final VoidAnchorBlockEntity blockEntity, final float f, final PoseStack poseStack, final MultiBufferSource multiBufferSource, final int i, final int j) {
+    protected void renderSafe(final VoidAnchorBlockEntity blockEntity, final float partialTicks, final PoseStack poseStack, final SubmitNodeCollector collector, final int light, final int overlay) {
         if (EndSeaShadowRenderer.renderingShadowMap())
             return;
 

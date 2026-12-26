@@ -16,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Clearable;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -103,8 +104,8 @@ public class LaserSensorBlockEntity extends SmartBlockEntity implements Clearabl
     protected void read(final CompoundTag tag, final HolderLookup.Provider registries, final boolean clientPacket) {
         super.read(tag, registries, clientPacket);
 
-        this.currentPower = tag.getInt("CurrentPower");
-        this.updateCooldown = Math.clamp(tag.getInt("UpdateCooldown"), 0, MAX_COOLDOWN);
+        this.currentPower = tag.getIntOr("CurrentPower", 0);
+        this.updateCooldown = Math.clamp(tag.getIntOr("UpdateCooldown", 0), 0, MAX_COOLDOWN);
     }
 
     @Override
@@ -142,8 +143,11 @@ public class LaserSensorBlockEntity extends SmartBlockEntity implements Clearabl
 
         if (stack.is(SimTags.Items.LASER_POINTER_LENS)) {
             color = SimColors.MEDIA_OURPLE;
-        } else if (item instanceof final DyeItem dyeItem) {
-            color = dyeItem.getDyeColor().getTextColor();
+        } else {
+            final DyeColor dyeColor = DyeColor.getColor(stack);
+            if (dyeColor != null) {
+                color = SimColors.dyeTextColor(dyeColor);
+            }
         }
 
         return testColor == color;

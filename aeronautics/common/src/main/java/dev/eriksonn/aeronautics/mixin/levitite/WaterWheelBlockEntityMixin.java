@@ -14,7 +14,7 @@ public class WaterWheelBlockEntityMixin {
 
     @ModifyReturnValue(method = "getFlowVectorAtPosition", at = @At("RETURN"))
     private Vec3 aeronautics$getFlowVectorAtPosition(Vec3 original, @Local(name = "fluid") FluidState fluidstate) {
-        if(fluidstate.getType().getBucket().equals(AeroLevititeService.INSTANCE.getBucket())) {
+        if (fluidstate.getType() == AeroLevititeService.INSTANCE.getFluid()) {
             original = original.reverse();
         }
         return original;

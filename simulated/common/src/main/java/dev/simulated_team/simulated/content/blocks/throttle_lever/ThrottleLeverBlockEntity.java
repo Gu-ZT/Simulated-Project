@@ -43,8 +43,8 @@ public class ThrottleLeverBlockEntity extends SmartBlockEntity implements IHaveG
 
     @Override
     protected void read(final CompoundTag compound, final HolderLookup.Provider registries, final boolean clientPacket) {
-        this.state = compound.getInt("State");
-        this.lastChange = compound.getInt("ChangeTimer");
+        this.state = compound.getIntOr("State", 0);
+        this.lastChange = compound.getIntOr("ChangeTimer", 0);
         this.clientAngle.chase(this.getBlockState().getValue(ThrottleLeverBlock.INVERTED) ? 15 - this.state : this.state, 0.5f, LerpedFloat.Chaser.EXP);
         super.read(compound, registries, clientPacket);
     }
@@ -100,7 +100,7 @@ public class ThrottleLeverBlockEntity extends SmartBlockEntity implements IHaveG
 
     @Override
     public AABB getRenderBoundingBox() {
-        return AABB.ofSize(this.getBlockPos().getCenter(), 1.5, 1.5, 1.5);
+        return AABB.ofSize(net.minecraft.world.phys.Vec3.atCenterOf(this.getBlockPos()), 1.5, 1.5, 1.5);
     }
 
     public int getState() {

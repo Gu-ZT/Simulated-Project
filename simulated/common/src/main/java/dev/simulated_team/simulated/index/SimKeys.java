@@ -15,6 +15,8 @@ public enum SimKeys {
 	SCROLL_DOWN("scroll_down", InputConstants.UNKNOWN.getValue(), "Scroll Down"),
 	;
 
+	public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Simulated.path("keys"));
+
 
 	private KeyMapping keybind;
 	private final String description;
@@ -48,9 +50,9 @@ public enum SimKeys {
 	public static void registerTo(final Consumer<KeyMapping> consumer) {
 		for (final SimKeys key : values()) {
 			if (key.conflictSafe) {
-				key.keybind = new ConflictSafeKeyMapping(key.description, key.key, Simulated.MOD_NAME);
+				key.keybind = new ConflictSafeKeyMapping(key.description, key.key, CATEGORY);
 			} else {
-				key.keybind = new KeyMapping(key.description, key.key, Simulated.MOD_NAME);
+				key.keybind = new KeyMapping(key.description, key.key, CATEGORY);
 			}
 			if (!key.modifiable)
 				continue;

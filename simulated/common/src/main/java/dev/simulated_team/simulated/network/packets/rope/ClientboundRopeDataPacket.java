@@ -68,8 +68,7 @@ public record ClientboundRopeDataPacket(int interpolationTick, BlockPos ownerPos
 
     @Override
     public void handleOnClient(final Player _rawPlayer) {
-        final LocalPlayer player = _rawPlayer;
-        final Level level = player.level();
+        final Level level = _rawPlayer.level();
 
         final BlockEntity blockEntity = level.getBlockEntity(this.ownerPos);
 

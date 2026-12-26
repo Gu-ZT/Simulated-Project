@@ -31,7 +31,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -251,15 +251,15 @@ public class SteeringWheelBlockEntity extends GeneratingKineticBlockEntity {
         // todo pr create to validate this for all scroll value behaviours
         this.angleInput.value = Math.clamp(this.angleInput.value, 1, 360);
 
-        this.angle = Math.clamp(compound.getFloat("Angle"), -360, 360);
+        this.angle = Math.clamp(compound.getFloatOr("Angle", 0.0f), -360, 360);
         if (clientPacket) {
-            this.held = compound.getBoolean("Held");
+            this.held = compound.getBooleanOr("Held", false);
         }
 
         if (!clientPacket || !SimClickInteractions.STEERING_WHEEL_MANAGER.isBlockActive(this.getBlockPos())) {
-            this.updateTargetAngle(Math.clamp(compound.getFloat("TargetAngle"), -360, 360));
+            this.updateTargetAngle(Math.clamp(compound.getFloatOr("TargetAngle", 0.0f), -360, 360));
             if (compound.contains("TargetAngleToUpdate")) {
-                this.targetAngleToUpdate = Math.clamp(compound.getFloat("TargetAngleToUpdate"), -360, 360);
+                this.targetAngleToUpdate = Math.clamp(compound.getFloatOr("TargetAngleToUpdate", 0.0f), -360, 360);
             } else {
                 this.targetAngleToUpdate = this.targetAngle;
             }
@@ -269,7 +269,7 @@ public class SteeringWheelBlockEntity extends GeneratingKineticBlockEntity {
         if (!compound.contains("Material"))
             return;
 
-        this.material = NbtUtils.readBlockState(this.blockHolderGetter(), compound.getCompound("Material"));
+        this.material = NbtUtils.readBlockState(this.blockHolderGetter(), compound.getCompoundOrEmpty("Material"));
         if (this.material.isAir())
             this.material = Blocks.SPRUCE_PLANKS.defaultBlockState();
 
@@ -368,16 +368,16 @@ public class SteeringWheelBlockEntity extends GeneratingKineticBlockEntity {
         return material.is(BlockTags.PLANKS);
     }
 
-    public ItemInteractionResult applyMaterialIfValid(final ItemStack stack) {
+    public InteractionResult applyMaterialIfValid(final ItemStack stack) {
         if (this.isMaterialValid(stack) && (stack.getItem()instanceof final BlockItem blockItem)) {
             if (this.level.isClientSide() && !this.isVirtual())
-                return ItemInteractionResult.SUCCESS;
-            this.material = blockItem.getBlock().defaultBlockState();;
+                return InteractionResult.SUCCESS;
+            this.material = blockItem.getBlock().defaultBlockState();
             this.notifyUpdate();
             this.level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, this.worldPosition, Block.getId(material));
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     private static class SteeringWheelValueBoxTransform extends ValueBoxTransform.Sided {

@@ -1,7 +1,6 @@
 package dev.simulated_team.simulated.content.blocks.altitude_sensor;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRenderer;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import dev.ryanhcode.sable.util.SableDistUtil;
@@ -10,9 +9,9 @@ import dev.simulated_team.simulated.util.SimColors;
 import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -33,9 +32,8 @@ public class AltitudeSensorRenderer extends SmartBlockEntityRenderer<AltitudeSen
     }
 
     public static void render(final BlockState blockState, final int tickCount, final float dialValue, final float visualHeight,
-                              final PoseStack poseStack, final PoseStack contraptionPose, final Matrix4f worldLight, final MultiBufferSource bufferSource, final int light) {
+                              final PoseStack poseStack, final PoseStack contraptionPose, final Matrix4f worldLight, final SubmitNodeCollector bufferSource, final int light) {
         final Level level = SableDistUtil.getClientLevel();
-        final VertexConsumer vb = bufferSource.getBuffer(RenderType.cutout());
         final SuperByteBuffer indicator = CachedBuffers.partial(SimPartialModels.ALTITUDE_SENSOR_INDICATOR, blockState);
 
         PartialModel box = SimPartialModels.ALTITUDE_SENSOR_LINEAR_CASE;
@@ -90,13 +88,13 @@ public class AltitudeSensorRenderer extends SmartBlockEntityRenderer<AltitudeSen
         final int color = SimColors.redstone(dialValue);
         indicator.color(color);
 
-        face.renderInto(poseStack, vb);
-        dialBuffer.renderInto(poseStack, vb);
-        indicator.renderInto(poseStack, vb);
+        face.submitInto(poseStack, bufferSource, RenderTypes.cutoutMovingBlock());
+        dialBuffer.submitInto(poseStack, bufferSource, RenderTypes.cutoutMovingBlock());
+        indicator.submitInto(poseStack, bufferSource, RenderTypes.cutoutMovingBlock());
     }
 
     @Override
-    protected void renderSafe(final AltitudeSensorBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
+    protected void renderSafe(final AltitudeSensorBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector buffer, final int light, final int overlay) {
         super.renderSafe(be, partialTicks, ms, buffer, light, overlay);
 
         render(be.getBlockState(), be.tickCount, be.getValue(), be.getVisualHeight(partialTicks),

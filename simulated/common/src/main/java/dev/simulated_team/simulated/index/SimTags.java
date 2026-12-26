@@ -2,9 +2,8 @@ package dev.simulated_team.simulated.index;
 
 import com.simibubi.create.AllItems;
 import com.simibubi.create.AllTags;
-import com.simibubi.create.foundation.data.TagGen;
 import dev.anvilcraft.lib.v2.registrum.providers.ProviderType;
-import dev.anvilcraft.lib.v2.registrum.providers.RegistrateTagsProvider;
+import dev.anvilcraft.lib.v2.registrum.providers.RegistrumTagsProvider;
 import dev.simulated_team.simulated.Simulated;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -51,17 +50,7 @@ public class SimTags {
         protected static void addGenerators() {
             Simulated.getRegistrate().addDataGenerator(ProviderType.BLOCK_TAGS, Blocks::genBlockTags);
         }
-        private static void genBlockTags(final RegistrateTagsProvider<Block> provIn) {
-            final TagGen.CreateTagsProvider<Block> prov = new TagGen.CreateTagsProvider<>(provIn, Block::builtInRegistryHolder);
-            prov.tag(Blocks.NON_MOVABLE);
-
-            prov.tag(SimTags.Blocks.SUPER_LIGHT).addTag(SimTags.Blocks.NAMEPLATE_BLOCKS);
-            prov.tag(SimTags.Blocks.SUPER_LIGHT).addTag(HANDLES);
-            prov.tag(AllTags.AllBlockTags.BRITTLE.tag).addTag(HANDLES);
-            prov.tag(BlockTags.MINEABLE_WITH_PICKAXE).addTag(HANDLES);
-
-            prov.tag(AllTags.AllBlockTags.SAFE_NBT.tag)
-                    .addTag(NAMEPLATE_BLOCKS);
+        private static void genBlockTags(final RegistrumTagsProvider<Block> provIn) {
         }
     }
 
@@ -92,24 +81,7 @@ public class SimTags {
             Simulated.getRegistrate().addDataGenerator(ProviderType.ITEM_TAGS, Items::genItemTags);
         }
 
-        private static void genItemTags(final RegistrateTagsProvider<Item> provIn) {
-            final TagGen.CreateTagsProvider<Item> prov = new TagGen.CreateTagsProvider<>(provIn, Item::builtInRegistryHolder);
-            prov.tag(ROTATE_WITH_NAV_ARROW)
-                    .add(COMPASS, RECOVERY_COMPASS)
-                    .addOptional(Identifier.fromNamespaceAndPath("naturescompass", "naturescompass"));
-            prov.tag(ROTATE_WITH_NAV_ARROW)
-                    .addOptional(Identifier.fromNamespaceAndPath("explorerscompass", "explorerscompass"));
-            prov.tag(DESTROYS_ROPE)
-                    .add(SHEARS)
-                    .add(AllItems.WRENCH.asItem());
-            prov.tag(MERGING_GLUE)
-                    .addTag(SLIME_BALLS);
-            prov.tag(LASER_POINTER_LENS)
-                    .addTag(AMETHYST_SHARDS);
-            prov.tag(LASER_POINTER_RAINBOW)
-                    .add(NETHER_STAR);
-            prov.tag(SPRING_ADJUSTER)
-                    .add(AllItems.IRON_SHEET.asItem());
+        private static void genItemTags(final RegistrumTagsProvider<Item> provIn) {
         }
     }
 

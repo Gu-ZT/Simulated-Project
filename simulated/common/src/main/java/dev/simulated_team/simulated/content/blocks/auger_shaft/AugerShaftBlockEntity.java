@@ -309,11 +309,11 @@ public class AugerShaftBlockEntity extends KineticBlockEntity implements ItemRec
     protected void read(final CompoundTag compound, final HolderLookup.Provider registries, final boolean clientPacket) {
         super.read(compound, registries, clientPacket);
 
-        this.inventory.read(registries, compound.getCompound("Inventory"));
-        this.actorInventory.read(registries, compound.getCompound("ActorInventory"));
+        this.inventory.read(registries, compound.getCompoundOrEmpty("Inventory"));
+        this.actorInventory.read(registries, compound.getCompoundOrEmpty("ActorInventory"));
 
         if (!clientPacket) {
-            this.updateTracker.setValue(compound.getFloat("Progress"));
+            this.updateTracker.setValue(compound.getFloatOr("Progress", 0.0f));
         }
     }
 
@@ -344,8 +344,7 @@ public class AugerShaftBlockEntity extends KineticBlockEntity implements ItemRec
 
         final int count = this.inventory.slot.getStack().getCount();
         if (count > 0) {
-            CreateLang.translate("tooltip.chute.contains", Component.translatable(this.inventory.slot.getStack().getDescriptionId())
-                            .getString(), count)
+            CreateLang.translate("tooltip.chute.contains", this.inventory.slot.getStack().getHoverName().getString(), count)
                     .style(ChatFormatting.GREEN)
                     .forGoggles(tooltip);
             added = true;

@@ -16,6 +16,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -44,7 +45,7 @@ public class ClientHandleHandler extends BlockHoldInteraction {
         final Vec3 eyePosition = player.getEyePosition();
         this.desiredRange = (float) Math.min(projected.distance(eyePosition.x, eyePosition.y, eyePosition.z), Math.min(HandleBlockEntity.MAX_HANDLE_RANGE, player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE).getValue()));
         this.movingSubLevel = player.isShiftKeyDown();
-        player.swing(hand);
+        player.swing(hand, SwingAnimation.DEFAULT, false);
 
         super.startHold(level, player, blockPos);
         this.sendUpdate(false);
@@ -81,10 +82,8 @@ public class ClientHandleHandler extends BlockHoldInteraction {
         final Minecraft minecraft = Minecraft.getInstance();
 
         // force constant swinging for "animation" in first person
-        if (!minecraft.gameRenderer.mainCamera().isDetached()) {
-            player.swingTime = 0;
-            player.swinging = true;
-            player.swingingArm = InteractionHand.MAIN_HAND;
+        if (!minecraft.gameRenderer.mainCamera().isDetached() && !player.isSwinging()) {
+            player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
         }
 
         if (player.isFallFlying()) {
@@ -93,10 +92,10 @@ public class ClientHandleHandler extends BlockHoldInteraction {
 
         final boolean crouchingOrFlying = this.movingSubLevel || player.getAbilities().flying;
         if (!crouchingOrFlying) {
-            if (player.input.up) {
+            if (player.input.keyPresses.forward()) {
                 this.deltaRange(player, -0.5f);
             }
-            if (player.input.down) {
+            if (player.input.keyPresses.backward()) {
                 this.deltaRange(player, 0.5f);
             }
 

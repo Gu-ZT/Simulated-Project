@@ -5,7 +5,6 @@ import com.simibubi.create.content.equipment.clipboard.ClipboardCloneable;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import dev.ryanhcode.sable.Sable;
-import dev.simulated_team.simulated.compat.computercraft.AttachedComputerHandler;
 import dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.screen.LinkedTypewriterMenuCommon;
 import dev.simulated_team.simulated.data.SimLang;
 import dev.simulated_team.simulated.index.SimBlocks;
@@ -43,16 +42,10 @@ public class LinkedTypewriterBlockEntity extends SmartBlockEntity implements Men
     private String typedEntry = "";
 
     public boolean powered;
-    public final AttachedComputerHandler computerHandler;
 
     public LinkedTypewriterBlockEntity(final BlockEntityType<?> type, final BlockPos pos, final BlockState state) {
         super(type, pos, state);
         this.entryMap = new LinkedTypewriterEntries();
-        if (CC_LOADED) {
-            this.computerHandler = new AttachedComputerHandler();
-        } else {
-            this.computerHandler = null;
-        }
     }
 
     @Override
@@ -129,12 +122,12 @@ public class LinkedTypewriterBlockEntity extends SmartBlockEntity implements Men
 
     public void sendConnectMessage(final Player player) {
         final Component customName = this.components().getOrDefault(DataComponents.CUSTOM_NAME, SimLang.translate("linked_typewriter.title").component());
-        player.displayClientMessage(SimLang.translate("linked_typewriter.start_controlling", customName.getString()).component(), true);
+        player.sendOverlayMessage(SimLang.translate("linked_typewriter.start_controlling", customName.getString()).component());
     }
 
     public void sendDisconnectMessage(final Player player) {
         final Component customName = this.components().getOrDefault(DataComponents.CUSTOM_NAME, SimLang.translate("linked_typewriter.title").component());
-        player.displayClientMessage(SimLang.translate("linked_typewriter.stop_controlling", customName.getString()).component(), true);
+        player.sendOverlayMessage(SimLang.translate("linked_typewriter.stop_controlling", customName.getString()).component());
     }
 
     public boolean checkUser(final UUID user) {
@@ -213,9 +206,6 @@ public class LinkedTypewriterBlockEntity extends SmartBlockEntity implements Men
         if (this.typedEntry.length() >= 25) {
             this.typedEntry = this.typedEntry.substring(1);
         }
-        if (this.computerHandler != null) {
-            this.computerHandler.queueEvent("key", key, this.entryMap.getEntry(key).isAlive());
-        }
         this.entryMap.activateKey(key, this);
     }
 
@@ -225,9 +215,6 @@ public class LinkedTypewriterBlockEntity extends SmartBlockEntity implements Men
     public void releaseKey(final int key) {
         this.pressedKeys.remove((Integer) key);
         this.entryMap.deactivateKey(key);
-        if (this.computerHandler != null) {
-            this.computerHandler.queueEvent("key_up", key);
-        }
     }
 
     @Override
@@ -238,7 +225,7 @@ public class LinkedTypewriterBlockEntity extends SmartBlockEntity implements Men
         tag.put("Keys", this.entryMap.saveKeys(registries));
 
         if (this.currentUser != null) {
-            tag.putUUID("CurrentUser", this.currentUser);
+            tag.putIntArray("CurrentUser", net.minecraft.core.UUIDUtil.uuidToIntArray(this.currentUser));
         }
     }
 
@@ -246,13 +233,12 @@ public class LinkedTypewriterBlockEntity extends SmartBlockEntity implements Men
     protected void read(final CompoundTag tag, final HolderLookup.Provider registries, final boolean clientPacket) {
         super.read(tag, registries, clientPacket);
 
-        this.typedEntry = tag.getString("typedEntry");
-        this.entryMap = LinkedTypewriterEntries.readKeys(registries, tag.getList("Keys", 10), this.getBlockPos());
-        if (tag.contains("CurrentUser")) {
-            this.currentUser = tag.getUUID("CurrentUser");
-        } else {
-            this.currentUser = null;
-        }
+        this.typedEntry = tag.getStringOr("typedEntry", "");
+        this.entryMap = LinkedTypewriterEntries.readKeys(registries, tag.getListOrEmpty("Keys"), this.getBlockPos());
+        this.currentUser = tag.getIntArray("CurrentUser")
+                .filter(arr -> arr.length == 4)
+                .map(net.minecraft.core.UUIDUtil::uuidFromIntArray)
+                .orElse(null);
     }
 
     public String getTypedEntry() {
@@ -303,7 +289,7 @@ public class LinkedTypewriterBlockEntity extends SmartBlockEntity implements Men
         if (simulate) {
             return true;
         }
-        this.entryMap = LinkedTypewriterEntries.readKeys(registries, tag.getList("Keys", 10), this.getBlockPos());
+        this.entryMap = LinkedTypewriterEntries.readKeys(registries, tag.getListOrEmpty("Keys"), this.getBlockPos());
         return true;
     }
 

@@ -4,16 +4,14 @@ package dev.simulated_team.simulated.data;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.simibubi.create.foundation.utility.FilesHelper;
-import dev.anvilcraft.lib.v2.registrum.providers.RegistrateLangProvider;
+import dev.anvilcraft.lib.v2.registrum.providers.RegistrumLangProvider;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.data.advancements.SimAdvancements;
 import dev.simulated_team.simulated.index.SimKeys;
 import dev.simulated_team.simulated.index.SimSoundEvents;
-import dev.simulated_team.simulated.index.ponder.SimPonderPlugin;
 import net.createmod.catnip.lang.Lang;
 import net.createmod.catnip.lang.LangBuilder;
 import net.createmod.catnip.lang.LangNumberFormat;
-import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -90,7 +88,7 @@ public class SimLang {
     }
 
 
-    public static void registrateLang(final RegistrateLangProvider provider) {
+    public static void registrateLang(final RegistrumLangProvider provider) {
         final BiConsumer<String, String> consumer = provider::add;
         SimKeys.provideLang(consumer);
         SimAdvancements.provideLang(consumer);
@@ -98,9 +96,6 @@ public class SimLang {
 
         final Map<String, String> lang = getLangMap("en_us");
         lang.forEach(consumer);
-
-        PonderIndex.addPlugin(new SimPonderPlugin());
-        PonderIndex.getLangAccess().provideLang(Simulated.MOD_ID, consumer);
     }
 
     private static Map<String, String> getLangMap(final String lang) {

@@ -16,8 +16,8 @@ public class OffroadSoundEntryProvider implements DataProvider {
 
     private final PackOutput output;
 
-    public OffroadSoundEntryProvider(final DataGenerator generator) {
-        this.output = generator.getPackOutput();
+    public OffroadSoundEntryProvider(final PackOutput output) {
+        this.output = output;
     }
 
     @Override

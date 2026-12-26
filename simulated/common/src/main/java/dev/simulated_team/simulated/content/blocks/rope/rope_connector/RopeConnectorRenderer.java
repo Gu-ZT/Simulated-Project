@@ -10,9 +10,9 @@ import dev.simulated_team.simulated.index.SimPartialModels;
 import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,7 +24,7 @@ public class RopeConnectorRenderer extends SafeBlockEntityRenderer<RopeConnector
     }
 
     @Override
-    public boolean shouldRenderOffScreen(final RopeConnectorBlockEntity blockEntity) {
+    public boolean shouldRenderOffScreen() {
         return true;
     }
 
@@ -34,7 +34,7 @@ public class RopeConnectorRenderer extends SafeBlockEntityRenderer<RopeConnector
     }
 
     @Override
-    protected void renderSafe(final RopeConnectorBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
+    protected void renderSafe(final RopeConnectorBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector buffer, final int light, final int overlay) {
         RopeStrandRenderer.render(be, be.getRopeHolder(), partialTicks, ms, buffer);
 
         final RopeStrandHolderBehavior holder = be.getRopeHolder();
@@ -58,12 +58,12 @@ public class RopeConnectorRenderer extends SafeBlockEntityRenderer<RopeConnector
         final float yRot = AngleHelper.horizontalAngle(facing) + (axisAlongFirstCoordinate || facing.getAxis() != Direction.Axis.Y ? 0.0f : 90.0f);
         final float zRot = facing == Direction.UP ? 270 : facing == Direction.DOWN ? 90 : 0;
 
-        knotBuffer.translate(attachmentPoint.subtract(blockPos.getCenter()));
+        knotBuffer.translate(attachmentPoint.subtract(Vec3.atCenterOf(blockPos)));
         knotBuffer.rotateCentered((float) ((zRot) / 180 * Math.PI), Direction.SOUTH);
         knotBuffer.rotateCentered((float) ((yRot) / 180 * Math.PI), Direction.UP);
         knotBuffer.rotateCentered((float) ((zRotLast) / 180 * Math.PI), Direction.SOUTH);
 
         knotBuffer.rotateCentered((float) (Math.PI / 2.0), Direction.UP);
-        knotBuffer.renderInto(ms, buffer.getBuffer(RenderType.solid()));
+        knotBuffer.submitInto(ms, buffer, RenderTypes.solidMovingBlock());
     }
 }

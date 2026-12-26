@@ -19,9 +19,4 @@ public class AeroNeoForgeClientEvents {
     public static void postClientTick(final ClientTickEvent.Post event) {
         AeronauticsClientEvents.clientLevelTick(true);
     }
-
-    @EventBusSubscriber(modid = Aeronautics.MOD_ID, value = Dist.CLIENT)
-    public static class ModBusEvents {
-        // Milestone 1: Levitite custom chunk render layers & legacy FluidType extensions removed for MC 26.4.1.
-    }
 }

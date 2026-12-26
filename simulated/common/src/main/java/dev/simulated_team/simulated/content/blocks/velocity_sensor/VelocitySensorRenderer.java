@@ -1,15 +1,15 @@
 package dev.simulated_team.simulated.content.blocks.velocity_sensor;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
 import dev.simulated_team.simulated.content.blocks.util.AbstractDirectionalAxisBlock;
 import dev.simulated_team.simulated.index.SimPartialModels;
 import dev.simulated_team.simulated.util.SimColors;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
@@ -19,8 +19,8 @@ public class VelocitySensorRenderer extends SafeBlockEntityRenderer<VelocitySens
     }
 
     @Override
-    protected void renderSafe(final VelocitySensorBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
-        final VertexConsumer vb = buffer.getBuffer(RenderType.cutoutMipped());
+    protected void renderSafe(final VelocitySensorBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector collector, final int light, final int overlay) {
+        final RenderType cutoutType = RenderTypes.cutoutMovingBlock();
 
         final BlockState state  = be.getBlockState();
         final SuperByteBuffer diode = CachedBuffers.partial(SimPartialModels.VELOCITY_SENSOR_DIODE, state);
@@ -40,14 +40,14 @@ public class VelocitySensorRenderer extends SafeBlockEntityRenderer<VelocitySens
         final int color = SimColors.redstone(signalStrength);
 
         this.transform(diode, state);
-        diode.light(light).color(front ? color : SimColors.REDSTONE_OFF).renderInto(ms, vb);
+        diode.light(light).color(front ? color : SimColors.REDSTONE_OFF).submitInto(ms, collector, cutoutType);
 
         this.transform(diode, state);
         diode.rotateCenteredDegrees(180, Direction.Axis.Y);
-        diode.light(light).color(front ? SimColors.REDSTONE_OFF : color).renderInto(ms, vb);
+        diode.light(light).color(front ? SimColors.REDSTONE_OFF : color).submitInto(ms, collector, cutoutType);
 
         this.transform(fan.rotateCentered(be.getFanAngle(partialTicks), AbstractDirectionalAxisBlock.getDirectionOfAxis(state)), state);
-        fan.light(light).renderInto(ms, vb);
+        fan.light(light).submitInto(ms, collector, cutoutType);
     }
 
     private void transform(final SuperByteBuffer diode, final BlockState state) {

@@ -1,7 +1,6 @@
 package dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRenderer;
 import dev.engine_room.flywheel.lib.transform.PoseTransformStack;
 import dev.engine_room.flywheel.lib.transform.TransformStack;
@@ -11,9 +10,9 @@ import net.createmod.catnip.animation.LerpedFloat;
 import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.render.CachedBuffers;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
@@ -59,11 +58,10 @@ public class LinkedTypewriterRenderer extends SmartBlockEntityRenderer<LinkedTyp
     }
 
     @Override
-    protected void renderSafe(final LinkedTypewriterBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer,
+    protected void renderSafe(final LinkedTypewriterBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector buffer,
                               int light, final int overlay) {
         super.renderSafe(be, partialTicks, ms, buffer, light, overlay);
 
-        final VertexConsumer vb = buffer.getBuffer(RenderType.cutout());
         final BlockState blockState = be.getBlockState();
         final Direction facing = blockState.getValue(BlockStateProperties.HORIZONTAL_FACING);
 
@@ -101,7 +99,7 @@ public class LinkedTypewriterRenderer extends SmartBlockEntityRenderer<LinkedTyp
         ps.pushPose();
         for (int i = 0; i < 6; i++) {
             ps.translate(2 * s, 0.0, 0.0);
-            renderKey(ms, vb, light, pt, blockState, be, b, index++, false);
+            renderKey(ms, buffer, light, pt, blockState, be, b, index++, false);
         }
         ms.popPose();
 
@@ -110,20 +108,20 @@ public class LinkedTypewriterRenderer extends SmartBlockEntityRenderer<LinkedTyp
         ps.pushPose();
         for (int i = 0; i < 7; i++) {
             ps.translate(2 * s, 0.0, 0.0);
-            renderKey(ms, vb, light, pt, blockState, be, b, index++, false);
+            renderKey(ms, buffer, light, pt, blockState, be, b, index++, false);
         }
         ms.popPose();
 
         // Space Bar
         ps.translate(8 * s, -s, 2 * s);
         ps.pushPose();
-        renderKey(ms, vb, light, pt, blockState, be, b, index, true);
+        renderKey(ms, buffer, light, pt, blockState, be, b, index, true);
         ms.popPose();
 
         ms.popPose();
     }
 
-    protected static void renderKey(final PoseStack ms, final VertexConsumer vb, final int light, final float pt, final BlockState blockState, final LinkedTypewriterBlockEntity be, final float b, final int index, final boolean isSpacebar) {
+    protected static void renderKey(final PoseStack ms, final SubmitNodeCollector buffer, final int light, final float pt, final BlockState blockState, final LinkedTypewriterBlockEntity be, final float b, final int index, final boolean isSpacebar) {
         ms.pushPose();
 
         float depression = 0;
@@ -134,9 +132,9 @@ public class LinkedTypewriterRenderer extends SmartBlockEntityRenderer<LinkedTyp
         ms.translate(0.0F, depression, 0.0F);
 
         if (!isSpacebar) {
-            CachedBuffers.partial(SimPartialModels.LINKED_TYPEWRITER_KEY, blockState).light(light).renderInto(ms, vb);
+            CachedBuffers.partial(SimPartialModels.LINKED_TYPEWRITER_KEY, blockState).light(light).submitInto(ms, buffer, RenderTypes.cutoutMovingBlock());
         } else {
-            CachedBuffers.partial(SimPartialModels.LINKED_TYPEWRITER_KEY_SPACEBAR, blockState).light(light).renderInto(ms, vb);
+            CachedBuffers.partial(SimPartialModels.LINKED_TYPEWRITER_KEY_SPACEBAR, blockState).light(light).submitInto(ms, buffer, RenderTypes.cutoutMovingBlock());
         }
 
         ms.popPose();

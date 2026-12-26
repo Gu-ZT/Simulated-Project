@@ -1,9 +1,8 @@
 package dev.simulated_team.simulated.index;
 
-import com.simibubi.create.foundation.render.RenderTypes;
 import dev.simulated_team.simulated.Simulated;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -20,34 +19,34 @@ public final class SimRenderTypes {
     }
 
     public static RenderType staffOverlay() {
-        return RenderType.translucent();
+        return RenderTypes.translucentMovingBlock();
     }
 
     public static RenderType laser() {
-        return RenderType.entityTranslucent(ROPE_TEXTURE);
+        return RenderTypes.entityTranslucent(ROPE_TEXTURE);
     }
 
     public static RenderType lens() {
-        return RenderType.cutoutMipped();
+        return RenderTypes.cutoutMovingBlock();
     }
 
     public static RenderType lock() {
-        return RenderType.entityTranslucent(LOCK_TEXTURE);
+        return RenderTypes.entityTranslucent(LOCK_TEXTURE);
     }
 
     public static RenderType rope() {
-        return RenderType.entityCutoutNoCull(ROPE_TEXTURE);
+        return RenderTypes.entityCutout(ROPE_TEXTURE);
     }
 
     public static RenderType itemGlowingSolid(boolean shadersActive) {
-        return shadersActive ? Sheets.solidBlockSheet() : RenderTypes.itemGlowingSolid();
+        return shadersActive ? RenderTypes.solidMovingBlock() : com.simibubi.create.foundation.render.RenderTypes.itemGlowingSolid();
     }
 
     public static RenderType itemGlowingTranslucent(boolean shadersActive) {
-        return shadersActive ? Sheets.translucentCullBlockSheet() : RenderTypes.itemGlowingTranslucent();
+        return shadersActive ? RenderTypes.translucentMovingBlock() : com.simibubi.create.foundation.render.RenderTypes.itemGlowingTranslucent();
     }
 
     public static RenderType spring(final Identifier texture) {
-        return RenderType.entityCutout(texture);
+        return RenderTypes.entityCutout(texture);
     }
 }

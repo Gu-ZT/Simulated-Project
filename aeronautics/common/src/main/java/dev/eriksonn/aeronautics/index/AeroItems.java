@@ -2,7 +2,7 @@ package dev.eriksonn.aeronautics.index;
 
 import com.simibubi.create.AllItems;
 import dev.simulated_team.simulated.registrate.SimulatedRegistrate;
-import dev.anvilcraft.lib.v2.registrum.providers.RegistrateRecipeProvider;
+import dev.anvilcraft.lib.v2.registrum.providers.generators.RegistrumRecipeProvider;
 import dev.anvilcraft.lib.v2.registrum.util.entry.ItemEntry;
 import dev.anvilcraft.lib.v2.util.nullness.NonNullUnaryOperator;
 import dev.eriksonn.aeronautics.Aeronautics;
@@ -10,7 +10,6 @@ import dev.eriksonn.aeronautics.content.components.Levitating;
 import dev.eriksonn.aeronautics.content.items.AviatorsGogglesItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
-import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
@@ -22,10 +21,10 @@ public class AeroItems {
 	public static final ItemEntry<AviatorsGogglesItem> AVIATORS_GOGGLES = REGISTRATE
 					.item("aviators_goggles", AviatorsGogglesItem::new)
 					.lang("Aviator's Goggles")
-					.recipe((c, p) -> ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, c.get(), 1)
+					.recipe((c, p) -> p.shapeless(RecipeCategory.MISC, c.get(), 1)
 							.requires(AeroTags.ItemTags.LEATHERS)
 							.requires(AllItems.GOGGLES)
-							.unlockedBy("has_ingredient", RegistrateRecipeProvider.has(AllItems.GOGGLES))
+							.unlockedBy("has_ingredient", p.has(AllItems.GOGGLES))
 							.save(p))
 					.tag(AeroTags.ItemTags.ARMORS)
 					.tag(AeroTags.ItemTags.HEAD_ARMOR)

@@ -14,12 +14,14 @@ public class SimEntityDataSerializers {
             return new StreamCodec<>() {
                 @Override
                 public Vec3 decode(final RegistryFriendlyByteBuf object) {
-                    return object.readVec3();
+                    return new Vec3(object.readDouble(), object.readDouble(), object.readDouble());
                 }
 
                 @Override
                 public void encode(final RegistryFriendlyByteBuf object, final Vec3 object2) {
-                    object.writeVec3(object2);
+                    object.writeDouble(object2.x);
+                    object.writeDouble(object2.y);
+                    object.writeDouble(object2.z);
                 }
             };
         }

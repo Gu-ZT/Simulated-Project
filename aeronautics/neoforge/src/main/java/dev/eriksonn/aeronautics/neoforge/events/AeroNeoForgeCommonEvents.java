@@ -8,14 +8,11 @@ import dev.eriksonn.aeronautics.neoforge.data.recipe.AeroProcessingRecipeGen;
 import dev.eriksonn.aeronautics.neoforge.index.AeroFluidsNeoForge;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.DataGenerator;
-import net.minecraft.data.PackOutput;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -54,21 +51,19 @@ public class AeroNeoForgeCommonEvents {
 		}
 
 		@SubscribeEvent(priority = EventPriority.HIGH)
-		public static void gatherDataHighPriority(GatherDataEvent event) {
-			if(event.getMods().contains(Aeronautics.MOD_ID)) {
+		public static void gatherDataHighPriority(GatherDataEvent.Server event) {
+			if (event.getModContainer().getModId().equals(Aeronautics.MOD_ID)) {
 				AeroTags.addGenerators();
 			}
 		}
 
 		@SubscribeEvent
-		public static void gatherData(GatherDataEvent event) {
-			final DataGenerator generator = event.getGenerator();
-			final PackOutput output = generator.getPackOutput();
-			final CompletableFuture<HolderLookup.Provider> lookupProvider = event.getLookupProvider();
+		public static void gatherData(GatherDataEvent.Server event) {
+			final CompletableFuture<HolderLookup.Provider> lookupProvider = event.registries();
 
-			generator.addProvider(event.includeServer(), new AeroAdvancements(output, lookupProvider));
-			generator.addProvider(event.includeServer(), AeroProcessingRecipeGen.registerAll(output, lookupProvider));
-			event.addProvider(AeroSoundEvents.REGISTRY.getProvider(output));
+			event.addProvider(output -> new AeroAdvancements(output, lookupProvider));
+			event.addProvider(output -> AeroProcessingRecipeGen.registerAll(output, lookupProvider));
+			event.addProvider(AeroSoundEvents.REGISTRY::getProvider);
 		}
 
 		@SubscribeEvent

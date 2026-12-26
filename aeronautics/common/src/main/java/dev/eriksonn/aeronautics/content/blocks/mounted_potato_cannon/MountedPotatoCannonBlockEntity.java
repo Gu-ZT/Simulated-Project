@@ -30,6 +30,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Clearable;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
@@ -176,11 +177,11 @@ public class MountedPotatoCannonBlockEntity extends KineticBlockEntity implement
 							final Vec3 motion = this.getAimingVector().scale((double) type.velocityMultiplier() * 2 /*cannon range*/);
 
 							//spray
-							final Vec3 sprayBase = VecHelper.rotate(new Vec3(0.0d, 0.1d, 0.0d), 360.0f * this.level.random.nextFloat(), Direction.Axis.Z);
+							final Vec3 sprayBase = VecHelper.rotate(new Vec3(0.0d, 0.1d, 0.0d), 360.0f * this.level.getRandom().nextFloat(), Direction.Axis.Z);
 							final float sprayChange = 360.0f / (float) type.split();
 
 							for (int i = 0; i < type.split(); i++) {
-								final PotatoProjectileEntity shootyBoomBoom = AllEntityTypes.POTATO_PROJECTILE.create(this.getLevel());
+								final PotatoProjectileEntity shootyBoomBoom = AllEntityTypes.POTATO_PROJECTILE.create(this.getLevel(), EntitySpawnReason.EVENT);
 								if (shootyBoomBoom != null) {
 									shootyBoomBoom.setItem(ammo.stack());
 									((PotatoProjectileEntityExtension) shootyBoomBoom).aeronautics$setDamageMultiplier(2);
@@ -188,7 +189,7 @@ public class MountedPotatoCannonBlockEntity extends KineticBlockEntity implement
 
 									Vec3 splitMotion = motion;
 									if (type.split() > 1) {
-										final float imperfection = 40.0f * (this.level.random.nextFloat() - 0.5f);
+										final float imperfection = 40.0f * (this.level.getRandom().nextFloat() - 0.5f);
 										final Vec3 sprayOffset = VecHelper.rotate(sprayBase, (float) i * sprayChange + imperfection, Direction.Axis.Z);
 										splitMotion = motion.add(VecHelper.lookAt(sprayOffset, motion));
 									}
@@ -201,7 +202,7 @@ public class MountedPotatoCannonBlockEntity extends KineticBlockEntity implement
 
 							this.recoilMagnitude = ((float) type.split() / 2) * AeroConfig.server().physics.mountedPotatoCannonMagnitude;
 
-							AllSoundEvents.FWOOMP.playOnServer(this.level, this.worldPosition, 1, ammo.type().soundPitch() + this.level.random.nextFloat() * .2f);
+							AllSoundEvents.FWOOMP.playOnServer(this.level, this.worldPosition, 1, ammo.type().soundPitch() + this.level.getRandom().nextFloat() * .2f);
 							AeroAdvancements.HEAVIER_ARTILLERY.awardToNearby(this.getBlockPos(), this.level);
 						} else {
 							for (int i = 0; i < 8; i++) {
@@ -248,7 +249,7 @@ public class MountedPotatoCannonBlockEntity extends KineticBlockEntity implement
 	@Override
 	public void sable$physicsTick(final ServerSubLevel subLevel, final RigidBodyHandle handle, final double timeStep) {
 		if (this.recoilMagnitude > 0) {
-			RECOIL_DIR.set(JOMLConversion.toJOML(Vec3.atLowerCornerOf(this.getBlockState().getValue(DirectionalKineticBlock.FACING).getOpposite().getNormal())));
+			RECOIL_DIR.set(JOMLConversion.toJOML(Vec3.atLowerCornerOf(this.getBlockState().getValue(DirectionalKineticBlock.FACING).getOpposite().getUnitVec3i())));
 			RECOIL_CENTER.set(JOMLConversion.toJOML(Vec3.atCenterOf(this.getBlockPos())));
 
 			RECOIL_DIR.mul(this.recoilMagnitude);
@@ -306,16 +307,16 @@ public class MountedPotatoCannonBlockEntity extends KineticBlockEntity implement
 	protected void read(final CompoundTag compound, final HolderLookup.Provider registries, final boolean clientPacket) {
 		super.read(compound, registries, clientPacket);
 
-		this.inventory.read(registries, compound.getCompound("inventory"));
+		this.inventory.read(registries, compound.getCompoundOrEmpty("inventory"));
 		this.inventory.updateCachedType(registries, this.inventory.slot.getStack());
-		if (clientPacket && compound.getBoolean("NeedsUpdate")) {
+		if (clientPacket && compound.getBooleanOr("NeedsUpdate", false)) {
 			this.resetAndUpdate();
 		}
 
-		this.chargeTimer = compound.getFloat("ChargeTimer");
-		this.barrelTimer = compound.getInt("BarrelTimer");
-		this.itemRotationId = compound.getInt("ItemRotationID");
-		this.itemTimer = compound.getInt("ItemTimer");
+		this.chargeTimer = compound.getFloatOr("ChargeTimer", 0f);
+		this.barrelTimer = compound.getIntOr("BarrelTimer", 100);
+		this.itemRotationId = compound.getIntOr("ItemRotationID", 0);
+		this.itemTimer = compound.getIntOr("ItemTimer", 20);
 		this.currentState = NBTHelper.readEnum(compound, "State", State.class);
 	}
 
@@ -373,7 +374,7 @@ public class MountedPotatoCannonBlockEntity extends KineticBlockEntity implement
 	}
 
 	public Vec3 getAimingVector() {
-		return Vec3.atLowerCornerOf(this.getBlockState().getValue(DirectionalKineticBlock.FACING).getNormal());
+		return Vec3.atLowerCornerOf(this.getBlockState().getValue(DirectionalKineticBlock.FACING).getUnitVec3i());
 	}
 
 	public MountedPotatoCannonInventory getInventory() {

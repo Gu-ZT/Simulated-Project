@@ -26,11 +26,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import org.joml.Matrix3x2fStack;
 import org.joml.Vector2i;
 import com.mojang.blaze3d.platform.InputConstants;
 
@@ -241,39 +242,34 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
     }
 
     @Override
-    public void render(final GuiGraphicsExtractor guiGraphics, final int mouseX, final int mouseY, final float pt) {
-        final PoseStack ps = guiGraphics.pose();
-        ps.pushPose();
-        ps.translate(0, 0, -1);
+    public void extractRenderState(final GuiGraphicsExtractor guiGraphics) {
+        final int mouseX = guiGraphics.mouseX();
+        final int mouseY = guiGraphics.mouseY();
+        final float pt = guiGraphics.partialTicks();
+        final Matrix3x2fStack ps = guiGraphics.pose();
+        ps.pushMatrix();
 
-        super.render(guiGraphics, mouseX, mouseY, pt);
+        super.extractRenderState(guiGraphics);
 
-        if (this.hoveredSlot != null && this.hoveredSlot.isActive() && this.hoveredSlot.hasItem()) {
-//            new ClientTextTooltip(Component.literal("awa").getVisualOrderText()).renderText(this.font, mouseX, mouseY, ps.last().pose(), guiGraphics.bufferSource());
-            guiGraphics.renderTooltip(this.font, this.hoveredSlot.getItem(), mouseX, mouseY);
-        }
-
-        ps.pushPose();
+        ps.pushMatrix();
 
         if (this.keyEditorScreen.active) {
             this.keyEditorScreen.render(guiGraphics, mouseX, mouseY, pt, ps);
         }
 
-        ps.popPose();
-        ps.popPose();
+        ps.popMatrix();
+        ps.popMatrix();
     }
 
     @Override
     protected void renderForeground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float partialTicks) {
-
-        final PoseStack ps = graphics.pose();
-        ps.pushPose();
+        final Matrix3x2fStack ps = graphics.pose();
+        ps.pushMatrix();
 
         if (this.modifier.modifying) {
-            ps.translate(0, 0, 200);
             this.modifier.render(graphics, mouseX, mouseY, partialTicks, ps);
         }
-        ps.popPose();
+        ps.popMatrix();
     }
 
     @Override
@@ -282,14 +278,13 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
 
         if (!this.keyEditorScreen.active) {
             this.backgroundMain.render(guiGraphics, this.getLeftPos(), this.getTopPos());
-            guiGraphics.drawString(Minecraft.getInstance().font, this.getTitle(), this.getLeftPos() + titleX, this.getTopPos() + 4, SimColors.TITLE_DARK_RED, false);
+            guiGraphics.text(Minecraft.getInstance().font, this.getTitle(), this.getLeftPos() + titleX, this.getTopPos() + 4, 0xFF000000 | SimColors.TITLE_DARK_RED, false);
 
             final int x = this.leftPos;
             final int y = this.topPos;
 
             final int rx = x + 8;
             final int ry = y + 21;
-
 
             if (!this.modifier.modifying) {
                 this.renderTypeWriter(guiGraphics, x, y);
@@ -301,9 +296,9 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
                 i++;
             }
 
-            this.mainScreenResetAll.render(guiGraphics, mx, my, pt);
-            this.mainScreenConfirm.render(guiGraphics, mx, my, pt);
-            this.mainScreenEditBinding.render(guiGraphics, mx, my, pt);
+            this.mainScreenResetAll.extractRenderState(guiGraphics);
+            this.mainScreenConfirm.extractRenderState(guiGraphics);
+            this.mainScreenEditBinding.extractRenderState(guiGraphics);
         } else {
             this.keyEditorScreen.renderBG(guiGraphics, pt, mx, my);
         }
@@ -314,36 +309,11 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
     }
 
     private void renderTypeWriter(final GuiGraphicsExtractor graphics, final int x, final int y) {
-        final PoseStack ps = graphics.pose();
-
-        final TransformStack<PoseTransformStack> msr = TransformStack.of(ps);
-        ps.pushPose();
-        msr.pushPose()
-                .translate(x + this.backgroundMain.width + 4, y + this.backgroundMain.height + 4, 100)
-                .scale(40)
-                .rotateXDegrees(-22)
-                .rotateYDegrees(63);
-
         GuiGameElement.of(this.clientBe.getBlockState().setValue(LinkedTypewriterBlock.HORIZONTAL_FACING, Direction.WEST))
+                .scale(40)
+                .rotate(-22, 63, 0)
+                .at(x + this.backgroundMain.width + 4, y + this.backgroundMain.height + 4, 100)
                 .render(graphics);
-
-        msr.scale(-1);
-        msr.translate(-1, 0, -1);
-        msr.rotateCentered((float) -(0.25f * Math.PI * 2.0f), Direction.UP);
-
-        final float yRot = this.clientBe.getBlockState().getValue(LinkedTypewriterBlock.FACING).getOpposite().toYRot();
-        msr.rotateCentered((float) Math.toRadians(yRot), Direction.UP);
-
-        Minecraft.getInstance().getBlockEntityRenderDispatcher().renderItem(
-                this.clientBe,
-                ps,
-                graphics.bufferSource(),
-                255,
-                OverlayTexture.NO_OVERLAY
-        );
-
-        msr.popPose();
-        ps.popPose();
     }
 
     private void switchStates(final boolean newState) {
@@ -359,14 +329,16 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
     }
 
     @Override
-    public boolean mouseClicked(final double pMouseX, final double pMouseY, final int pButton) {
+    public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+        final double pMouseX = event.x();
+        final double pMouseY = event.y();
         final int x = this.leftPos;
         final int y = this.topPos;
         if (this.confirmingReset && !(pMouseX > x + 8 && pMouseX < x + 26 && pMouseY > y + this.backgroundMain.height - 24 && pMouseY < y + this.backgroundMain.height - 6)) {
             this.confirmingReset = false;
         }
 
-        return super.mouseClicked(pMouseX, pMouseY, pButton);
+        return super.mouseClicked(event, doubleClick);
     }
 
     public LinkedTypewriterEntries getNewEntries() {
@@ -393,7 +365,7 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
     public void setRows() {
         final int standardLength = 14;
 
-        this.firstKeyRow.add(standardLength, InputConstants.KEY_GRAVE_ACCENT, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_GRAVE, null);
         this.firstKeyRow.add(standardLength, InputConstants.KEY_1, null);
         this.firstKeyRow.add(standardLength, InputConstants.KEY_2, null);
         this.firstKeyRow.add(standardLength, InputConstants.KEY_3, null);
@@ -405,7 +377,7 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
         this.firstKeyRow.add(standardLength, InputConstants.KEY_9, null);
         this.firstKeyRow.add(standardLength, InputConstants.KEY_0, null);
         this.firstKeyRow.add(standardLength, InputConstants.KEY_MINUS, null);
-        this.firstKeyRow.add(standardLength, InputConstants.KEY_EQUAL, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_EQUALS, null);
         this.firstKeyRow.add(standardLength + 12, InputConstants.KEY_BACKSPACE, null);
         this.firstKeyRow.add(standardLength, InputConstants.KEY_DELETE, null);
 
@@ -420,12 +392,12 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
         this.secondKeyRow.add(standardLength, InputConstants.KEY_I, null);
         this.secondKeyRow.add(standardLength, InputConstants.KEY_O, null);
         this.secondKeyRow.add(standardLength, InputConstants.KEY_P, null);
-        this.secondKeyRow.add(standardLength, InputConstants.KEY_LEFT_BRACKET, null);
-        this.secondKeyRow.add(standardLength, InputConstants.KEY_RIGHT_BRACKET, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_LBRACKET, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_RBRACKET, null);
         this.secondKeyRow.add(standardLength + 6, InputConstants.KEY_BACKSLASH, null);
-        this.secondKeyRow.add(standardLength, InputConstants.KEY_PAGE_UP, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_PAGEUP, null);
 
-        this.thirdKeyRow.add(standardLength + 12, InputConstants.KEY_CAPS_LOCK, null);
+        this.thirdKeyRow.add(standardLength + 12, InputConstants.KEY_CAPSLOCK, null);
         this.thirdKeyRow.add(standardLength, InputConstants.KEY_A, null);
         this.thirdKeyRow.add(standardLength, InputConstants.KEY_S, null);
         this.thirdKeyRow.add(standardLength, InputConstants.KEY_D, null);
@@ -437,10 +409,10 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
         this.thirdKeyRow.add(standardLength, InputConstants.KEY_L, null);
         this.thirdKeyRow.add(standardLength, InputConstants.KEY_SEMICOLON, null);
         this.thirdKeyRow.add(standardLength, InputConstants.KEY_APOSTROPHE, null);
-        this.thirdKeyRow.add(standardLength + 14, InputConstants.KEY_ENTER, null);
-        this.thirdKeyRow.add(standardLength, InputConstants.KEY_PAGE_DOWN, null);
+        this.thirdKeyRow.add(standardLength + 14, InputConstants.KEY_RETURN, null);
+        this.thirdKeyRow.add(standardLength, InputConstants.KEY_PAGEDOWN, null);
 
-        this.fourthKeyRow.add(standardLength + 18, InputConstants.KEY_LEFT_SHIFT, null);
+        this.fourthKeyRow.add(standardLength + 18, InputConstants.KEY_LSHIFT, null);
         this.fourthKeyRow.add(standardLength, InputConstants.KEY_Z, null);
         this.fourthKeyRow.add(standardLength, InputConstants.KEY_X, null);
         this.fourthKeyRow.add(standardLength, InputConstants.KEY_C, null);
@@ -451,17 +423,17 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
         this.fourthKeyRow.add(standardLength, InputConstants.KEY_COMMA, null);
         this.fourthKeyRow.add(standardLength, InputConstants.KEY_PERIOD, null);
         this.fourthKeyRow.add(standardLength, InputConstants.KEY_SLASH, null);
-        this.fourthKeyRow.add(standardLength + 8, InputConstants.KEY_RIGHT_SHIFT, null);
+        this.fourthKeyRow.add(standardLength + 8, InputConstants.KEY_RSHIFT, null);
         this.fourthKeyRow.add(standardLength, InputConstants.KEY_UP, SimIcons.KEY_ARROW_UP);
         this.fourthKeyRow.add(standardLength, InputConstants.KEY_END, null);
 
-        this.fifthKeyRow.add(standardLength + 4, InputConstants.KEY_LEFT_CONTROL, null);
-        this.fifthKeyRow.add(standardLength, InputConstants.KEY_LEFT_SUPER, null);
-        this.fifthKeyRow.add(standardLength, InputConstants.KEY_LEFT_ALT, null);
+        this.fifthKeyRow.add(standardLength + 4, InputConstants.KEY_LCONTROL, null);
+        this.fifthKeyRow.add(standardLength, InputConstants.KEY_LGUI, null);
+        this.fifthKeyRow.add(standardLength, InputConstants.KEY_LALT, null);
         this.fifthKeyRow.add(standardLength + 74, InputConstants.KEY_SPACE, null);
-        this.fifthKeyRow.add(standardLength, InputConstants.KEY_RIGHT_ALT, null);
-        this.fifthKeyRow.add(standardLength, InputConstants.KEY_MENU, null);
-        this.fifthKeyRow.add(standardLength + 4, InputConstants.KEY_RIGHT_CONTROL, null);
+        this.fifthKeyRow.add(standardLength, InputConstants.KEY_RALT, null);
+        this.fifthKeyRow.add(standardLength, InputConstants.KEY_RGUI, null);
+        this.fifthKeyRow.add(standardLength + 4, InputConstants.KEY_RCONTROL, null);
         this.fifthKeyRow.add(standardLength, InputConstants.KEY_LEFT, SimIcons.KEY_ARROW_LEFT);
         this.fifthKeyRow.add(standardLength, InputConstants.KEY_DOWN, SimIcons.KEY_ARROW_DOWN);
         this.fifthKeyRow.add(standardLength, InputConstants.KEY_RIGHT, SimIcons.KEY_ARROW_RIGHT);

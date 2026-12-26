@@ -2,17 +2,17 @@ package dev.simulated_team.simulated.index;
 
 import net.minecraft.util.LightCoordsUtil;
 
-
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.foundation.gui.AllIcons;
 import dev.simulated_team.simulated.Simulated;
 import net.createmod.catnip.gui.element.DelegatedStencilElement;
+import net.createmod.catnip.render.SuperRenderTypeBuffer;
 import net.createmod.catnip.theme.Color;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -56,18 +56,29 @@ public class SimIcons extends AllIcons {
         return new SimIcons(x = 0, ++y);
     }
 
+    @Override
     public void bind() {
-        RenderSystem.setShaderTexture(0, ICON_ATLAS);
     }
 
     @Override
     public void render(final GuiGraphicsExtractor graphics, final int x, final int y) {
-        graphics.blit(ICON_ATLAS, x, y, 0, this.iconX, this.iconY, 16, 16, 64, 64);
+        graphics.blit(GuiPipeline.TEXTURED, ICON_ATLAS, x, y, (float) this.iconX, (float) this.iconY, 16, 16, 64, 64);
     }
 
-    public void render(final PoseStack ms, final MultiBufferSource buffer, final int color) {
-        final VertexConsumer builder = buffer.getBuffer(RenderType.text(ICON_ATLAS));
-        final Matrix4f matrix = ms.last().pose();
+    @Override
+    public void render(final PoseStack ms, final SubmitNodeCollector collector, final int color) {
+        collector.submitCustomGeometry(ms, RenderTypes.text(ICON_ATLAS), (pose, builder) -> {
+            this.renderVertices(pose.pose(), builder, color);
+        });
+    }
+
+    @Override
+    public void render(final PoseStack ms, final SuperRenderTypeBuffer buffer, final int color) {
+        final VertexConsumer builder = buffer.getBuffer(RenderTypes.text(ICON_ATLAS));
+        this.renderVertices(ms.last().pose(), builder, color);
+    }
+
+    private void renderVertices(final Matrix4f matrix, final VertexConsumer builder, final int color) {
         final Color rgb = new Color(color);
         final int light = LightCoordsUtil.FULL_BRIGHT;
 
@@ -94,6 +105,7 @@ public class SimIcons extends AllIcons {
                 .setLight(light);
     }
 
+    @Override
     public DelegatedStencilElement asStencil() {
         return new DelegatedStencilElement().withStencilRenderer((ms, w, h, alpha) -> this.render(ms, 0, 0)).withBounds(16, 16);
     }

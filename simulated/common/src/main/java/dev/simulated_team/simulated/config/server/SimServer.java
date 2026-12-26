@@ -11,7 +11,7 @@ import dev.simulated_team.simulated.config.server.items.SimEquipment;
 import dev.simulated_team.simulated.config.server.physics.SimPhysics;
 import net.neoforged.fml.config.ModConfig;
 
-@Config(name = "simulated-server", type = ModConfig.Type.SERVER, screenStyle = ConfigScreenStyle.SIDEBAR)
+@Config(name = "simulated-server", type = ModConfig.Type.SYNCED, screenStyle = ConfigScreenStyle.SIDEBAR)
 public class SimServer {
     public static final SimKinetics KINETICS = new SimKinetics();
 

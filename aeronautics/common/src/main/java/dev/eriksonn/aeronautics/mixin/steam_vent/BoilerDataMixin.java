@@ -51,7 +51,7 @@ public abstract class BoilerDataMixin {
 		this.aeronautics$attachedVents = 0;
 	}
 
-	@Inject(method = "evaluate", at = @At(value = "INVOKE", target = "Lcom/tterrag/registrate/util/entry/BlockEntry;has(Lnet/minecraft/world/level/block/state/BlockState;)Z", ordinal = 0))
+	@Inject(method = "evaluate", at = @At(value = "INVOKE", target = "Ldev/anvilcraft/lib/v2/registrum/util/entry/BlockEntry;has(Lnet/minecraft/world/level/block/state/BlockState;)Z", ordinal = 0))
 	private void aeronautics$countVents2(final FluidTankBlockEntity controller, final CallbackInfoReturnable<Boolean> cir, @Local(ordinal = 1) final BlockState attachedState) {
 		if (AeroBlocks.STEAM_VENT.has(attachedState)) {
 			this.aeronautics$attachedVents++;
@@ -152,6 +152,6 @@ public abstract class BoilerDataMixin {
 
 	@Inject(method = "read", at = @At("TAIL"))
 	private void aeronautics$readVentData(final CompoundTag nbt, final int boilerSize, final CallbackInfo ci) {
-		this.aeronautics$attachedVents = nbt.getInt("SimVents");
+		this.aeronautics$attachedVents = nbt.getIntOr("SimVents", 0);
 	}
 }

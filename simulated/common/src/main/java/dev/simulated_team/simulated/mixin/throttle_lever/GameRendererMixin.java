@@ -37,7 +37,7 @@ public class GameRendererMixin {
             if (hitResultDistance != null) {
                 if (hitResultDistance < minDistance) {
                     minDistance = hitResultDistance;
-                    minecraft.hitResult = new BlockHitResult(lever.getBlockPos().getCenter(), Direction.UP, lever.getBlockPos(), false);
+                    minecraft.hitResult = new BlockHitResult(Vec3.atCenterOf(lever.getBlockPos()), Direction.UP, lever.getBlockPos(), false);
                 }
             }
 

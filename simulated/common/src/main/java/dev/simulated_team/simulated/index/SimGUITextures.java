@@ -122,19 +122,17 @@ public enum SimGUITextures implements ScreenElement {
     }
 
     public void bind() {
-        RenderSystem.setShaderTexture(0, this.location);
     }
 
     public void render(final GuiGraphicsExtractor graphics, final int x, final int y) {
-        graphics.blit(this.location, x, y, this.startX, this.startY, this.width, this.height, this.texWidth, this.texHeight);
+        graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, this.location, x, y, (float) this.startX, (float) this.startY, this.width, this.height, this.texWidth, this.texHeight);
     }
 
-    public void render (final GuiGraphicsExtractor graphics, final int x, final int y, final int width, final int height) {
-        graphics.blit(this.location, x, y, this.startX, this.startY, width, height, this.texWidth, this.texHeight);
+    public void render(final GuiGraphicsExtractor graphics, final int x, final int y, final int width, final int height) {
+        graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, this.location, x, y, (float) this.startX, (float) this.startY, width, height, this.texWidth, this.texHeight);
     }
 
     public void render(final GuiGraphicsExtractor graphics, final int x, final int y, final Color c) {
-        this.bind();
-        UIRenderHelper.drawColoredTexture(graphics, c, x, y, 0, this.startX, this.startY, this.width, this.height, this.texWidth, this.texHeight);
+        UIRenderHelper.drawColoredTexture(graphics, this.location, c, x, y, this.startX, this.startY, this.width, this.height, this.texWidth, this.texHeight);
     }
 }

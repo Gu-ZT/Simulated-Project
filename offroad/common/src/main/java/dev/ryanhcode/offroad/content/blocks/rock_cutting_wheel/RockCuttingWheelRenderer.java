@@ -13,10 +13,9 @@ import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.catnip.animation.LerpedFloat;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -41,7 +40,7 @@ public class RockCuttingWheelRenderer extends SafeBlockEntityRenderer<RockCuttin
         }
     }
 
-    public static void renderInContraption(final MovementContext context, final VirtualRenderWorld renderWorld, final ContraptionMatrices matrices, final MultiBufferSource buffer) {
+    public static void renderInContraption(final MovementContext context, final VirtualRenderWorld renderWorld, final ContraptionMatrices matrices, final SubmitNodeCollector buffer) {
         final BlockState state = context.state;
         final Direction facing = state.getValue(FACING);
         final SuperByteBuffer wheel = CachedBuffers.partial(OffroadPartialModels.ROCK_CUTTING_WHEEL_WHEEL, state);
@@ -53,11 +52,11 @@ public class RockCuttingWheelRenderer extends SafeBlockEntityRenderer<RockCuttin
 
         wheel.light(LightCoordsUtil.getLightCoords(renderWorld, context.localPos))
                 .useLevelLight(context.world, matrices.getWorld())
-                .renderInto(matrices.getViewProjection(), buffer.getBuffer(RenderType.solid()));
+                .submitInto(matrices.getViewProjection(), buffer, RenderTypes.solidMovingBlock());
     }
 
     @Override
-    protected void renderSafe(final RockCuttingWheelBlockEntity blockEntity, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
+    protected void renderSafe(final RockCuttingWheelBlockEntity blockEntity, final float partialTicks, final PoseStack ms, final SubmitNodeCollector buffer, final int light, final int overlay) {
         final BlockState state = blockEntity.getBlockState();
         final SuperByteBuffer wheel = CachedBuffers.partial(OffroadPartialModels.ROCK_CUTTING_WHEEL_WHEEL, state);
 
@@ -68,7 +67,7 @@ public class RockCuttingWheelRenderer extends SafeBlockEntityRenderer<RockCuttin
             wheel.rotateYCenteredDegrees(blockEntity.getAnimatedSpeed(partialTicks));
         }
 
-        wheel.light(light).renderInto(ms, buffer.getBuffer(RenderType.solid()));
+        wheel.light(light).submitInto(ms, buffer, RenderTypes.solidMovingBlock());
         ms.popPose();
     }
 }

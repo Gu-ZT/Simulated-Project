@@ -21,9 +21,7 @@ import net.createmod.catnip.nbt.NBTHelper;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -37,6 +35,8 @@ import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -51,7 +51,7 @@ import java.util.UUID;
 
 public class LaunchedPlungerEntity extends ThrowableProjectile {
 
-    public static final EntityDataAccessor<Optional<UUID>> OTHER_PLUNGER = SynchedEntityData.defineId(LaunchedPlungerEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    public static final EntityDataAccessor<String> OTHER_PLUNGER = SynchedEntityData.defineId(LaunchedPlungerEntity.class, EntityDataSerializers.STRING);
     public static final EntityDataAccessor<Integer> OTHER_PLUNGER_ID = SynchedEntityData.defineId(LaunchedPlungerEntity.class, EntityDataSerializers.INT);
 
     public static final EntityDataAccessor<Direction> PLUNGED_DIRECTION = SynchedEntityData.defineId(LaunchedPlungerEntity.class, EntityDataSerializers.DIRECTION);
@@ -74,7 +74,7 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
     private boolean addedToPlungerHandler = false;
     private PhysicsConstraintHandle constraint;
 
-    private static final ProjectileDeflection DEFLECTION = (projectile, entity, randomSource) -> {
+    private static final ProjectileDeflection DEFLECTION = (projectile, entity, randomSource, hitPos) -> {
         Vec3 target = Vec3.ZERO;
         if (entity instanceof LaunchedPlungerEntity launchedPlungerEntity) {
             target = launchedPlungerEntity.getData(TARGET_POS);
@@ -97,7 +97,7 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
         builder.define(OTHER_PLUNGER_ID, -1);
 
         builder.define(TARGET_POS, Vec3.ZERO);
-        builder.define(OTHER_PLUNGER, Optional.empty());
+        builder.define(OTHER_PLUNGER, "");
         builder.define(PLUNGED_BLOCK_POS, BlockPos.ZERO);
 
         builder.define(IS_FIRST, Boolean.FALSE);
@@ -135,7 +135,7 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
         } else {
             this.setData(TARGET_POS, Vec3.ZERO);
             if (!level.isClientSide()) {
-                if (this.getEntityData().get(OTHER_PLUNGER).isPresent() || (this.getEntityData().get(OTHER_PLUNGER).isEmpty() && owner instanceof final Player player && !player.isHolding(SimItems.PLUNGER_LAUNCHER.get()))) {
+                if (!this.getEntityData().get(OTHER_PLUNGER).isEmpty() || (this.getEntityData().get(OTHER_PLUNGER).isEmpty() && owner instanceof final Player player && !player.isHolding(SimItems.PLUNGER_LAUNCHER.get()))) {
                     this.discard();
                 } else if (this.getEntityData().get(OTHER_PLUNGER).isEmpty() && owner instanceof final Player player && player.isHolding(SimItems.PLUNGER_LAUNCHER.get())) {
                     final double distance = Math.sqrt(Sable.HELPER.distanceSquaredWithSubLevels(this.level(), this.position(), player.position()));
@@ -151,7 +151,7 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
 
         if (this.getData(IS_PLUNGED)) {
             this.setDeltaMovement(Vec3.ZERO);
-            this.lookAt(EntityAnchorArgument.Anchor.FEET, this.position().add(Vec3.atLowerCornerOf(this.getData(PLUNGED_DIRECTION).getNormal()).scale(0.05f)));
+            this.lookAt(EntityAnchorArgument.Anchor.FEET, this.position().add(Vec3.atLowerCornerOf(this.getData(PLUNGED_DIRECTION).getUnitVec3i()).scale(0.05f)));
 
             if (this.firstTick) {
                 this.plungedTime = 20;
@@ -191,7 +191,7 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
         Vec3 pos = this.getPosition(partialTick);
 
         if (this.isPlunged()) {
-            pos = pos.add(Vec3.atLowerCornerOf(this.getData(PLUNGED_DIRECTION).getNormal()).scale(0.6));
+            pos = pos.add(Vec3.atLowerCornerOf(this.getData(PLUNGED_DIRECTION).getUnitVec3i()).scale(0.6));
         }
 
         return pos;
@@ -204,7 +204,7 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
         Vec3 pos = this.position();
 
         if (this.isPlunged()) {
-            pos = pos.add(Vec3.atLowerCornerOf(this.getData(PLUNGED_DIRECTION).getNormal()).scale(0.6));
+            pos = pos.add(Vec3.atLowerCornerOf(this.getData(PLUNGED_DIRECTION).getUnitVec3i()).scale(0.6));
         }
 
         return pos;
@@ -298,8 +298,8 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
     }
 
     @Override
-    protected AABB makeBoundingBox() {
-        final AABB bb = this.getDimensions(this.getPose()).makeBoundingBox(this.position());
+    protected AABB makeBoundingBox(final Vec3 pos) {
+        final AABB bb = this.getDimensions(this.getPose()).makeBoundingBox(pos);
         return bb.move(0.0, -bb.getYsize() / 2.0, 0.0);
     }
 
@@ -353,7 +353,7 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
         this.removeConstraint();
 
         if (!this.level().isClientSide()) {
-            this.playSound(SimSoundEvents.PLUNGER_RELEASE.event(), 1.0f, 0.9f + 0.2f * this.level().random.nextFloat());
+            this.playSound(SimSoundEvents.PLUNGER_RELEASE.event(), 1.0f, 0.9f + 0.2f * this.level().getRandom().nextFloat());
             LaunchedPlungerServerHandler.removeLaunchedPlunger(this.level(), this);
         }
 
@@ -366,35 +366,33 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
     }
 
     @Override
-    protected void addAdditionalSaveData(final CompoundTag compoundTag) {
-        final Optional<UUID> other = this.getData(OTHER_PLUNGER);
-        other.ifPresent(value -> compoundTag.putUUID("OtherPlunger", value));
+    protected void addAdditionalSaveData(final ValueOutput output) {
+        final String other = this.getData(OTHER_PLUNGER);
+        if (!other.isEmpty()) output.store("OtherPlunger", UUIDUtil.CODEC, UUID.fromString(other));
 
-        compoundTag.put("PlungedBlockPos", NbtUtils.writeBlockPos(this.getData(PLUNGED_BLOCK_POS)));
-        compoundTag.put("TargetPos", VecHelper.writeNBT(this.getData(TARGET_POS)));
-        NBTHelper.writeEnum(compoundTag, "PlungedDir", this.getData(PLUNGED_DIRECTION));
-        compoundTag.putBoolean("IsPlunged", this.getData(IS_PLUNGED));
+        output.store("PlungedBlockPos", BlockPos.CODEC, this.getData(PLUNGED_BLOCK_POS));
+        output.store("TargetPos", Vec3.CODEC, this.getData(TARGET_POS));
+        output.store("PlungedDir", Direction.CODEC, this.getData(PLUNGED_DIRECTION));
+        output.putBoolean("IsPlunged", this.getData(IS_PLUNGED));
 
-        compoundTag.putBoolean("IsFirst", this.getData(IS_FIRST));
+        output.putBoolean("IsFirst", this.getData(IS_FIRST));
 
-        super.addAdditionalSaveData(compoundTag);
+        super.addAdditionalSaveData(output);
     }
 
     @Override
-    protected void readAdditionalSaveData(final CompoundTag compoundTag) {
-        this.setData(IS_PLUNGED, compoundTag.getBoolean("IsPlunged"));
+    protected void readAdditionalSaveData(final ValueInput input) {
+        this.setData(IS_PLUNGED, input.getBooleanOr("IsPlunged", false));
 
-        this.setData(PLUNGED_DIRECTION, NBTHelper.readEnum(compoundTag, "PlungedDir", Direction.class));
-        this.setData(PLUNGED_BLOCK_POS, NbtUtils.readBlockPos(compoundTag, "PlungedBlockPos").get());
-        this.setData(TARGET_POS, VecHelper.readNBT((ListTag) compoundTag.get("TargetPos")));
+        this.setData(PLUNGED_DIRECTION, input.read("PlungedDir", Direction.CODEC).orElse(Direction.UP));
+        this.setData(PLUNGED_BLOCK_POS, input.read("PlungedBlockPos", BlockPos.CODEC).orElse(BlockPos.ZERO));
+        this.setData(TARGET_POS, input.read("TargetPos", Vec3.CODEC).orElse(Vec3.ZERO));
 
-        this.setData(IS_FIRST, compoundTag.getBoolean("IsFirst"));
+        this.setData(IS_FIRST, input.getBooleanOr("IsFirst", false));
 
-        if (compoundTag.contains("OtherPlunger")) {
-            this.setData(OTHER_PLUNGER, Optional.of(compoundTag.getUUID("OtherPlunger")));
-        }
+        input.read("OtherPlunger", UUIDUtil.CODEC).ifPresent(uuid -> this.setData(OTHER_PLUNGER, uuid.toString()));
 
-        super.readAdditionalSaveData(compoundTag);
+        super.readAdditionalSaveData(input);
     }
 
     public void resetPlunged() {
@@ -446,9 +444,9 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
         }
 
         if (!this.level().isClientSide()) {
-            final Optional<UUID> otherID = this.getData(OTHER_PLUNGER);
-            if (otherID.isPresent()) {
-                final Entity entity = ((ServerLevel) this.level()).getEntity(otherID.get());
+            final String otherID = this.getData(OTHER_PLUNGER);
+            if (!otherID.isEmpty()) {
+                final Entity entity = ((ServerLevel) this.level()).getEntity(UUID.fromString(otherID));
                 if (entity instanceof LaunchedPlungerEntity) {
                     this.setData(OTHER_PLUNGER_ID, entity.getId());
                     this.cachedOtherPlunger = (LaunchedPlungerEntity) entity;
@@ -472,7 +470,7 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
     public void setOther(final LaunchedPlungerEntity other) {
         this.cachedOtherPlunger = other;
 
-        this.setData(OTHER_PLUNGER, Optional.ofNullable(other == null ? null : other.getUUID()));
+        this.setData(OTHER_PLUNGER, other == null ? "" : other.getUUID().toString());
         this.setData(OTHER_PLUNGER_ID, other == null ? -1 : other.getId());
     }
 
@@ -493,10 +491,9 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
     }
 
     @Override
-    public void load(final CompoundTag compound) {
-        super.load(compound);
-        this.setOwner(null); // Sets the owner to null so that plungers without a pair will be removed when loaded
-        this.ownerUUID = null;
+    public void load(final ValueInput input) {
+        super.load(input);
+        this.setOwner((Entity) null); // Sets the owner to null so that plungers without a pair will be removed when loaded
     }
 
     public boolean isPlunged() {

@@ -18,7 +18,7 @@ import dev.simulated_team.simulated.util.SimColors;
 import dev.simulated_team.simulated.util.SimMathUtils;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -66,7 +66,7 @@ public class SpringRenderer extends SmartBlockEntityRenderer<SpringBlockEntity> 
     }
 
     @Override
-    protected void renderSafe(final SpringBlockEntity be, final float partialTicks, final PoseStack ps, final MultiBufferSource bufferSource, final int light, final int overlay) {
+    protected void renderSafe(final SpringBlockEntity be, final float partialTicks, final PoseStack ps, final SubmitNodeCollector bufferSource, final int light, final int overlay) {
         super.renderSafe(be, partialTicks, ps, bufferSource, light, overlay);
         if (!be.isController()) {
             return;
@@ -80,7 +80,6 @@ public class SpringRenderer extends SmartBlockEntityRenderer<SpringBlockEntity> 
         final BlockState state = be.getBlockState();
         final SpringBlock.Size size = state.getValue(SpringBlock.SIZE);
         final String name = (size == SpringBlock.Size.MEDIUM ? "" : (size.getSerializedName() + "_")) + "spring";
-        final VertexConsumer buffer = bufferSource.getBuffer(SimRenderTypes.spring(Simulated.path("textures/block/spring/" + name + ".png")));
 
         ps.pushPose();
 
@@ -99,8 +98,8 @@ public class SpringRenderer extends SmartBlockEntityRenderer<SpringBlockEntity> 
 
         final Direction facing = state.getValue(SpringBlock.FACING);
         final Direction otherFacing = other.getBlockState().getValue(SpringBlock.FACING);
-        final Vector3dc normalA = JOMLConversion.atLowerCornerOf(facing.getNormal());
-        final Vector3d normalB = JOMLConversion.atLowerCornerOf(otherFacing.getNormal());
+        final Vector3dc normalA = JOMLConversion.atLowerCornerOf(facing.getUnitVec3i());
+        final Vector3d normalB = JOMLConversion.atLowerCornerOf(otherFacing.getUnitVec3i());
 
         ps.translate(center.x() - (blockPos.getX()), center.y() - (blockPos.getY()), center.z() - (blockPos.getZ()));
 
@@ -181,7 +180,6 @@ public class SpringRenderer extends SmartBlockEntityRenderer<SpringBlockEntity> 
         final double twist = Math.floor((deg + PI4) / PI2) * PI2 - deg;
 
         final float uvScale = (float) ((be.getRenderLength(partialTicks) - 0.75) / totalSpringLength);
-        double runningSpringLength = 0.0;
 
         matrix.set(
                 startUpDir,
@@ -189,67 +187,71 @@ public class SpringRenderer extends SmartBlockEntityRenderer<SpringBlockEntity> 
                 startUpDir.cross(pointNormal, new Vector3d())
         );
 
-        for (int i = 0; i < totalPoints - 1; i++) {
-            final SplinePoint point = splinePoints.get(i);
-            final SplinePoint nextPoint = splinePoints.get(i + 1);
+        final Matrix3d frameMatrix = new Matrix3d(matrix);
+        bufferSource.submitCustomGeometry(ps, SimRenderTypes.spring(Simulated.path("textures/block/spring/" + name + ".png")), (msPose, buffer) -> {
+            double runningSpringLength = 0.0;
+            for (int i = 0; i < totalPoints - 1; i++) {
+                final SplinePoint point = splinePoints.get(i);
+                final SplinePoint nextPoint = splinePoints.get(i + 1);
 
-            final Vector3dc upDir = matrix.getColumn(0, new Vector3d());
+                final Vector3dc upDir = frameMatrix.getColumn(0, new Vector3d());
 
-            matrix.rotateLocal(
-                    SimMathUtils.getQuaternionfFromVectorRotation(point.normal, nextPoint.normal)
-            );
-            matrix.rotateY(-twist / (totalPoints - 1));
+                frameMatrix.rotateLocal(
+                        SimMathUtils.getQuaternionfFromVectorRotation(point.normal, nextPoint.normal)
+                );
+                frameMatrix.rotateY(-twist / (totalPoints - 1));
 
-            final Vector3dc nextUpDir = matrix.getColumn(0, new Vector3d());
+                final Vector3dc nextUpDir = frameMatrix.getColumn(0, new Vector3d());
 
-            final double length = point.point.distance(nextPoint.point);
+                final double length = point.point.distance(nextPoint.point);
 
-            final float width = switch (size) {
-                case SMALL -> 6.0f;
-                case MEDIUM -> 8.0f;
-                case LARGE -> 10.0f;
-            };
+                final float width = switch (size) {
+                    case SMALL -> 6.0f;
+                    case MEDIUM -> 8.0f;
+                    case LARGE -> 10.0f;
+                };
 
-            final float textureWidth = switch (size) {
-                case SMALL -> 16.0f;
-                case MEDIUM -> 16.0f;
-                case LARGE -> 32.0f;
-            };
+                final float textureWidth = switch (size) {
+                    case SMALL -> 16.0f;
+                    case MEDIUM -> 16.0f;
+                    case LARGE -> 32.0f;
+                };
 
-            this.renderSegment(ps,
-                    point.normal,
-                    nextPoint.normal,
-                    upDir,
-                    nextUpDir,
-                    point.point,
-                    nextPoint.point,
-                    false,
-                    (float) runningSpringLength * uvScale,
-                    (float) (runningSpringLength + length) * uvScale,
-                    light,
-                    color,
-                    buffer,
-                    width,
-                    textureWidth);
+                this.renderSegment(msPose,
+                        point.normal,
+                        nextPoint.normal,
+                        upDir,
+                        nextUpDir,
+                        point.point,
+                        nextPoint.point,
+                        false,
+                        (float) runningSpringLength * uvScale,
+                        (float) (runningSpringLength + length) * uvScale,
+                        light,
+                        color,
+                        buffer,
+                        width,
+                        textureWidth);
 
-            // render inside
-            this.renderSegment(ps,
-                    point.normal.negate(new Vector3d()),
-                    nextPoint.normal.negate(new Vector3d()),
-                    upDir.negate(new Vector3d()),
-                    nextUpDir.negate(new Vector3d()),
-                    point.point,
-                    nextPoint.point,
-                    true,
-                    0.0f - (float) runningSpringLength * uvScale,
-                    0.0f - (float) (runningSpringLength + length) * uvScale,
-                    light,
-                    color,
-                    buffer,
-                    width,
-                    textureWidth);
-            runningSpringLength += length;
-        }
+                // render inside
+                this.renderSegment(msPose,
+                        point.normal.negate(new Vector3d()),
+                        nextPoint.normal.negate(new Vector3d()),
+                        upDir.negate(new Vector3d()),
+                        nextUpDir.negate(new Vector3d()),
+                        point.point,
+                        nextPoint.point,
+                        true,
+                        0.0f - (float) runningSpringLength * uvScale,
+                        0.0f - (float) (runningSpringLength + length) * uvScale,
+                        light,
+                        color,
+                        buffer,
+                        width,
+                        textureWidth);
+                runningSpringLength += length;
+            }
+        });
 
         ps.popPose();
     }
@@ -257,7 +259,7 @@ public class SpringRenderer extends SmartBlockEntityRenderer<SpringBlockEntity> 
     private Vec3 getUpDirection(final SpringBlockEntity be, final Vector3dc directionToSpring) {
         final Direction facing = be.getBlockState().getValue(SpringBlock.FACING);
 
-        final Vec3 normal = Vec3.atLowerCornerOf(facing.getNormal());
+        final Vec3 normal = Vec3.atLowerCornerOf(facing.getUnitVec3i());
         final double dot = directionToSpring.dot(normal.x, normal.y, normal.z);
         final Vector3d dir = directionToSpring.sub(normal.x * dot, normal.y * dot, normal.z * dot, new Vector3d());
 
@@ -266,7 +268,7 @@ public class SpringRenderer extends SmartBlockEntityRenderer<SpringBlockEntity> 
             return facing.getAxis().isHorizontal() ? new Vec3(0, 1, 0) : new Vec3(0, 0, -1);
         }
 
-        return Vec3.atLowerCornerOf(Direction.getNearest(dir.x, dir.y, dir.z).getOpposite().getNormal());
+        return Vec3.atLowerCornerOf(Direction.getApproximateNearest(dir.x, dir.y, dir.z).getOpposite().getUnitVec3i());
     }
 
     /**
@@ -307,7 +309,7 @@ public class SpringRenderer extends SmartBlockEntityRenderer<SpringBlockEntity> 
         return list;
     }
 
-    private void renderSegment(final PoseStack ms,
+    private void renderSegment(final PoseStack.Pose ms,
                                final Vector3dc startDirection,
                                final Vector3dc endDirection,
                                final Vector3dc inputStartUp,
@@ -361,13 +363,13 @@ public class SpringRenderer extends SmartBlockEntityRenderer<SpringBlockEntity> 
         this.vert(ms, a, startPos.add(this.startLeft, this.vertex).sub(this.startUp), color, texW + uvXOffset, uvStart * uvScale, this.startLeft, light);
     }
 
-    private void vert(final PoseStack ms, final VertexConsumer a, final Vector3dc pos, final int color, final float u1, final float v1, final Vector3dc normal, final int light) {
+    private void vert(final PoseStack.Pose ms, final VertexConsumer a, final Vector3dc pos, final int color, final float u1, final float v1, final Vector3dc normal, final int light) {
         normal.normalize(this.normalizedNormal);
-        a.addVertex(ms.last().pose(), (float) pos.x(), (float) pos.y(), (float) pos.z())
+        a.addVertex(ms.pose(), (float) pos.x(), (float) pos.y(), (float) pos.z())
                 .setColor(color)
                 .setUv(u1, v1)
                 .setLight(light)
-                .setNormal(ms.last(), (float) this.normalizedNormal.x(), (float) this.normalizedNormal.y(), (float) this.normalizedNormal.z());
+                .setNormal(ms, (float) this.normalizedNormal.x(), (float) this.normalizedNormal.y(), (float) this.normalizedNormal.z());
     }
 
     @Override
@@ -376,8 +378,8 @@ public class SpringRenderer extends SmartBlockEntityRenderer<SpringBlockEntity> 
     }
 
     @Override
-    public boolean shouldRenderOffScreen(final SpringBlockEntity blockEntity) {
-        return super.shouldRenderOffScreen(blockEntity);
+    public boolean shouldRenderOffScreen() {
+        return super.shouldRenderOffScreen();
     }
 
     record SplinePoint(Vector3dc point, Vector3dc normal) {

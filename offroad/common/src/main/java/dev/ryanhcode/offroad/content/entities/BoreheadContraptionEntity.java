@@ -8,16 +8,13 @@ import com.simibubi.create.content.contraptions.IControlContraption;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.contraptions.actors.contraptionControls.ContraptionControlsMovement;
 import com.simibubi.create.content.contraptions.behaviour.MovementContext;
-import com.simibubi.create.infrastructure.data.CreateContraptionTypeTagsProvider;
 import dev.ryanhcode.offroad.content.blocks.borehead_bearing.BoreheadBearingBlockEntity;
 import dev.ryanhcode.offroad.content.blocks.rock_cutting_wheel.RockCuttingWheelActor;
 import dev.ryanhcode.offroad.content.contraptions.borehead_contraption.BoreheadBearingContraption;
 import dev.ryanhcode.offroad.index.OffroadContraptionTypes;
 import dev.ryanhcode.offroad.index.OffroadEntityTypes;
-import dev.ryanhcode.sable.api.sublevel.KinematicContraption;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
@@ -99,13 +96,11 @@ public class BoreheadContraptionEntity extends ControlledContraptionEntity {
     @Override
     protected void readAdditional(final CompoundTag compound, final boolean spawnPacket) {
         //this is so previous saved worlds can still load, as before this change if you had a borehead bearing it was not saved under the correct type
-        if (compound.contains("Contraption")) {
-            final CompoundTag contTag = compound.getCompound("Contraption");
-            if (contTag.contains("Type") && contTag.getString("Type").equals(AllContraptionTypes.BEARING.key().identifier().toString())) {
-                compound.getCompound("Contraption")
-                        .putString("Type", OffroadContraptionTypes.BOREHEAD_CONTRAPTION_TYPE.get().holder.key().identifier().toString());
+        compound.getCompound("Contraption").ifPresent(contTag -> {
+            if (contTag.getStringOr("Type", "").equals(AllContraptionTypes.BEARING.key().identifier().toString())) {
+                contTag.putString("Type", OffroadContraptionTypes.BOREHEAD_CONTRAPTION_TYPE.get().holder.key().identifier().toString());
             }
-        }
+        });
 
         super.readAdditional(compound, spawnPacket);
     }

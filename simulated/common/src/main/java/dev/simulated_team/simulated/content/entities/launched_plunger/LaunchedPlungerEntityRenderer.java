@@ -8,7 +8,6 @@ import com.mojang.math.Axis;
 import dev.engine_room.flywheel.lib.transform.PoseTransformStack;
 import dev.engine_room.flywheel.lib.transform.TransformStack;
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -19,23 +18,22 @@ import dev.simulated_team.simulated.index.SimRenderTypes;
 import dev.anvilcraft.lib.v2.rendering.integration.IrisSupport;
 import dev.simulated_team.simulated.util.CatmulRomSpline;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
@@ -47,7 +45,11 @@ import java.lang.Math;
 import java.util.ArrayList;
 import java.util.List;
 
-public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlungerEntity> {
+public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlungerEntity, LaunchedPlungerEntityRenderer.PlungerRenderState> {
+
+    public static class PlungerRenderState extends EntityRenderState {
+        public LaunchedPlungerEntity entity;
+    }
 
     private static final Quaternionf POSITIVE_Y = new Quaternionf().setAngleAxis(Math.PI / 2, 1, 0, 0);
     private static final Quaternionf NEGATIVE_Y = new Quaternionf().setAngleAxis(-Math.PI / 2, 1, 0, 0);
@@ -72,6 +74,16 @@ public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlunge
         super(context);
     }
 
+    @Override
+    public PlungerRenderState createRenderState() {
+        return new PlungerRenderState();
+    }
+
+    @Override
+    public void extractRenderState(final LaunchedPlungerEntity entity, final PlungerRenderState state, final float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        state.entity = entity;
+    }
 
     public static Vec3 getFirstPersonFocusPos(final float pt) {
         final GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
@@ -86,7 +98,8 @@ public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlunge
 
         final Vector4f v4 = new Vector4f((float) focusPoint.x, (float) focusPoint.y, (float) focusPoint.z, 1.0f);
 
-        final Matrix4f actualProjMat = gameRenderer.getProjectionMatrix(gameRenderer.getFov(camera, AnimationTickHolder.getPartialTicks(), true));
+        final Matrix4f projMat = gameRenderer.gameRenderState().levelRenderState.cameraRenderState.projectionMatrix;
+        final Matrix4f actualProjMat = projMat != null ? new Matrix4f(projMat) : new Matrix4f();
         actualProjMat.invert(new Matrix4f()).transform(v4);
 
         Matrix4f mat = PlungerLauncherItemRenderer.itemProjMat;
@@ -95,11 +108,11 @@ public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlunge
         }
 
         mat.transform(v4);
-        final Vec3 cameraPosition = camera.getPosition();
+        final Vec3 cameraPosition = camera.position();
         focusPoint.set(v4.x, v4.y, v4.z);
         orientation.transform(focusPoint);
 
-        final double fov = gameRenderer.getFov(camera, pt, true);
+        final double fov = Math.max(1.0, camera.getFov());
         focusPoint.mul(100 / fov);
         focusPoint.add(cameraPosition.x, cameraPosition.y, cameraPosition.z);
 
@@ -107,8 +120,14 @@ public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlunge
     }
 
     @Override
-    public void render(final LaunchedPlungerEntity entity, final float f, final float pt, final PoseStack poseStack, final MultiBufferSource multiBufferSource, final int light) {
-        super.render(entity, f, pt, poseStack, multiBufferSource, light);
+    public void submit(final PlungerRenderState state, final PoseStack poseStack, final SubmitNodeCollector collector, final CameraRenderState camera) {
+        super.submit(state, poseStack, collector, camera);
+        final LaunchedPlungerEntity entity = state.entity;
+        if (entity == null) {
+            return;
+        }
+        final float pt = state.partialTick;
+        final int light = state.lightCoords;
 
         // render to sublevel and invert rotate rope to be accurate
         final LaunchedPlungerEntity other = entity.getOther();
@@ -117,11 +136,11 @@ public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlunge
         Vec3 perpendicularNormal = Vec3.ZERO;
         final Direction dir = entity.getData(LaunchedPlungerEntity.PLUNGED_DIRECTION);
         if (entity.isPlunged()) {
-            selfNormal = Vec3.atLowerCornerOf(dir.getNormal());
+            selfNormal = Vec3.atLowerCornerOf(dir.getUnitVec3i());
             if (dir.getAxis().isHorizontal()) {
-                perpendicularNormal = Vec3.atLowerCornerOf(Direction.UP.getNormal());
+                perpendicularNormal = Vec3.atLowerCornerOf(Direction.UP.getUnitVec3i());
             } else {
-                perpendicularNormal = Vec3.atLowerCornerOf(Direction.NORTH.getNormal());
+                perpendicularNormal = Vec3.atLowerCornerOf(Direction.NORTH.getUnitVec3i());
             }
         } else {
             selfNormal = entity.calculateViewVector(-Mth.lerp(pt, entity.xRotO, entity.getXRot()),-Mth.lerp(pt, entity.yRotO, entity.getYRot())).reverse();
@@ -141,7 +160,7 @@ public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlunge
             perpendicularNormal = clientPos.transformNormal(perpendicularNormal);
 
             final Quaterniondc quaterniondc = clientPos.orientation();
-            poseStack.mulPose(new Quaternionf(quaterniondc.x(), quaterniondc.y(), quaterniondc.z(), quaterniondc.w()).conjugate());
+            poseStack.rotate(new Quaternionf(quaterniondc.x(), quaterniondc.y(), quaterniondc.z(), quaterniondc.w()).conjugate());
         }
 
         final SubLevel oldSubLevel = Sable.HELPER.getContainingClient(oldPos);
@@ -160,7 +179,7 @@ public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlunge
             Vec3 otherNormal = Vec3.ZERO;
             if (other.isPlunged()) {
                 final Direction otherDir = other.getData(LaunchedPlungerEntity.PLUNGED_DIRECTION);
-                otherNormal = Vec3.atLowerCornerOf(otherDir.getNormal());
+                otherNormal = Vec3.atLowerCornerOf(otherDir.getUnitVec3i());
             } else {
                 otherNormal = other.calculateViewVector(-Mth.lerp(pt, other.xRotO, other.getXRot()),-Mth.lerp(pt, other.yRotO, other.getYRot())).reverse();
             }
@@ -187,10 +206,7 @@ public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlunge
                 target = getFirstPersonFocusPos(pt);
             } else {
                 if (owner instanceof final AbstractClientPlayer player && entity.getData(LaunchedPlungerEntity.OTHER_PLUNGER).isEmpty()) {
-                    final PlayerRenderer playerrenderer = (PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher()
-                            .getRenderer(player);
                     float headYDirection = Mth.lerp(pt, player.yHeadRotO, player.yHeadRot);
-                    final float bodyDifference = Math.abs(headYDirection - player.getPreciseBodyRotation(pt)) / 50f;
                     final float headXDirection = Mth.lerp(pt, player.xRotO, player.getXRot());
                     final float lookDelta = Math.abs(Mth.map(headXDirection, 90, 0, 1f, 0f));
                     headYDirection = Mth.lerp(lookDelta, headYDirection, player.getPreciseBodyRotation(pt));
@@ -217,7 +233,7 @@ public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlunge
             final Vec3 normalizedScalar = toTarget.normalize();
             final float length = (float) renderPos.distanceTo(target);
             points.add(start);
-           
+
             if (length < 1000.0) {
                 for (float j = 0.01f; j < length; j += 0.5f) {
                     finalRotation.set(0, 0, 0);
@@ -236,7 +252,7 @@ public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlunge
             points.add(start.add(toTarget));
             points.add(start.add(toTarget));
 
-            renderRope(points, multiBufferSource, Minecraft.getInstance().level, poseStack);
+            renderRope(points, collector, Minecraft.getInstance().level, poseStack);
         }
 
         final double distanceIncludingSublevels = pos.distanceTo(target);
@@ -247,8 +263,8 @@ public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlunge
         if (entity.isPlunged()) {
             stack.rotate(dir.getRotation());
         } else {
-            poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(pt, entity.yRotO, entity.getYRot()) - 90.0F));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(pt, entity.xRotO, entity.getXRot())));
+            poseStack.rotate(Axis.YP.rotationDegrees(Mth.lerp(pt, entity.yRotO, entity.getYRot()) - 90.0F));
+            poseStack.rotate(Axis.ZP.rotationDegrees(Mth.lerp(pt, entity.xRotO, entity.getXRot())));
             stack.rotateZDegrees(90f);
         }
         stack.rotateXDegrees(-90);
@@ -256,13 +272,13 @@ public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlunge
         stack.scale(1.75f, 1.75f, 1.75f);
         stack.translate(0, 0, 2.5f / 16f);
 
-        final VertexConsumer vb = multiBufferSource.getBuffer(RenderType.solid());
+        final RenderType solidType = RenderTypes.solidMovingBlock();
         final SuperByteBuffer body = CachedBuffers.partial(SimPartialModels.LAUNCHED_PLUNGER_BODY, Blocks.AIR.defaultBlockState());
         final SuperByteBuffer spool = CachedBuffers.partial(SimPartialModels.LAUNCHED_PLUNGER_SPOOL, Blocks.AIR.defaultBlockState());
         final SuperByteBuffer joint = CachedBuffers.partial(SimPartialModels.LAUNCHED_PLUNGER_JOINT, Blocks.AIR.defaultBlockState());
 
         stack.rotateZDegrees(90f);
-        body.light(light).renderInto(poseStack, vb);
+        body.light(light).submitInto(poseStack, collector, solidType);
 
         FACE_NORMAL.set(selfNormal.x, selfNormal.y, selfNormal.z);
         SELF.set(pos.x, pos.y, pos.z);
@@ -280,30 +296,33 @@ public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlunge
 
         poseStack.pushPose();
         stack.rotateZDegrees((float) Math.toDegrees(angle));
-        joint.light(light).renderInto(poseStack, vb);
+        joint.light(light).submitInto(poseStack, collector, solidType);
         stack.translate(0, 0, 3f / 16f);
         stack.rotateXDegrees((float) distanceIncludingSublevels * 90f * 2.6f);
-        spool.light(light).renderInto(poseStack, vb);
+        spool.light(light).submitInto(poseStack, collector, solidType);
         poseStack.popPose();
 
         poseStack.popPose();
     }
 
-    public static void renderRope(final List<Vec3> positions, final MultiBufferSource multiBufferSource, final BlockAndTintGetter level, final PoseStack poseStack) {
-        final Vec3 first = positions.getFirst();
-        final Vector3d origin = new Vector3d();
-        final Vec3 cameraPosition = Minecraft.getInstance().gameRenderer.mainCamera().getPosition();
-
+    public static void renderRope(final List<Vec3> positions, final SubmitNodeCollector collector, final BlockAndTintGetter level, final PoseStack poseStack) {
+        final Vec3 cameraPosition = Minecraft.getInstance().gameRenderer.mainCamera().position();
         final RenderType renderType = SimRenderTypes.rope();
-        final VertexConsumer builder = multiBufferSource.getBuffer(renderType);
 
-        CABLE_POINTS.clear();
+        final List<Vec3> cablePoints = new ArrayList<>(positions.size());
         for (final Vec3 position : positions) {
-            CABLE_POINTS.add(position.subtract(cameraPosition));
+            cablePoints.add(position.subtract(cameraPosition));
         }
 
-        final List<Vec3> splinePoints = CatmulRomSpline.generateSpline(CABLE_POINTS, 4);
+        final List<Vec3> splinePoints = CatmulRomSpline.generateSpline(cablePoints, 4);
 
+        collector.submitCustomGeometry(poseStack, renderType, (pose, builder) -> {
+            emitRopeVertices(splinePoints, builder, level, cameraPosition);
+        });
+    }
+
+    private static void emitRopeVertices(final List<Vec3> splinePoints, final VertexConsumer builder, final BlockAndTintGetter level, final Vec3 cameraPosition) {
+        final Vector3d origin = new Vector3d();
         final int color = 0xFFFFFFFF;
         final float constantRadius = (2f / 16.0f) / 2.0f;
         final float u = 2f / 16F;
@@ -415,12 +434,7 @@ public class LaunchedPlungerEntityRenderer extends EntityRenderer<LaunchedPlunge
     }
 
     @Override
-    public Identifier getTextureLocation(final LaunchedPlungerEntity entity) {
-        return Identifier.withDefaultNamespace("missing");
-    }
-
-    @Override
-    public boolean shouldRender(final LaunchedPlungerEntity entity, final Frustum frustum, final double d, final double e, final double f) {
+    public boolean shouldRender(final LaunchedPlungerEntity entity, final Frustum frustum, final double d, final double e, final double f, final float partialTick) {
         return true;
     }
 }

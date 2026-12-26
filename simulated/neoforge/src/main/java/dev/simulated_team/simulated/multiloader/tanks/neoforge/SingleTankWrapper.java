@@ -38,7 +38,7 @@ public class SingleTankWrapper implements ResourceHandler<FluidResource> {
     }
 
     public static CFluidType toCType(final FluidStack stack) {
-        return new CFluidType(stack.getFluid(), stack.getComponents().asPatch());
+        return new CFluidType(stack.getFluid(), stack.getComponentsPatch());
     }
 
     public static CFluidType toCType(final FluidResource resource) {

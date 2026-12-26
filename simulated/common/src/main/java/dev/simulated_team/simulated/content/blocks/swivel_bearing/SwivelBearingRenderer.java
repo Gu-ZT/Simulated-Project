@@ -1,15 +1,15 @@
 package dev.simulated_team.simulated.content.blocks.swivel_bearing;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import dev.simulated_team.simulated.index.SimPartialModels;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
@@ -21,12 +21,12 @@ public class SwivelBearingRenderer extends KineticBlockEntityRenderer<SwivelBear
     }
 
     @Override
-    protected void renderSafe(final SwivelBearingBlockEntity be, final float partialTicks, final PoseStack ms, final MultiBufferSource buffer, final int light, final int overlay) {
+    protected void renderSafe(final SwivelBearingBlockEntity be, final float partialTicks, final PoseStack ms, final SubmitNodeCollector collector, final int light, final int overlay) {
         if (VisualizationManager.supportsVisualization(be.getLevel())) {
             return;
         }
 
-        super.renderSafe(be, partialTicks, ms, buffer, light, overlay);
+        super.renderSafe(be, partialTicks, ms, collector, light, overlay);
 
         final BlockState state = be.getBlockState();
         final Direction.Axis axis = ((IRotate) state.getBlock()).getRotationAxis(state);
@@ -38,10 +38,10 @@ public class SwivelBearingRenderer extends KineticBlockEntityRenderer<SwivelBear
                 getAngleForBe(be.getExtraKinetics(), be.getBlockPos(), axis),
                 light);
 
-        final VertexConsumer vb = buffer.getBuffer(RenderType.solid());
-        cogwheel.renderInto(ms, vb);
+        final RenderType solidType = RenderTypes.solidMovingBlock();
+        cogwheel.submitInto(ms, collector, solidType);
         if (!be.isAssembled()) {
-            renderRotatingBuffer(be, CachedBuffers.partialFacing(SimPartialModels.SHAFT_SIXTEENTH, state, state.getValue(SwivelBearingBlock.FACING)), ms, vb, light);
+            renderRotatingBuffer(be, CachedBuffers.partialFacing(SimPartialModels.SHAFT_SIXTEENTH, state, state.getValue(SwivelBearingBlock.FACING)), ms, collector, solidType, light);
         }
     }
 

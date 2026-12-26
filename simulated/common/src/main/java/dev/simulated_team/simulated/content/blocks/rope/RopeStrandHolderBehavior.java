@@ -42,8 +42,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus;
@@ -140,9 +141,9 @@ public class RopeStrandHolderBehavior extends BlockEntityBehaviour {
 
     public SimPacketManager.PacketSink getStrandPacketSink() {
         final List<ServerPlayer> players = this.getStrandTrackingPlayers();
-        return packet -> {
+        return (packet, additional) -> {
             for (final ServerPlayer player : players) {
-                player.connection.send(packet);
+                SimPacketManager.player(player).sendPacket(packet, additional);
             }
         };
     }
@@ -196,7 +197,7 @@ public class RopeStrandHolderBehavior extends BlockEntityBehaviour {
         final RopeAttachment endAttachment = strand.getAttachment(RopeAttachmentPoint.END);
 
         // todo: no nice way to grab a potentially causing player to check for infinite materials :p
-        final boolean tileDrops = level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS);
+        final boolean tileDrops = level.getGameRules().get(GameRules.BLOCK_DROPS);
 
         if (endAttachment == null) {
             this.destroyRope(null, this.getAttachmentPoint(), tileDrops);
@@ -207,19 +208,19 @@ public class RopeStrandHolderBehavior extends BlockEntityBehaviour {
         final BlockEntity blockEntity = level.getBlockEntity(blockAttachment);
 
         if (blockEntity == null) {
-            this.destroyRope(null, blockAttachment.getCenter(), tileDrops);
+            this.destroyRope(null, Vec3.atCenterOf(blockAttachment), tileDrops);
             return;
         }
 
         if (!(blockEntity instanceof final SmartBlockEntity smartBlockEntity)) {
-            this.destroyRope(null, blockAttachment.getCenter(), tileDrops);
+            this.destroyRope(null, Vec3.atCenterOf(blockAttachment), tileDrops);
             return;
         }
 
         final RopeStrandHolderBehavior holderBehavior = smartBlockEntity.getBehaviour(RopeStrandHolderBehavior.TYPE);
 
         if (holderBehavior == null) {
-            this.destroyRope(null, blockAttachment.getCenter(), tileDrops);
+            this.destroyRope(null, Vec3.atCenterOf(blockAttachment), tileDrops);
         }
     }
 
@@ -256,7 +257,7 @@ public class RopeStrandHolderBehavior extends BlockEntityBehaviour {
             return false;
         }
 
-        this.destroyRope(null, null, dropItem && level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS));
+        this.destroyRope(null, null, dropItem && level.getGameRules().get(GameRules.BLOCK_DROPS));
 
         final double distance = ropeTarget.distanceTo(ropeStart);
         final int oneLongSegments = Mth.floor(distance);
@@ -370,7 +371,7 @@ public class RopeStrandHolderBehavior extends BlockEntityBehaviour {
 
                 if (player != null) {
                     if (!player.hasInfiniteMaterials() || !player.getInventory().contains(stack)) {
-                        player.getInventory().placeItemBackInInventory(stack);
+                        player.getInventory().placeItemBackInInventory(stack, net.minecraft.util.Prediction.SERVER_ONLY);
                     }
                 } else {
                     if (ropeDropPos != null)
@@ -381,7 +382,7 @@ public class RopeStrandHolderBehavior extends BlockEntityBehaviour {
             }
 
             for (final Vector3d position : points) {
-                level.playSound(null, position.x, position.y, position.z, SoundEvents.WOOL_BREAK, SoundSource.BLOCKS, 0.5F, 1F);
+                level.playSound(null, position.x, position.y, position.z, SoundEvents.WOOL.breakSound().orElseThrow().value(), SoundSource.BLOCKS, 0.5F, 1F);
 
                 if (level instanceof final ServerLevel serverLevel) {
                     serverLevel.sendParticles(
@@ -434,7 +435,7 @@ public class RopeStrandHolderBehavior extends BlockEntityBehaviour {
         nbt.putBoolean("OwnStrand", this.strandOwner);
 
         if (this.attachedRopeID != null) {
-            nbt.putUUID("HasRopeAttached", this.attachedRopeID);
+            nbt.putIntArray("HasRopeAttached", UUIDUtil.uuidToIntArray(this.attachedRopeID));
         }
 
         final ServerRopeStrand strand = this.getOwnedStrand();
@@ -446,25 +447,22 @@ public class RopeStrandHolderBehavior extends BlockEntityBehaviour {
     @Override
     public void read(final CompoundTag nbt, final HolderLookup.Provider registries, final boolean clientPacket) {
         super.read(nbt, registries, clientPacket);
-        this.strandOwner = nbt.getBoolean("OwnStrand");
+        this.strandOwner = nbt.getBooleanOr("OwnStrand", false);
 
-        if (nbt.contains("HasRopeAttached")) {
-            this.attachedRopeID = nbt.getUUID("HasRopeAttached");
-        } else {
-            this.attachedRopeID = null;
-        }
+        this.attachedRopeID = nbt.getIntArray("HasRopeAttached")
+                .filter(arr -> arr.length == 4)
+                .map(UUIDUtil::uuidFromIntArray)
+                .orElse(null);
 
         if (clientPacket) {
             if (!this.strandOwner)
                 this.removeClientStrand();
         } else {
-            if (nbt.contains("Strand")) {
-                final CompoundTag strandNBT = nbt.getCompound("Strand");
-
+            nbt.getCompound("Strand").ifPresent(strandNBT -> {
                 if (this.ownedServerStrand == null) {
                     this.loadServerStrand(strandNBT);
                 }
-            }
+            });
         }
     }
 
@@ -571,7 +569,7 @@ public class RopeStrandHolderBehavior extends BlockEntityBehaviour {
             this.removeClientStrand();
         }
 
-        final boolean tileDrops = level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS);
+        final boolean tileDrops = level instanceof ServerLevel serverLevel && serverLevel.getGameRules().get(GameRules.BLOCK_DROPS);
 
         if (!this.strandOwner && attachedStrand != null) {
             final RopeAttachment startAttachment = attachedStrand.getAttachment(RopeAttachmentPoint.START);

@@ -1,5 +1,7 @@
 package dev.simulated_team.simulated.content.physics_staff;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.ryanhcode.sable.api.physics.PhysicsPipeline;
 import dev.ryanhcode.sable.api.physics.constraint.ConstraintJointAxis;
 import dev.ryanhcode.sable.api.physics.constraint.PhysicsConstraintHandle;
@@ -12,6 +14,7 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
+import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.config.server.physics.SimPhysics;
 import dev.simulated_team.simulated.network.packets.physics_staff.PhysicsStaffDragSessionsPacket;
 import dev.simulated_team.simulated.network.packets.physics_staff.PhysicsStaffLocksPacket;
@@ -20,11 +23,8 @@ import dev.simulated_team.simulated.network.SimPacketManager;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.createmod.catnip.data.Pair;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,6 +32,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -48,6 +49,20 @@ import java.util.UUID;
 
 public class PhysicsStaffServerHandler extends SavedData {
     public static final String ID = "simulated_physics_staff_lock_data";
+    public static final Codec<PhysicsStaffServerHandler> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            UUIDUtil.CODEC.listOf().optionalFieldOf(ID, List.of()).forGetter(sd -> List.copyOf(sd.locks.keySet()))
+    ).apply(instance, uuids -> {
+        final PhysicsStaffServerHandler sd = new PhysicsStaffServerHandler();
+        for (final UUID uuid : uuids) {
+            sd.locks.put(uuid, new Lock(uuid, null));
+        }
+        return sd;
+    }));
+    public static final SavedDataType<PhysicsStaffServerHandler> TYPE = new SavedDataType<>(
+            Identifier.fromNamespaceAndPath(Simulated.MOD_ID, ID),
+            PhysicsStaffServerHandler::new,
+            CODEC
+    );
     private final Map<UUID, Lock> locks = new Object2ObjectOpenHashMap<>();
     private final Map<UUID, DragSession> draggingSessions = new Object2ObjectOpenHashMap<>();
     private ServerLevel level;
@@ -62,7 +77,7 @@ public class PhysicsStaffServerHandler extends SavedData {
     }
 
     public static void sendAllData(final Player player) {
-        final MinecraftServer server = player.getServer();
+        final MinecraftServer server = player.level().getServer();
         assert server != null;
 
         for (final ServerLevel level : server.getAllLevels()) {
@@ -92,16 +107,8 @@ public class PhysicsStaffServerHandler extends SavedData {
         return handle;
     }
 
-    private static PhysicsStaffServerHandler create(final ServerLevel level, final CompoundTag nbt, final HolderLookup.Provider registries) {
-        final PhysicsStaffServerHandler sd = new PhysicsStaffServerHandler(level);
-        sd.loadLocks(nbt.getList(ID, Tag.TAG_INT_ARRAY));
-        return sd;
-    }
-
     public static PhysicsStaffServerHandler get(final ServerLevel level) {
-        final PhysicsStaffServerHandler data = level.getChunkSource().getDataStorage().computeIfAbsent(
-                new SavedData.Factory<>(PhysicsStaffServerHandler::new, (nbt, lookup) -> create(level, nbt, lookup), null),
-                PhysicsStaffServerHandler.ID);
+        final PhysicsStaffServerHandler data = level.getChunkSource().getDataStorage().computeIfAbsent(TYPE);
         data.level = level;
 
         return data;
@@ -183,26 +190,6 @@ public class PhysicsStaffServerHandler extends SavedData {
         SimPacketManager.all(this.level.getServer()).sendPacket(
                 makeSessionsPacket(this.level, this)
         );
-    }
-
-    @Override
-    public @NotNull CompoundTag save(final CompoundTag tag, final HolderLookup.@NotNull Provider provider) {
-        final ListTag tags = new ListTag();
-        this.saveLocks(tags);
-        tag.put(ID, tags);
-
-        return tag;
-    }
-
-    private void loadLocks(final ListTag list) {
-        for (final Tag tag : list) {
-            final UUID uuid = NbtUtils.loadUUID(tag);
-            this.locks.put(uuid, new Lock(uuid, null));
-        }
-    }
-
-    private void saveLocks(final ListTag list) {
-        list.addAll(this.locks.keySet().stream().map(NbtUtils::createUUID).toList());
     }
 
     public boolean isLocked(final SubLevel subLevel) {

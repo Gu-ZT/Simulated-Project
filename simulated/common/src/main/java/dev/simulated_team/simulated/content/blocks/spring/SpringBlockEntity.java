@@ -89,7 +89,7 @@ public class SpringBlockEntity extends SmartBlockEntity implements BlockEntitySu
         final BlockState state = this.getBlockState();
 
         final Direction facing = state.getValue(SpringBlock.FACING);
-        final Vec3i facingVec = facing.getNormal();
+        final Vec3i facingVec = facing.getUnitVec3i();
 
         double scale = 0.5 - 4.0 / 16.0;
         return JOMLConversion.atCenterOf(this.worldPosition)
@@ -108,7 +108,7 @@ public class SpringBlockEntity extends SmartBlockEntity implements BlockEntitySu
         double newDesiredLength = Math.clamp(this.desiredLength + delta, 1, SpringItemHandler.MAX_LENGTH);
         newDesiredLength = Math.round(newDesiredLength / 0.25) * 0.25;
 
-        final double currentLength = Sable.HELPER.distanceSquaredWithSubLevels(level, this.worldPosition.getCenter(), this.partnerPos.getCenter()) + 1;
+        final double currentLength = Sable.HELPER.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(this.worldPosition), Vec3.atCenterOf(this.partnerPos)) + 1;
         if (delta < 0 && currentLength > newDesiredLength * newDesiredLength * 4) {
             return "too_stretched";
         }
@@ -214,8 +214,8 @@ public class SpringBlockEntity extends SmartBlockEntity implements BlockEntitySu
         }
 
         //#region alignment torque
-        final Vector3d globalNormalA = JOMLConversion.atLowerCornerOf(state.getValue(SpringBlock.FACING).getNormal());
-        final Vector3d globalNormalB = JOMLConversion.atLowerCornerOf(partner.getBlockState().getValue(SpringBlock.FACING).getNormal());
+        final Vector3d globalNormalA = JOMLConversion.atLowerCornerOf(state.getValue(SpringBlock.FACING).getUnitVec3i());
+        final Vector3d globalNormalB = JOMLConversion.atLowerCornerOf(partner.getBlockState().getValue(SpringBlock.FACING).getUnitVec3i());
 
         subLevel.logicalPose().transformNormal(globalNormalA);
         if (partnerSubLevel != null) {
@@ -392,7 +392,7 @@ public class SpringBlockEntity extends SmartBlockEntity implements BlockEntitySu
         // we can avoid all that logic if there is no schematic context, or we're placing into a schematic level (just carry over the nbt into it)
         if (schematicContext == null || schematicContext.getType() == SubLevelSchematicSerializationContext.Type.PLACE) {
             if (this.partnerSubLevel != null) {
-                tag.putUUID("GoalSubLevel", this.partnerSubLevel);
+                tag.putIntArray("GoalSubLevel", net.minecraft.core.UUIDUtil.uuidToIntArray(this.partnerSubLevel));
             }
 
             BlockPos partnerPos = this.partnerPos;
@@ -437,7 +437,7 @@ public class SpringBlockEntity extends SmartBlockEntity implements BlockEntitySu
         }
 
         if (id != null) {
-            tag.putUUID("GoalSubLevel", id);
+            tag.putIntArray("GoalSubLevel", net.minecraft.core.UUIDUtil.uuidToIntArray(id));
         }
     }
 
@@ -445,8 +445,8 @@ public class SpringBlockEntity extends SmartBlockEntity implements BlockEntitySu
     protected void read(final CompoundTag tag, final HolderLookup.Provider registries, final boolean clientPacket) {
         super.read(tag, registries, clientPacket);
 
-        this.isController = tag.getBoolean("Controller");
-        this.desiredLength = tag.getDouble("DesiredLength");
+        this.isController = tag.getBooleanOr("Controller", false);
+        this.desiredLength = tag.getDoubleOr("DesiredLength", 0.0);
 
         if (this.renderLength.getValue() == 0) {
             this.renderLength.setValue(this.desiredLength);
@@ -456,8 +456,11 @@ public class SpringBlockEntity extends SmartBlockEntity implements BlockEntitySu
         final boolean isPlacingFromSchematic = schematicContext != null && schematicContext.getType() == SubLevelSchematicSerializationContext.Type.PLACE;
         SubLevelSchematicSerializationContext.SchematicMapping mapping = null;
 
-        if (tag.hasUUID("GoalSubLevel")) {
-            UUID subLevelID = tag.getUUID("GoalSubLevel");
+        final java.util.Optional<UUID> subLevelOpt = tag.getIntArray("GoalSubLevel")
+                .filter(arr -> arr.length == 4)
+                .map(net.minecraft.core.UUIDUtil::uuidFromIntArray);
+        if (subLevelOpt.isPresent()) {
+            UUID subLevelID = subLevelOpt.get();
 
             if (isPlacingFromSchematic) {
                 mapping = schematicContext.getMapping(subLevelID);
@@ -476,7 +479,7 @@ public class SpringBlockEntity extends SmartBlockEntity implements BlockEntitySu
         }
 
         if (tag.contains("Goal")) {
-            BlockPos blockPos = BlockPos.of(tag.getLong("Goal"));
+            BlockPos blockPos = BlockPos.of(tag.getLongOr("Goal", 0L));
 
             if (isPlacingFromSchematic) {
                 if (mapping != null) {
@@ -533,8 +536,8 @@ public class SpringBlockEntity extends SmartBlockEntity implements BlockEntitySu
             return new AABB(this.getBlockPos());
         }
 
-        final Vec3 center = this.getBlockPos().getCenter();
-        Vec3 partnerPos = this.partnerPos.getCenter();
+        final Vec3 center = Vec3.atCenterOf(this.getBlockPos());
+        Vec3 partnerPos = Vec3.atCenterOf(this.partnerPos);
 
         final SubLevel subLevel = Sable.HELPER.getContaining(this);
         final SubLevel partnerSubLevel = Sable.HELPER.getContaining(this.level, this.partnerPos);

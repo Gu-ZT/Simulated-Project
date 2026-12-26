@@ -1,7 +1,5 @@
 package dev.simulated_team.simulated.content.blocks.nameplate;
 
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
 import dev.anvilcraft.lib.v2.registrum.util.entry.BlockEntry;
@@ -20,9 +18,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
@@ -31,8 +30,8 @@ import net.minecraft.world.item.SignApplicator;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -42,6 +41,7 @@ import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -56,7 +56,6 @@ import java.util.function.Predicate;
 public class NameplateBlock extends HorizontalDirectionalBlock implements IBE<NameplateBlockEntity>, IWrenchable, BlockSubLevelAssemblyListener {
 
     public static final EnumProperty<Position> POSITION = EnumProperty.create("position", Position.class);
-    public static final MapCodec<NameplateBlock> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance.group(propertiesCodec(), DyeColor.CODEC.fieldOf("DyeColor").forGetter(NameplateBlock::getColor)).apply(instance, NameplateBlock::new));
 
     private static final int placementHelperId = PlacementHelpers.register(new PlacementHelper());
 
@@ -123,11 +122,11 @@ public class NameplateBlock extends HorizontalDirectionalBlock implements IBE<Na
         return SimBlockShapes.NAMEPLATE.get(pState.getValue(FACING));
     }
 
-    public Position getPositionState(final LevelAccessor level, final BlockPos pos, final Direction facing) {
+    public Position getPositionState(final LevelReader level, final BlockPos pos, final Direction facing) {
         Position outPos = Position.SINGLE;
 
-        final BlockState leftState = level.getBlockState(pos.offset(facing.getClockWise(Direction.Axis.Y).getNormal()));
-        final BlockState rightState = level.getBlockState(pos.offset(facing.getCounterClockWise(Direction.Axis.Y).getNormal()));
+        final BlockState leftState = level.getBlockState(pos.offset(facing.getClockWise(Direction.Axis.Y).getUnitVec3i()));
+        final BlockState rightState = level.getBlockState(pos.offset(facing.getCounterClockWise(Direction.Axis.Y).getUnitVec3i()));
 
         final boolean left = leftState.getBlock() instanceof final NameplateBlock npb && npb.getColor() == this.getColor();
         final boolean right = rightState.getBlock() instanceof final NameplateBlock npb && npb.getColor() == this.getColor();
@@ -149,20 +148,20 @@ public class NameplateBlock extends HorizontalDirectionalBlock implements IBE<Na
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(final ItemStack itemStack, final BlockState blockState, final Level level, final BlockPos blockPos, final Player player, final InteractionHand interactionHand, final BlockHitResult blockHitResult) {
+    protected InteractionResult useItemOn(final ItemStack itemStack, final BlockState blockState, final Level level, final BlockPos blockPos, final Player player, final InteractionHand interactionHand, final BlockHitResult blockHitResult) {
         if (!player.isShiftKeyDown() && player.mayBuild()) {
             final IPlacementHelper placementHelper = PlacementHelpers.get(placementHelperId);
             if (itemStack.getItem() instanceof final BlockItem bi && blockState.is(bi.getBlock()) && placementHelper.matchesItem(itemStack)) {
-                final ItemInteractionResult result = placementHelper.getOffset(player, level, blockState, blockPos, blockHitResult)
+                final InteractionResult result = placementHelper.getOffset(player, level, blockState, blockPos, blockHitResult)
                         .placeInWorld(level, (BlockItem) itemStack.getItem(), player, interactionHand, blockHitResult);
-                if (result == ItemInteractionResult.SUCCESS) {
-                    return ItemInteractionResult.SUCCESS;
+                if (result == InteractionResult.SUCCESS) {
+                    return InteractionResult.SUCCESS;
                 }
             }
         }
 
         if (player.isShiftKeyDown()) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
 
         final ItemStack heldItem = player.getItemInHand(interactionHand);
@@ -175,15 +174,14 @@ public class NameplateBlock extends HorizontalDirectionalBlock implements IBE<Na
 
                     final SignBlockEntity dummySign = new SignBlockEntity(blockPos, Blocks.OAK_SIGN.defaultBlockState());
                     dummySign.setLevel(controller.getLevel());
-                    SignText text = dummySign.getFrontText()
-                            .setMessage(0, Component.literal(controller.getName()))
-                            .setColor(controller.getTextColor())
-                            .setHasGlowingText(controller.glowing);
-                    dummySign.setText(text, true);
+                    SignText text = dummySign.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT)
+                            .withColor(controller.getTextColor())
+                            .withGlowingText(controller.glowing);
+                    dummySign.setText(text, net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
                     dummySign.setWaxed(controller.waxed);
 
-                    if (signApplicator.canApplyToSign(text, player) && signApplicator.tryApplyToSign(controller.getLevel(), dummySign, true, player)) {
-                        text = dummySign.getFrontText();
+                    if (signApplicator.canApplyToSign(text, heldItem, player) && signApplicator.tryApplyToSign(controller.getLevel(), dummySign, net.minecraft.world.level.block.entity.SignTextSlot.FRONT, heldItem, player)) {
+                        text = dummySign.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT);
                         controller.setTextColor(text.getColor(), true);
                         controller.glowing = text.hasGlowingText();
                         controller.waxed = dummySign.isWaxed();
@@ -193,7 +191,7 @@ public class NameplateBlock extends HorizontalDirectionalBlock implements IBE<Na
                     nbe.sendData();
                 }
             });
-            return success.booleanValue() ? ItemInteractionResult.SUCCESS : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return success.booleanValue() ? InteractionResult.SUCCESS : InteractionResult.TRY_WITH_EMPTY_HAND;
         }
 
         if (level.isClientSide()) {
@@ -207,19 +205,15 @@ public class NameplateBlock extends HorizontalDirectionalBlock implements IBE<Na
             });
         }
 
-        return ItemInteractionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void neighborChanged(final BlockState state, final Level level, final BlockPos selfPos, final Block neighborBlock, final BlockPos neighborPos, final boolean pMovedByPiston) {
-        super.neighborChanged(state, level, selfPos, neighborBlock, neighborPos, pMovedByPiston);
+    public void neighborChanged(final BlockState state, final Level level, final BlockPos selfPos, final Block neighborBlock, final @Nullable Orientation orientation, final boolean pMovedByPiston) {
+        super.neighborChanged(state, level, selfPos, neighborBlock, orientation, pMovedByPiston);
         if (level.getBlockEntity(selfPos) instanceof NameplateBlockEntity nbe) {
-
-            if (neighborPos.equals(selfPos.relative(state.getValue(FACING).getClockWise(Direction.Axis.Y)))) {
-                nbe.checkAndUpdateController(this.color, state.getValue(FACING));
-            } else {
-                nbe.findController().checkAndUpdateController(this.color, state.getValue(FACING));
-            }
+            nbe.checkAndUpdateController(this.color, state.getValue(FACING));
+            nbe.findController().checkAndUpdateController(this.color, state.getValue(FACING));
 
             if (!NameplateBlockEntity.hasSupport(nbe)) {
                 level.destroyBlock(selfPos, true);
@@ -228,9 +222,9 @@ public class NameplateBlock extends HorizontalDirectionalBlock implements IBE<Na
     }
 
     @Override
-    public BlockState updateShape(final BlockState pState, final Direction pDirection, final BlockState pNeighborState, final LevelAccessor pLevel, final BlockPos pPos, final BlockPos pNeighborPos) {
+    public BlockState updateShape(final BlockState pState, final LevelReader pLevel, final ScheduledTickAccess scheduledTickAccess, final BlockPos pPos, final Direction pDirection, final BlockPos pNeighborPos, final BlockState pNeighborState, final RandomSource random) {
         final Position posState = this.getPositionState(pLevel, pPos, pState.getValue(FACING));
-        return super.updateShape(pState, pDirection, pNeighborState, pLevel, pPos, pNeighborPos).setValue(POSITION, posState);
+        return super.updateShape(pState, pLevel, scheduledTickAccess, pPos, pDirection, pNeighborPos, pNeighborState, random).setValue(POSITION, posState);
     }
 
     @Override
@@ -245,11 +239,6 @@ public class NameplateBlock extends HorizontalDirectionalBlock implements IBE<Na
 
     public DyeColor getColor() {
         return this.color;
-    }
-
-    @Override
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
     }
 
     @Override

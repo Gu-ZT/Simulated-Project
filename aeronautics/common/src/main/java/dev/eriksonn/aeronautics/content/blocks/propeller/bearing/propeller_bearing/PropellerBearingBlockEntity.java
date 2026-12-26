@@ -36,7 +36,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.Tuple;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -178,7 +177,7 @@ public class PropellerBearingBlockEntity extends MechanicalBearingBlockEntity im
     @Override
     public void tick() {
         this.prevAngle = this.angle;
-        final Vec3i normal = this.getBlockState().getValue(BlockStateProperties.FACING).getNormal();
+        final Vec3i normal = this.getBlockState().getValue(BlockStateProperties.FACING).getUnitVec3i();
         this.facingDirection.set(normal.getX(), normal.getY(), normal.getZ());
 
 //        SubLevelHelper.getContaining(this.level, this.getBlockPos());
@@ -243,11 +242,11 @@ public class PropellerBearingBlockEntity extends MechanicalBearingBlockEntity im
     @Override
     protected void read(final CompoundTag compound, final HolderLookup.Provider registries, final boolean clientPacket) {
         if (!this.wasMoved) {
-            this.lastGeneratedSpeed = compound.getFloat("LastGenerated");
+            this.lastGeneratedSpeed = compound.getFloatOr("LastGenerated", 0f);
         }
 
-        this.setRotationSpeed(compound.getFloat("RotationSpeed"));
-        this.disassemblySlowdown = compound.getBoolean("DisassemblySlowdown");
+        this.setRotationSpeed(compound.getFloatOr("RotationSpeed", 0f));
+        this.disassemblySlowdown = compound.getBooleanOr("DisassemblySlowdown", false);
         if (this.disassemblySlowdown) {
             this.slowdownController.deserializeFromNBT(compound);
         }
@@ -403,8 +402,8 @@ public class PropellerBearingBlockEntity extends MechanicalBearingBlockEntity im
 
     public float getSailPower(final StructureTemplate.StructureBlockInfo info) {
         BlockState state = info.state();
-        if (AllBlocks.COPYCAT_PANEL.has(state)) {
-            final BlockState newState = NbtUtils.readBlockState(this.blockHolderGetter(), info.nbt().getCompound("Material"));
+        if (AllBlocks.COPYCAT_PANEL.has(state) && info.nbt() != null) {
+            final BlockState newState = NbtUtils.readBlockState(this.blockHolderGetter(), info.nbt().getCompoundOrEmpty("Material"));
             if (!newState.isAir()) {
                 state = newState;
             }
@@ -426,8 +425,8 @@ public class PropellerBearingBlockEntity extends MechanicalBearingBlockEntity im
 
         if (this.movedContraption != null) {
             final Map<BlockPos, StructureTemplate.StructureBlockInfo> Blocks = this.movedContraption.getContraption().getBlocks();
-            final Vec3i direction = this.getBlockState().getValue(PropellerBearingBlock.FACING).getNormal();
-            final HashMap<Integer, Tuple<Integer, Integer>> layerHashMap = new HashMap<>();
+            final Vec3i direction = this.getBlockState().getValue(PropellerBearingBlock.FACING).getUnitVec3i();
+            final HashMap<Integer, int[]> layerHashMap = new HashMap<>();
 
             for (final Map.Entry<BlockPos, StructureTemplate.StructureBlockInfo> entry : Blocks.entrySet()) {
                 final float sailPower = this.getSailPower(entry.getValue());
@@ -440,23 +439,23 @@ public class PropellerBearingBlockEntity extends MechanicalBearingBlockEntity im
                     currentPos = currentPos.offset(direction.multiply(-offset));
                     final int radius = currentPos.getX() * currentPos.getX() + currentPos.getY() * currentPos.getY() + currentPos.getZ() * currentPos.getZ();
                     if (layerHashMap.containsKey(offset)) {
-                        final Tuple<Integer, Integer> tuple = layerHashMap.get(offset);
-                        if (radius < tuple.getA()) {
-                            tuple.setA(radius);
+                        final int[] bounds = layerHashMap.get(offset);
+                        if (radius < bounds[0]) {
+                            bounds[0] = radius;
                         }
-                        if (radius > tuple.getB()) {
-                            tuple.setB(radius);
+                        if (radius > bounds[1]) {
+                            bounds[1] = radius;
                         }
                     } else {
-                        layerHashMap.put(offset, new Tuple<>(radius, radius));
+                        layerHashMap.put(offset, new int[]{radius, radius});
                     }
                 }
             }
 
-            for (final Map.Entry<Integer, Tuple<Integer, Integer>> entry : layerHashMap.entrySet()) {
-                final Tuple<Integer, Integer> tuple = entry.getValue();
-                final double inner = Math.max(Math.sqrt(tuple.getA()) - 0.5, 0);
-                final double outer = Math.sqrt(tuple.getB()) + 0.5;
+            for (final Map.Entry<Integer, int[]> entry : layerHashMap.entrySet()) {
+                final int[] bounds = entry.getValue();
+                final double inner = Math.max(Math.sqrt(bounds[0]) - 0.5, 0);
+                final double outer = Math.sqrt(bounds[1]) + 0.5;
                 this.behavior.addPropellerLayer(new PropellerActorBehaviour.PropellerLayer(entry.getKey() + 1, inner, outer));
             }
         }

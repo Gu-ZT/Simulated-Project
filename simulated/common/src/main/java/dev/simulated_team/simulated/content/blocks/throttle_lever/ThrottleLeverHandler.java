@@ -39,7 +39,7 @@ public class ThrottleLeverHandler extends BlockHoldInteraction {
     @Override
     public boolean activeTick(final Level level, final LocalPlayer player) {
         if (level.getBlockEntity(this.getInteractionPos()) instanceof ThrottleLeverBlockEntity &&
-                BlockHoldInteraction.inInteractionRange(player, this.getInteractionPos().getCenter(), 4)) {
+                BlockHoldInteraction.inInteractionRange(player, net.minecraft.world.phys.Vec3.atCenterOf(this.getInteractionPos()), 4)) {
             final float speed = 0.85f;
             this.lastAnimatedValue = this.animatedValue;
             this.animatedValue = this.animatedValue * (1 - speed) + this.signal / 15f * speed;
@@ -59,13 +59,13 @@ public class ThrottleLeverHandler extends BlockHoldInteraction {
         final int y;
         x = width / 2 - w / 2 + 16;
         y = height / 2 - h / 2;
-        final PoseStack ps = graphics.pose();
+        final org.joml.Matrix3x2fStack ps = graphics.pose();
 
-        ps.pushPose();
+        ps.pushMatrix();
 
-        ps.translate(x + w / 2, y + h / 2, 0);
-        ps.mulPose(Axis.ZP.rotationDegrees(90.0f));
-        ps.translate(-x - w / 2, -y - h / 2, 0);
+        ps.translate(x + w / 2.0f, y + h / 2.0f);
+        ps.rotate((float) Math.toRadians(90.0f));
+        ps.translate(-x - w / 2.0f, -y - h / 2.0f);
 
         AllGuiTextures.BRASS_FRAME_TL.render(graphics, x, y);
         AllGuiTextures.BRASS_FRAME_TR.render(graphics, x + w - 4, y);
@@ -86,11 +86,10 @@ public class ThrottleLeverHandler extends BlockHoldInteraction {
                     Math.min(AllGuiTextures.VALUE_SETTINGS_BAR.getWidth() - 1, valueBarWidth - w1), 8,
                     zLevel, AllGuiTextures.VALUE_SETTINGS_BAR);
 
-        ps.popPose();
+        ps.popMatrix();
 
 
-        ps.pushPose();
-        ps.translate(0.0, 0.0, 4.0);
+        ps.pushMatrix();
         final float partialTick = AnimationTickHolder.getPartialTicks();
         final float currentValue = this.lastAnimatedValue * (1 - partialTick) + this.animatedValue * partialTick;
 
@@ -98,20 +97,18 @@ public class ThrottleLeverHandler extends BlockHoldInteraction {
         final int cx = x + w / 2 - 7;
         final float cy = y + h / 2 - 9 + cursorY;
         final int cursorWidth = 14;
-        ps.pushPose();
-        ps.translate(0, cy, 0);
+        ps.pushMatrix();
+        ps.translate(0.0f, cy);
 
         AllGuiTextures.VALUE_SETTINGS_CURSOR_LEFT.render(graphics, cx - 3, 0);
         UIRenderHelper.drawCropped(graphics, cx, 0, cursorWidth, 14, zLevel, AllGuiTextures.VALUE_SETTINGS_CURSOR);
         AllGuiTextures.VALUE_SETTINGS_CURSOR_RIGHT.render(graphics, cx + cursorWidth, 0);
 
-        ps.translate(0.0, 0.0, 4.0);
+        graphics.text(Minecraft.getInstance().font, String.valueOf(this.inverted ? 15 - this.signal : this.signal), cx + 1, 3, 0xFF000000 | SimColors.THROTTLE_VALUE_BROWN, false);
 
-        graphics.drawString(Minecraft.getInstance().font, String.valueOf(this.inverted ? 15 - this.signal : this.signal), cx + 1, 3, SimColors.THROTTLE_VALUE_BROWN, false);
+        ps.popMatrix();
 
-        ps.popPose();
-
-        ps.popPose();
+        ps.popMatrix();
     }
 
     @Override

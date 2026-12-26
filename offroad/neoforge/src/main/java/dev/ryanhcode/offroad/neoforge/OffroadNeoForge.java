@@ -10,6 +10,9 @@ import dev.ryanhcode.offroad.index.OffroadSoundEvents;
 import dev.ryanhcode.offroad.neoforge.data.OffroadDatagen;
 import dev.ryanhcode.offroad.neoforge.service.NeoForgeOffroadConfigService;
 import dev.ryanhcode.offroad.network.OffroadPacketManager;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponentType;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -38,16 +41,23 @@ public class OffroadNeoForge {
     private void modBusRegistry(final IEventBus modBus) {
         modBus.addListener(OffroadNeoForge::init);
         modBus.addListener(EventPriority.HIGHEST, OffroadDatagen::gatherDataHighPriority);
-        modBus.addListener(EventPriority.LOWEST, OffroadDatagen::gatherData);
+        modBus.addListener(EventPriority.LOWEST, OffroadDatagen::gatherServerData);
+        modBus.addListener(EventPriority.LOWEST, OffroadDatagen::gatherClientData);
         modBus.addListener(OffroadDatagen::registerEvent);
-        modBus.addListener((ModifyDefaultComponentsEvent event) -> OffroadCommonEvents.modifyDefaultComponents(event::modify));
+        modBus.addListener((ModifyDefaultComponentsEvent event) -> OffroadCommonEvents.modifyDefaultComponents((itemLike, patchConsumer) ->
+                event.modify(itemLike, (builder, registries, item) -> {
+                    final DataComponentPatch.Builder patchBuilder = DataComponentPatch.builder();
+                    patchConsumer.accept(patchBuilder);
+                    final DataComponentPatch.SplitResult split = patchBuilder.build().split();
+                    builder.addAll(split.added());
+                    for (final DataComponentType<?> removedType : split.removed()) {
+                        setComponentUnchecked(builder, removedType, null);
+                    }
+                })
+        ));
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post event) -> OffroadCommonEvents.tickLevelEvent(event.getLevel()));
 
-        modBus.addListener((final GatherDataEvent event) -> {
-            if (event.getMods().contains(Offroad.MOD_ID)) {
-                OffroadTags.addGenerators();
-            }
-        });
+        modBus.addListener((final GatherDataEvent.Server event) -> OffroadTags.addGenerators());
 
         Offroad.getRegistrate().registerEventListeners(modBus);
         modBus.addListener(OffroadPacketManager::register);
@@ -58,5 +68,10 @@ public class OffroadNeoForge {
 
     private static void init(final FMLCommonSetupEvent event) {
 
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> void setComponentUnchecked(final DataComponentMap.Builder builder, final DataComponentType<T> type, final Object value) {
+        builder.set(type, (T) value);
     }
 }

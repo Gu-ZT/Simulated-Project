@@ -62,7 +62,7 @@ public class BlockPropertiesTooltip {
             return condition.allows();
         }
 
-        return condition.test(AllKeys.isKeyDown(InputConstants.KEY_LEFT_SHIFT), GogglesItem.isWearingGoggles(player));
+        return condition.test(AllKeys.isKeyDown(InputConstants.KEY_LSHIFT), GogglesItem.isWearingGoggles(player));
     }
 
     public static void register(final SimulatedRegistrate registrate, final String name, final TooltipFunction tooltipFunction, final float priority) {

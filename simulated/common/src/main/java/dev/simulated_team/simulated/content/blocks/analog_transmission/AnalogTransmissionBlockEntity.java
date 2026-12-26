@@ -141,8 +141,8 @@ public class AnalogTransmissionBlockEntity extends KineticBlockEntity implements
     protected void read(final CompoundTag compound, final HolderLookup.Provider registries, final boolean clientPacket) {
         super.read(compound, registries, clientPacket);
 
-        this.signal = compound.getInt("Signal");
-        this.oversaturated = compound.getBoolean("Oversaturated");
+        this.signal = compound.getIntOr("Signal", 0);
+        this.oversaturated = compound.getBooleanOr("Oversaturated", false);
     }
 
     @Override

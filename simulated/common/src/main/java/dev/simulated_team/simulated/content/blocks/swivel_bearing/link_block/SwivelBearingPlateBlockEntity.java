@@ -92,11 +92,11 @@ public class SwivelBearingPlateBlockEntity extends KineticBlockEntity implements
         super.write(compound, registries, clientPacket);
 
         if (this.parent != null) {
-            compound.put("ParentPos", NbtUtils.writeBlockPos(this.parent));
+            compound.putLong("ParentPos", this.parent.asLong());
         }
 
         if (this.parentSubLevelId != null) {
-            compound.putUUID("ParentSubLevelId", this.parentSubLevelId);
+            compound.putIntArray("ParentSubLevelId", net.minecraft.core.UUIDUtil.uuidToIntArray(this.parentSubLevelId));
         }
     }
 
@@ -104,18 +104,12 @@ public class SwivelBearingPlateBlockEntity extends KineticBlockEntity implements
     protected void read(final CompoundTag compound, final HolderLookup.Provider registries, final boolean clientPacket) {
         super.read(compound, registries, clientPacket);
 
-        if (compound.contains("parent")) {
-            this.parent = NbtUtils.readBlockPos(compound, "parent").get();
-        }
-
-
-        if (compound.contains("ParentPos")) {
-            this.parent = NbtUtils.readBlockPos(compound, "ParentPos").get();
-        }
-
-        if (compound.contains("ParentSubLevelId")) {
-            this.parentSubLevelId = compound.getUUID("ParentSubLevelId");
-        }
+        compound.getLong("parent").ifPresent(l -> this.parent = BlockPos.of(l));
+        compound.getLong("ParentPos").ifPresent(l -> this.parent = BlockPos.of(l));
+        compound.getIntArray("ParentSubLevelId")
+                .filter(arr -> arr.length == 4)
+                .map(net.minecraft.core.UUIDUtil::uuidFromIntArray)
+                .ifPresent(id -> this.parentSubLevelId = id);
     }
 
     @Override

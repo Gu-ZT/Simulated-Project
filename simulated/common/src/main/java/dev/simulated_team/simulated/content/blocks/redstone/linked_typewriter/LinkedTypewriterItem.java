@@ -13,12 +13,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 public class LinkedTypewriterItem extends BlockItem {
     public LinkedTypewriterItem(final Block block, final Properties properties) {
@@ -72,7 +72,7 @@ public class LinkedTypewriterItem extends BlockItem {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(final Level level, final Player player, final InteractionHand usedHand) {
+    public InteractionResult use(final Level level, final Player player, final InteractionHand usedHand) {
         final BlockHitResult blockHitResult = RaycastHelper.rayTraceRange(level, player, player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE));
         if (blockHitResult.getType() == HitResult.Type.MISS && level.isClientSide()) {
             LinkedTypewriterItemBindHandler.reset();
@@ -82,13 +82,13 @@ public class LinkedTypewriterItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(final ItemStack stack, final TooltipContext context, final List<Component> tooltipComponents, final TooltipFlag tooltipFlag) {
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(final ItemStack stack, final TooltipContext context, final TooltipDisplay display, final Consumer<Component> tooltipAdder, final TooltipFlag tooltipFlag) {
+        super.appendHoverText(stack, context, display, tooltipAdder, tooltipFlag);
         if (stack.has(DataComponents.BLOCK_ENTITY_DATA)) {
-            final CompoundTag tag = stack.get(DataComponents.BLOCK_ENTITY_DATA).copyTag();
-            if (tag.contains("Keys", CompoundTag.TAG_LIST)) {
-                final int keyCount = tag.getList("Keys", CompoundTag.TAG_COMPOUND).size();
-                tooltipComponents.add(Component.translatable("simulated.linked_typewriter.key_count", keyCount).withStyle(ChatFormatting.GOLD));
+            final CompoundTag tag = stack.get(DataComponents.BLOCK_ENTITY_DATA).copyTagWithoutId();
+            if (tag.contains("Keys")) {
+                final int keyCount = tag.getListOrEmpty("Keys").size();
+                tooltipAdder.accept(Component.translatable("simulated.linked_typewriter.key_count", keyCount).withStyle(ChatFormatting.GOLD));
             }
         }
     }

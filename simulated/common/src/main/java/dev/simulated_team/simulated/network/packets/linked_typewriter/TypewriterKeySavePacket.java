@@ -37,7 +37,7 @@ public record TypewriterKeySavePacket(Map<Integer, LinkedTypewriterEntries.Keybo
     public void handleOnServer(final Player _rawPlayer) {
         final Level level = _rawPlayer.level();
 
-        if (((ServerPlayer) _rawPlayer).canInteractWithBlock(this.pos, 4) &&
+        if (((ServerPlayer) _rawPlayer).isWithinBlockInteractionRange(this.pos, 4) &&
                 level.getBlockEntity(this.pos) instanceof final LinkedTypewriterBlockEntity lbe) {
             // make sure all entries have a valid pos
             for (final LinkedTypewriterEntries.KeyboardEntry entry : this.changedKeys.values()) {

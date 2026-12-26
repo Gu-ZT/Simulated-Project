@@ -69,6 +69,12 @@ public class NavTableBlockEntity extends SmartBlockEntity implements Clearable {
     }
 
     @Override
+    public void preRemoveSideEffects(final BlockPos pos, final BlockState state) {
+        this.dropHeldItem();
+        super.preRemoveSideEffects(pos, state);
+    }
+
+    @Override
     public void tick() {
         super.tick();
 
@@ -189,13 +195,13 @@ public class NavTableBlockEntity extends SmartBlockEntity implements Clearable {
         // ponder rendering logic where only the visual arrow direction is cared about
         if (this.level.isClientSide() && this.isVirtual()) {
             final Direction facing = this.getBlockState().getValue(NavTableBlock.FACING);
-            final Vec3i normal = facing.getNormal();
+            final Vec3i normal = facing.getUnitVec3i();
 
             final double andleRad = Math.toRadians(this.lerpedAngleDegrees.getValue());
             Vec3 targetPos = new Vec3(Math.cos(andleRad), 0, Math.sin(andleRad));
             targetPos = NavigationTarget.getPlaneProjectedPos(targetPos, normal);
 
-            final double dot = -targetPos.dot(Vec3.atLowerCornerOf(direction.getNormal()));
+            final double dot = -targetPos.dot(Vec3.atLowerCornerOf(direction.getUnitVec3i()));
             return (int) (Math.asin(dot) / Math.PI * 30 + 0.5);
         }
 
@@ -250,7 +256,12 @@ public class NavTableBlockEntity extends SmartBlockEntity implements Clearable {
 
     @Override
     protected void write(final CompoundTag tag, final HolderLookup.Provider registries, final boolean clientPacket) {
-        tag.put("CurrentStack", this.getHeldItem().saveOptional(registries));
+        final ItemStack held = this.getHeldItem();
+        if (!held.isEmpty()) {
+            ItemStack.CODEC.encodeStart(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), held)
+                    .result()
+                    .ifPresent(encoded -> tag.put("CurrentStack", encoded));
+        }
 
         if (this.currentTarget != null) {
             this.writeCurrentTarget(tag);
@@ -263,7 +274,9 @@ public class NavTableBlockEntity extends SmartBlockEntity implements Clearable {
 
     @Override
     protected void read(final CompoundTag tag, final HolderLookup.Provider registries, final boolean clientPacket) {
-        final ItemStack stack = ItemStack.parseOptional(registries, tag.getCompound("CurrentStack"));
+        final ItemStack stack = tag.getCompound("CurrentStack")
+                .flatMap(compound -> ItemStack.CODEC.parse(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), compound).result())
+                .orElse(ItemStack.EMPTY);
         this.inventory.slot.setStack(stack);
 
         if (tag.contains("CurrentTarget")) {
@@ -273,7 +286,7 @@ public class NavTableBlockEntity extends SmartBlockEntity implements Clearable {
             this.isPowering = false;
         }
 
-        this.relativeAngle = tag.getFloat("RelativeAngle");
+        this.relativeAngle = tag.getFloatOr("RelativeAngle", 0.0f);
         if (clientPacket) {
             this.lerpedAngleDegrees.chase(this.relativeAngle, 0.8f, LerpedFloat.Chaser.EXP);
         }
@@ -287,7 +300,7 @@ public class NavTableBlockEntity extends SmartBlockEntity implements Clearable {
     }
 
     private Vec3 readCurrentTarget(final CompoundTag tag) {
-        final ListTag targetList = tag.getList("CurrentTarget", Tag.TAG_DOUBLE);
+        final ListTag targetList = tag.getListOrEmpty("CurrentTarget");
         return VecHelper.readNBT(targetList);
     }
 

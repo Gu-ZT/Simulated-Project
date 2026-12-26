@@ -31,10 +31,11 @@ public class NeoForgeSimEntityService implements SimEntityService {
 			if (data.immuneToFire())
 				p.fireImmune();
 
-			p.setTrackingRange(data.clientTrackingRange());
-			p.setUpdateInterval(data.updateFrequency());
+			p.clientTrackingRange(data.clientTrackingRange());
+			p.updateInterval(data.updateFrequency());
 			p.sized(data.width(), data.height());
-			p.setShouldReceiveVelocityUpdates(data.sendVelocity());
+			if (!data.sendVelocity())
+				p.dontTrackDeltas();
 		});
 	}
 }
