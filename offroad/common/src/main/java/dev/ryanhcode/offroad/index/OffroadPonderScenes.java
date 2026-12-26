@@ -24,7 +24,7 @@ public class OffroadPonderScenes {
     private static ItemProviderEntry<Item, Item> offroadItemProvider(final String id) {
         return new ItemProviderEntry<>(
                 Offroad.getRegistrate(),
-                DeferredHolder.create(ResourceKey.create(Registries.ITEM, Offroad.path(id)))
+                DeferredHolder.create(Registries.ITEM, Offroad.path(id))
         );
     }
 }

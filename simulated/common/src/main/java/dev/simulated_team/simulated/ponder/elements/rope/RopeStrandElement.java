@@ -12,14 +12,16 @@ import dev.simulated_team.simulated.util.SimMathUtils;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
+import net.createmod.catnip.render.SuperRenderTypeBuffer;
 import net.createmod.ponder.api.element.AnimatedSceneElement;
 import net.createmod.ponder.api.level.PonderLevel;
 import net.createmod.ponder.foundation.PonderScene;
 import net.createmod.ponder.foundation.element.AnimatedSceneElementBase;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -75,11 +77,10 @@ public class RopeStrandElement extends AnimatedSceneElementBase implements Anima
     }
 
     @Override
-    protected void renderLast(final PonderLevel world, final MultiBufferSource buffer, final GuiGraphicsExtractor graphics, final float fade, final float pt) {
+    protected void renderLast(final PonderLevel world, final SuperRenderTypeBuffer buffer, final SubmitNodeCollector collector, final Camera camera, final CameraRenderState cameraRenderState, final PoseStack ps, final float fade, final float pt) {
         final SuperByteBuffer middle = CachedBuffers.partialFacing(SimPartialModels.ROPE, AllBlocks.ROPE.getDefaultState(), Direction.NORTH);
         final SuperByteBuffer knot = CachedBuffers.partialFacing(SimPartialModels.ROPE_KNOT, AllBlocks.ROPE.getDefaultState(), Direction.NORTH);
-        final VertexConsumer vb = buffer.getBuffer(RenderType.solid());
-        final PoseStack ps = graphics.pose();
+        final VertexConsumer vb = buffer.getBuffer(RenderTypes.solidMovingBlock());
 
         final PonderRopePose currentPose = new PonderRopePose();
         currentPose.set(this.lastPose);
@@ -120,10 +121,10 @@ public class RopeStrandElement extends AnimatedSceneElementBase implements Anima
 
             ps.pushPose();
             ps.translate(renderPos.x - currentPose.start.x, renderPos.y - currentPose.start.y, renderPos.z - currentPose.start.z);
-            ps.mulPose(orientation);
+            ps.rotate(orientation);
             ps.translate(-0.5, -0.5, -0.5);
             final BlockPos pos = BlockPos.containing(globalRenderPos.x, globalRenderPos.y, globalRenderPos.z);
-            final int worldLight = LightTexture.FULL_BLOCK;
+            final int worldLight = LightCoordsUtil.FULL_BRIGHT;
 
             knot.light(worldLight)
                     .renderInto(ps, vb);

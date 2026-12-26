@@ -547,7 +547,7 @@ public class SymmetricSailScenes {
     public static void setSymSailKinetics(final CreateSceneBuilder scene, final SceneBuildingUtil util, final float rpm) {
         for (int i = 0; i < 2; i++) {
             scene.world().modifyBlockEntityNBT(util.select().position(93, 2, 3 + (2 * i)), AnalogTransmissionBlockEntity.class, nbt -> {
-                nbt.getCompound("ExtraCogwheel").putFloat("Speed", rpm);
+                nbt.getCompound("ExtraCogwheel").ifPresent(c -> c.putFloat("Speed", rpm));
             });
         }
 
@@ -651,7 +651,7 @@ public class SymmetricSailScenes {
         scene.rotateCameraY(-30);
         scene.idle(10);
         scene.overlay().showControls(util.vector().blockSurface(util.grid().at(2, 3, 1), Direction.NORTH), Pointing.RIGHT, 30)
-                .withItem(new ItemStack(Items.BLUE_DYE));
+                .withItem(new ItemStack(Items.DYE.blue()));
         scene.idle(7);
         scene.world().setBlock(util.grid().at(2, 3, 3), SimBlocks.DYED_SYMMETRIC_SAILS.get(DyeColor.BLUE)
                 .getDefaultState()
@@ -665,7 +665,7 @@ public class SymmetricSailScenes {
                 .placeNearTarget();
         scene.idle(20);
         scene.overlay().showControls(util.vector().blockSurface(util.grid().at(2, 3, 1), Direction.NORTH), Pointing.RIGHT, 30)
-                .withItem(new ItemStack(Items.BLUE_DYE));
+                .withItem(new ItemStack(Items.DYE.blue()));
         scene.idle(7);
         scene.world().replaceBlocks(util.select().fromTo(2, 2, 3, 2, 4, 3), SimBlocks.DYED_SYMMETRIC_SAILS.get(DyeColor.BLUE)
                 .getDefaultState()

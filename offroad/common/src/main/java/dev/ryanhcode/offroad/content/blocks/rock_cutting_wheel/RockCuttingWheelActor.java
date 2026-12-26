@@ -2,8 +2,11 @@ package dev.ryanhcode.offroad.content.blocks.rock_cutting_wheel;
 
 import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
 import com.simibubi.create.content.contraptions.behaviour.MovementContext;
+import com.simibubi.create.content.contraptions.render.ActorVisual;
 import com.simibubi.create.content.contraptions.render.ContraptionMatrices;
 import com.simibubi.create.foundation.virtualWorld.VirtualRenderWorld;
+import dev.engine_room.flywheel.api.visualization.VisualizationContext;
+import org.jspecify.annotations.Nullable;
 import dev.ryanhcode.offroad.content.blocks.borehead_bearing.BoreheadBearingBlockEntity;
 import dev.ryanhcode.offroad.content.entities.BoreheadContraptionEntity;
 import dev.ryanhcode.sable.Sable;
@@ -164,6 +167,15 @@ public class RockCuttingWheelActor implements MovementBehaviour {
         }
 
         RockCuttingWheelRenderer.renderInContraption(context, renderWorld, matrices, buffer);
+    }
+
+    @Override
+    public @Nullable ActorVisual createVisual(final VisualizationContext visualizationContext, final VirtualRenderWorld simulationWorld, final MovementContext context) {
+        if (context.temporaryData == null) {
+            context.temporaryData = LerpedFloat.angular();
+        }
+
+        return new RockCuttingWheelActorVisual(visualizationContext, simulationWorld, context);
     }
 
     @Override

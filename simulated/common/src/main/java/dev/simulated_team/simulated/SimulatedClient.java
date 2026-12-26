@@ -9,7 +9,9 @@ import dev.simulated_team.simulated.content.physics_staff.PhysicsStaffClientHand
 import dev.simulated_team.simulated.index.SimBlocks;
 import dev.simulated_team.simulated.index.SimPartialModels;
 import dev.simulated_team.simulated.index.SimResourceManagers;
+import dev.simulated_team.simulated.index.ponder.SimPonderPlugin;
 import net.createmod.catnip.render.SuperByteBufferCache;
+import net.createmod.ponder.foundation.PonderIndex;
 
 public class SimulatedClient {
 
@@ -22,6 +24,8 @@ public class SimulatedClient {
         BlockPropertiesTooltip.init();
         SimResourceManagers.init();
         registerRadialWrenchMenuBlacklist();
+
+        PonderIndex.addPlugin(new SimPonderPlugin());
 
         SuperByteBufferCache.getInstance().registerCompartment(SteeringWheelRenderer.STEERING_WHEEL);
     }

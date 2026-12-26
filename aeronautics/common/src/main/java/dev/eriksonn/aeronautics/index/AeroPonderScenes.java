@@ -57,7 +57,7 @@ public class AeroPonderScenes {
     private static ItemProviderEntry<Item, Item> aeroItemProvider(final String id) {
         return new ItemProviderEntry<>(
                 Aeronautics.getRegistrate(),
-                DeferredHolder.create(ResourceKey.create(Registries.ITEM, Aeronautics.path(id)))
+                DeferredHolder.create(Registries.ITEM, Aeronautics.path(id))
         );
     }
 }

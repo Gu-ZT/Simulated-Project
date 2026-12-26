@@ -12,32 +12,15 @@ java {
     withSourcesJar()
 }
 
-// Milestone 1 exclusions (Flywheel visuals, Ponder 3D scenes/mixins, unavailable 26.4.1 optional compats)
+// Deferred exclusions (Veil/1.21.1 custom renderer mixins, unavailable 26.4.1 optional compats, legacy Create datagen)
 tasks.withType(JavaCompile).configureEach {
-    exclude '**/*Visual.java'
-    exclude '**/ponder/**'
-    exclude '**/*PonderScenes.java'
-    exclude '**/*PonderTags.java'
-    exclude '**/*PonderPlugin.java'
-    exclude '**/mixin/ponder/**'
-    exclude '**/mixin/new_ponder/**'
-    exclude '**/mixin/levitite/PonderUIMixin.java'
-    exclude '**/mixin/linked_typewriter/PonderTooltipHandlerMixin.java'
-    exclude '**/mixin/accessor/ParrotElementAccessor.java'
-    exclude '**/mixin/accessor/WorldSectionElementAccessor.java'
     exclude '**/mixin/accessor/CreateBlockEntityBuilderAccessor.java'
-    exclude '**/mixin/diagram/VisualizationManagerImplMixin.java'
-    exclude '**/mixin/diagram/VisualManagerImplMixin.java'
     exclude '**/mixin/diagram/VanillaSubLevelRenderDispatcherMixin.java'
     exclude '**/mixin/diagram/LightTextureMixin.java'
     exclude '**/mixin/end_sea/VanillaSubLevelRenderDispatcherMixin.java'
     exclude '**/mixin/end_sea/LevelRendererMixin.java'
-    exclude '**/mixin/harvesters/SableHarvesterTickerMixin.java'
     exclude '**/mixin/levitite/VanillaChunkedSubLevelRenderDataMixin.java'
     exclude '**/registrate/neoforge/SimBlockEntityBuilderImpl.java'
-    exclude '**/mixin_interface/ponder/**'
-    exclude '**/mixin_interface/diagram/VisualizationManagerExtension.java'
-    exclude '**/mixin_interface/diagram/VisualManagerExtension.java'
     exclude '**/compat/computercraft/**'
     exclude '**/compat/naturescompass/**'
     exclude '**/compat/explorerscompass/**'

@@ -105,7 +105,7 @@ public class SimPonderScenes {
     private static ItemProviderEntry<Item, Item> vanillaItemProvider(final String id) {
         return new ItemProviderEntry<>(
                 Simulated.getRegistrate(),
-                DeferredHolder.create(ResourceKey.create(Registries.ITEM, Identifier.withDefaultNamespace(id)))
+                DeferredHolder.create(Registries.ITEM, Identifier.withDefaultNamespace(id))
         );
     }
 }
