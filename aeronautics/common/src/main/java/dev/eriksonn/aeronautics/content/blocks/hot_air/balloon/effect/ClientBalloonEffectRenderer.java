@@ -3,10 +3,12 @@ package dev.eriksonn.aeronautics.content.blocks.hot_air.balloon.effect;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.eriksonn.aeronautics.Aeronautics;
+import dev.eriksonn.aeronautics.config.AeroConfig;
 import dev.eriksonn.aeronautics.content.blocks.hot_air.BlockEntityLiftingGasProvider;
 import dev.eriksonn.aeronautics.content.blocks.hot_air.balloon.Balloon;
-import dev.eriksonn.aeronautics.content.blocks.hot_air.balloon.map.BalloonMap;
 import dev.eriksonn.aeronautics.content.blocks.hot_air.balloon.ClientBalloon;
+import dev.eriksonn.aeronautics.content.blocks.hot_air.balloon.map.BalloonMap;
+import foundry.veil.Veil;
 import foundry.veil.api.client.render.VeilRenderSystem;
 import foundry.veil.api.client.render.framebuffer.AdvancedFbo;
 import foundry.veil.api.client.render.post.PostPipeline;
@@ -14,6 +16,7 @@ import foundry.veil.api.client.render.post.PostProcessingManager;
 import foundry.veil.api.client.render.shader.program.ShaderProgram;
 import foundry.veil.api.client.render.shader.uniform.ShaderUniformAccess;
 import foundry.veil.api.event.VeilRenderLevelStageEvent;
+import net.irisshaders.iris.Iris;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
@@ -42,6 +45,12 @@ public class ClientBalloonEffectRenderer {
                                           final Matrix4fc projectionMatrix,
                                           final int renderTick) {
         if (stage != VeilRenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS) {
+            return;
+        }
+
+        final boolean shadersActive = Veil.IRIS && Iris.isPackInUseQuick();
+        if (!AeroConfig.client().enableHotAirRendering.get() || shadersActive) {
+            freeFbo();
             return;
         }
 

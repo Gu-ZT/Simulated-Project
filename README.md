@@ -1,4 +1,5 @@
 ![banner](./images/banner.png)
+
 <div>
     <h1 align="center" style="display: block; margin-bottom: 10px;">The Simulated Project
         <div>
@@ -8,10 +9,15 @@
             <a href="https://modrinth.com/project/create-aeronautics">
                 <img src="https://img.shields.io/modrinth/dt/create-aeronautics?logo=modrinth&amp;label=&amp;suffix=%20&amp;style=flat&amp;color=242629&amp;labelColor=5CA424&amp;logoColor=1C1C1C" alt="Modrinth Download"/>
             </a>
+            <a href="https://www.curseforge.com/minecraft/mc-mods/create-aeronautics">
+                <img src="https://img.shields.io/curseforge/dt/676721?logo=curseforge&amp;label=&amp;suffix=%20&amp;style=flat&amp;color=242629&amp;labelColor=F16436&amp;logoColor=1C1C1C" alt="CurseForge Download"/>
+            </a>
         </div>
     </h1>
     <p>
         A suite of mods extending Create with physics-based contraptions. Our aim with these mods is to provide a cohesive and seamless way to interact with physics objects in Minecraft. Planes, cars, and weird insect machines are all made fully possible using Create Simulated!
+        
+Crowdin: https://crowdin.com/project/create-aeronautics
     </p>
     <h1></h1>
     <div>

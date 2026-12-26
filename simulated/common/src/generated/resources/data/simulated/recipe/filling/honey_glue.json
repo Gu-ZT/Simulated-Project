@@ -2,12 +2,12 @@
   "type": "create:filling",
   "ingredients": [
     {
-      "item": "create:iron_sheet"
+      "tag": "c:plates/iron"
     },
     {
-      "type": "neoforge:single",
+      "type": "neoforge:tag",
       "amount": 500,
-      "fluid": "create:honey"
+      "tag": "c:honey"
     }
   ],
   "results": [

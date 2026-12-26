@@ -29,11 +29,15 @@ public class SimTags {
     }
 
     public static class Blocks {
+        public static final TagKey<Block> AIRTIGHT = create("aeronautics", "airtight");
+
         public static final TagKey<Block> SUPER_LIGHT = create("sable", "super_light");
+        public static final TagKey<Block> QUARTER_VOLUME = create("sable", "quarter_volume");
         public static final TagKey<Block> LIGHT = create("sable", "light");
         public static final TagKey<Block> DIODE = create("sable", "diode");
 
-        public static final TagKey<Block> AIRTIGHT = create("airtight");
+        public static final TagKey<Block> NON_MOVABLE = create("non_movable");
+
         public static final TagKey<Block> NAMEPLATE_BLOCKS = create("nameplate_blocks");
         public static final TagKey<Block> SYMMETRIC_SAILS = create("symmetric_sails");
         public static final TagKey<Block> HANDLES = create("handles");
@@ -49,6 +53,8 @@ public class SimTags {
         }
         private static void genBlockTags(final RegistrateTagsProvider<Block> provIn) {
             final TagGen.CreateTagsProvider<Block> prov = new TagGen.CreateTagsProvider<>(provIn, Block::builtInRegistryHolder);
+            prov.tag(Blocks.NON_MOVABLE);
+
             prov.tag(SimTags.Blocks.SUPER_LIGHT).addTag(SimTags.Blocks.NAMEPLATE_BLOCKS);
             prov.tag(SimTags.Blocks.SUPER_LIGHT).addTag(HANDLES);
             prov.tag(AllTags.AllBlockTags.BRITTLE.tag).addTag(HANDLES);
@@ -78,6 +84,10 @@ public class SimTags {
             return TagKey.create(Registries.ITEM, Simulated.path(path));
         }
 
+        public static TagKey<Item> dyesTag(DyeColor dyeColor) {
+            return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "dyes/" + dyeColor.getName()));
+        }
+
         public static void addGenerators() {
             Simulated.getRegistrate().addDataGenerator(ProviderType.ITEM_TAGS, Items::genItemTags);
         }
@@ -87,6 +97,8 @@ public class SimTags {
             prov.tag(ROTATE_WITH_NAV_ARROW)
                     .add(COMPASS, RECOVERY_COMPASS)
                     .addOptional(ResourceLocation.fromNamespaceAndPath("naturescompass", "naturescompass"));
+            prov.tag(ROTATE_WITH_NAV_ARROW)
+                    .addOptional(ResourceLocation.fromNamespaceAndPath("explorerscompass", "explorerscompass"));
             prov.tag(DESTROYS_ROPE)
                     .add(SHEARS)
                     .add(AllItems.WRENCH.asItem());

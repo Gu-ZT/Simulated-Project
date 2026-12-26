@@ -1,6 +1,5 @@
 {
   "values": [
-    "simulated:physics_assembler",
     "simulated:swivel_bearing",
     "simulated:laser_pointer",
     "simulated:velocity_sensor",
@@ -9,7 +8,6 @@
     "simulated:navigation_table",
     "simulated:optical_sensor",
     "simulated:analog_transmission",
-    "simulated:steering_wheel",
     "simulated:throttle_lever",
     "simulated:linked_typewriter",
     "simulated:directional_linked_receiver",

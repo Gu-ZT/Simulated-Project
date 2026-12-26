@@ -15,10 +15,6 @@ version = project.mod_version
 group = modProps.group
 description = modProps.description
 
-if (System.getenv('BUILD_NUMBER') != null) {
-    version += "-" + System.getenv('BUILD_NUMBER')
-}
-
 base {
     archivesName = "create-aeronautics-bundled-${minecraft_version}"
 }
@@ -68,7 +64,7 @@ processResources {
             'description'                  : project.description,
             'neoforge_version'             : neoforge_version,
             'neoforge_loader_version_range': neoforge_loader_version_range,
-            'sable_mod_version'            : sable_mod_version,
+            'sable_mod_version_range'            : sable_mod_version_range,
             'create_mod_version'           : create_mod_version,
             'flywheel_mod_version'         : flywheel_mod_version,
             'credits'                      : credits,
@@ -103,6 +99,19 @@ publishMods {
     displayName = "$mod_name $project.version for mc$minecraft_version"
     modLoaders.add("neoforge")
 
+    curseforge {
+        accessToken = providers.environmentVariable("CURSEFORGE_API_KEY")
+        projectId = "676721"
+        projectSlug = "create-aeronautics"
+        minecraftVersions.add(minecraft_version)
+
+        clientRequired = true
+        serverRequired = true
+
+        requires("create")
+        requires("sable")
+    }
+
     modrinth {
         accessToken = providers.environmentVariable("MODRINTH_TOKEN")
         projectId = "oWaK0Q19"
@@ -110,5 +119,21 @@ publishMods {
 
         requires("create")
         requires("sable")
+    }
+
+    discord {
+        webhookUrl = providers.environmentVariable("DISCORD_WEBHOOK")
+
+        avatarUrl = "https://cdn.modrinth.com/data/oWaK0Q19/f66b5589924884ffd81acb27f3ccb775867a962e_96.webp"
+        username = "Create Aeronautics Updates"
+
+        def modrinthLink = "https://modrinth.com/mod/create-aeronautics"
+        def curseForgeLink = "<https://www.curseforge.com/minecraft/mc-mods/create-aeronautics>"
+
+        setPlatforms(publishMods.platforms.modrinth)
+
+        content = changelog.map {
+            "# Create Aeronautics release $project.version \n$it\nModrinth: $modrinthLink\nCurseForge: $curseForgeLink"
+        }
     }
 }
