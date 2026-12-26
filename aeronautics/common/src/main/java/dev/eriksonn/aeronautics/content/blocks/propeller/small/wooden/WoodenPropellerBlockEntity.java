@@ -13,12 +13,12 @@ public class WoodenPropellerBlockEntity extends BasePropellerBlockEntity {
 
     @Override
     public double getConfigThrust() {
-        return AeroConfig.server().physics.woodenPropellerThrust.get();
+        return AeroConfig.server().physics.woodenPropellerThrust;
     }
 
     @Override
     public double getConfigAirflow() {
-        return AeroConfig.server().physics.woodenPropellerAirflow.get();
+        return AeroConfig.server().physics.woodenPropellerAirflow;
     }
 
     @Override

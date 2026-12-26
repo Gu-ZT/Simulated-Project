@@ -3,7 +3,8 @@ package dev.simulated_team.simulated.network.packets.end_sea;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.end_sea.EndSeaPhysics;
 import dev.simulated_team.simulated.content.end_sea.EndSeaPhysicsData;
-import foundry.veil.api.network.handler.ClientPacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IClientboundPacket;
+import net.minecraft.world.entity.player.Player;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.codec.StreamCodec;
@@ -12,7 +13,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import java.util.ArrayList;
 import java.util.List;
 
-public record ClientboundEndSeaPacket(List<EndSeaPhysics> physics) implements CustomPacketPayload {
+public record ClientboundEndSeaPacket(List<EndSeaPhysics> physics) implements IClientboundPacket {
     public static final Type<ClientboundEndSeaPacket> TYPE = new CustomPacketPayload.Type<>(Simulated.path("end_sea"));
 
     public static final StreamCodec<ByteBuf, ClientboundEndSeaPacket> CODEC = StreamCodec.of((buf, value) -> value.write(buf), ClientboundEndSeaPacket::read);
@@ -33,7 +34,8 @@ public record ClientboundEndSeaPacket(List<EndSeaPhysics> physics) implements Cu
         }
     }
 
-    public void handle(final ClientPacketContext context) {
+    @Override
+    public void handleOnClient(final Player _rawPlayer) {
         Minecraft.getInstance().execute(() -> EndSeaPhysicsData.handleDataPacket(this));
     }
 

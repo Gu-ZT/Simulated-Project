@@ -107,7 +107,7 @@ public class ModulatingLinkedReceiverBlockEntity extends AbstractLinkedReceiverB
         this.distanceToClosest = compound.getDouble("DistanceToClosest");
 
         if (!clientPacket ||
-                !(Minecraft.getInstance().screen instanceof final ModulatingLinkedReceiverScreen screen) ||
+                !(Minecraft.getInstance().gui.screen() instanceof final ModulatingLinkedReceiverScreen screen) ||
                 !screen.isThisBlock(this.getBlockPos())) {
             this.minRange = compound.getInt("MinRange");
             this.maxRange = compound.getInt("MaxRange");

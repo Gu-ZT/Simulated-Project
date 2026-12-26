@@ -3,14 +3,15 @@ package dev.eriksonn.aeronautics.index;
 import dev.eriksonn.aeronautics.Aeronautics;
 import dev.eriksonn.aeronautics.content.components.Converter;
 import dev.eriksonn.aeronautics.content.components.Levitating;
-import foundry.veil.platform.registry.RegistrationProvider;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.function.UnaryOperator;
 
 public class AeroDataComponents {
-	private static final RegistrationProvider<DataComponentType<?>> REGISTRY = RegistrationProvider.get(Registries.DATA_COMPONENT_TYPE, Aeronautics.MOD_ID);
+	private static final DeferredRegister<DataComponentType<?>> REGISTRY = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, Aeronautics.MOD_ID);
 
 	public static final DataComponentType<Levitating> LEVITATING = create("levitating",
 			builder -> builder.persistent(Levitating.CODEC));
@@ -25,7 +26,10 @@ public class AeroDataComponents {
 	}
 
 	public static void init() {
+	}
 
+	public static void register(final IEventBus modEventBus) {
+		REGISTRY.register(modEventBus);
 	}
 
 }

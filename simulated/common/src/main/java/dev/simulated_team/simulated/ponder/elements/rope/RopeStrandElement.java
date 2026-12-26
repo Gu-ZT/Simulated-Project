@@ -16,10 +16,10 @@ import net.createmod.ponder.api.element.AnimatedSceneElement;
 import net.createmod.ponder.api.level.PonderLevel;
 import net.createmod.ponder.foundation.PonderScene;
 import net.createmod.ponder.foundation.element.AnimatedSceneElementBase;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -75,7 +75,7 @@ public class RopeStrandElement extends AnimatedSceneElementBase implements Anima
     }
 
     @Override
-    protected void renderLast(final PonderLevel world, final MultiBufferSource buffer, final GuiGraphics graphics, final float fade, final float pt) {
+    protected void renderLast(final PonderLevel world, final MultiBufferSource buffer, final GuiGraphicsExtractor graphics, final float fade, final float pt) {
         final SuperByteBuffer middle = CachedBuffers.partialFacing(SimPartialModels.ROPE, AllBlocks.ROPE.getDefaultState(), Direction.NORTH);
         final SuperByteBuffer knot = CachedBuffers.partialFacing(SimPartialModels.ROPE_KNOT, AllBlocks.ROPE.getDefaultState(), Direction.NORTH);
         final VertexConsumer vb = buffer.getBuffer(RenderType.solid());
@@ -96,7 +96,7 @@ public class RopeStrandElement extends AnimatedSceneElementBase implements Anima
             final Vector3d pos = currentPose.start.lerp(currentPose.end, Math.max(0, t), currentPos);
 
             final double y = Math.pow(t - .5, 2) * 4;
-            pos.sub(0, Mth.clamp(1.0 - y, 0, 1) * currentPose.sog, 0);
+            pos.sub(0, Math.clamp(1.0 - y, 0, 1) * currentPose.sog, 0);
 
              pos.set(pos.x, Math.max(pos.y, currentPose.floorHeight), pos.z);
 

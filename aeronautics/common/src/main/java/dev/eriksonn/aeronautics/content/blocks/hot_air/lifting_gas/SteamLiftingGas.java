@@ -22,7 +22,7 @@ public class SteamLiftingGas implements LiftingGasType {
 
     @Override
     public double getLiftStrength() {
-        return AeroConfig.server().physics.steamStrength.get();
+        return AeroConfig.server().physics.steamStrength;
     }
 
     @Override

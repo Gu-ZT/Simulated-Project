@@ -70,12 +70,12 @@ public class RopeWinchBlockEntity extends KineticBlockEntity implements RopeStra
         final ServerRopeStrand strand = this.ropeHolder.getOwnedStrand();
         final boolean hasRope = strand != null;
 
-        if (this.level.isClientSide) {
+        if (this.level.isClientSide()) {
             this.invalidateRenderBoundingBox();
             this.clientAngle.setValue(this.clientAngle.getValue() + this.getMovementSpeed());
         }
 
-        if (!this.level.isClientSide && hasRope && this.ropeHolder.ownsRope()) {
+        if (!this.level.isClientSide() && hasRope && this.ropeHolder.ownsRope()) {
             this.updateRopeStrandExtension(strand);
         }
 
@@ -97,7 +97,7 @@ public class RopeWinchBlockEntity extends KineticBlockEntity implements RopeStra
         final double desiredExtension = strand.getExtension() + (strand.getPoints().size() - 2) * ServerRopeStrand.SEGMENT_LENGTH;
         final double currentExtension = strand.getCurrentExtension();
 
-        this.stretched = currentExtension > desiredExtension * (1.0 + (config.maxRopeStretchAllowed.get() / 100.0));
+        this.stretched = currentExtension > desiredExtension * (1.0 + (config.maxRopeStretchAllowed / 100.0));
         if (this.stretched) {
             if (!this.stretchedLastTick) {
                 this.effects.triggerOverStressedEffect();
@@ -112,7 +112,7 @@ public class RopeWinchBlockEntity extends KineticBlockEntity implements RopeStra
         }
         this.stretchedLastTick = this.stretched;
 
-        if (currentExtension > config.maxRopeRange.get()) {
+        if (currentExtension > config.maxRopeRange) {
             movementSpeed = Math.min(0.0f, movementSpeed);
         }
 
@@ -166,7 +166,7 @@ public class RopeWinchBlockEntity extends KineticBlockEntity implements RopeStra
     }
 
     public float getMovementSpeed() {
-        return Mth.clamp(convertToLinear(this.getSpeed()), -.49f, .49f);
+        return Math.clamp(convertToLinear(this.getSpeed()), -.49f, .49f);
     }
 
     @Override
@@ -181,7 +181,7 @@ public class RopeWinchBlockEntity extends KineticBlockEntity implements RopeStra
 
     @Override
     public int getMaxValue() {
-        return (int) SimConfigService.INSTANCE.server().blocks.maxRopeRange.getF();
+        return (int) SimConfigService.INSTANCE.server().blocks.maxRopeRange;
     }
 
     @Override

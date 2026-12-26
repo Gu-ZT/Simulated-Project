@@ -22,7 +22,7 @@ import dev.simulated_team.simulated.index.SimStats;
 import dev.simulated_team.simulated.network.packets.contraption_diagram.DiagramDataPacket;
 import dev.simulated_team.simulated.network.packets.contraption_diagram.DiagramOpenPacket;
 import dev.simulated_team.simulated.util.SimColors;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -58,7 +58,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -142,7 +142,7 @@ public class DiagramEntity extends HangingEntity implements ISyncPersistentData,
             final DiagramDataPacket dataPacket = makeDiagramDataPacket(ticket.subLevel());
 
             for (final var player : ticket.players()) {
-                VeilPacketManager.player(player).sendPacket(dataPacket);
+                SimPacketManager.player(player).sendPacket(dataPacket);
             }
 
             subLevel.enableIndividualQueuedForcesTracking(false);
@@ -415,7 +415,7 @@ public class DiagramEntity extends HangingEntity implements ISyncPersistentData,
     @Override
     public InteractionResult interactAt(final Player player, final Vec3 vec, final InteractionHand hand) {
 
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             final SubLevel subLevel = Sable.HELPER.getContaining(this);
 
             if (subLevel == null) {
@@ -426,7 +426,7 @@ public class DiagramEntity extends HangingEntity implements ISyncPersistentData,
 
             if (subLevel != null) {
                 DiagramEntity.queueDiagramDataFor(subLevel, ((ServerPlayer) player));
-                VeilPacketManager.player((ServerPlayer) player).sendPacket(new DiagramOpenPacket(this.getId(), this.config));
+                SimPacketManager.player((ServerPlayer) player).sendPacket(new DiagramOpenPacket(this.getId(), this.config));
                 SimStats.INTERACT_WITH_CONTRAPTION_DIAGRAM.awardTo(player);
                 SimAdvancements.MEASURE_ONCE_BUILD_TWICE.awardTo(player);
             }

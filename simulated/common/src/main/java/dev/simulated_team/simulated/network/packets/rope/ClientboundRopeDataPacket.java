@@ -4,7 +4,8 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import dev.ryanhcode.sable.util.SableBufferUtils;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.blocks.rope.RopeStrandHolderBehavior;
-import foundry.veil.api.network.handler.ClientPacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IClientboundPacket;
+import net.minecraft.world.entity.player.Player;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -23,9 +24,9 @@ import java.util.UUID;
 public record ClientboundRopeDataPacket(int interpolationTick, BlockPos ownerPos,
                                         UUID uuid, List<Vector3d> points,
                                         @Nullable BlockPos startAttachmentPos,
-                                        @Nullable BlockPos endAttachmentPos) implements CustomPacketPayload {
+                                        @Nullable BlockPos endAttachmentPos) implements IClientboundPacket {
     public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundRopeDataPacket> CODEC = StreamCodec.of((buf, value) -> value.write(buf), ClientboundRopeDataPacket::read);
-    public static Type<ClientboundRopeDataPacket> TYPE = new Type<>(Simulated.path("rope_data"));
+    public static final Type<ClientboundRopeDataPacket> TYPE = new Type<>(Simulated.path("rope_data"));
 
     private static ClientboundRopeDataPacket read(final RegistryFriendlyByteBuf buf) {
         final int interpolationTick = buf.readInt();
@@ -65,8 +66,9 @@ public record ClientboundRopeDataPacket(int interpolationTick, BlockPos ownerPos
         }
     }
 
-    public void handle(final ClientPacketContext context) {
-        final LocalPlayer player = context.player();
+    @Override
+    public void handleOnClient(final Player _rawPlayer) {
+        final LocalPlayer player = _rawPlayer;
         final Level level = player.level();
 
         final BlockEntity blockEntity = level.getBlockEntity(this.ownerPos);

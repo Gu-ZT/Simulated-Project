@@ -1,8 +1,8 @@
 package dev.simulated_team.simulated.registrate.simulated_tab;
 
-import com.tterrag.registrate.builders.BlockBuilder;
-import com.tterrag.registrate.builders.ItemBuilder;
-import com.tterrag.registrate.util.nullness.NonNullUnaryOperator;
+import dev.anvilcraft.lib.v2.registrum.builders.BlockBuilder;
+import dev.anvilcraft.lib.v2.registrum.builders.ItemBuilder;
+import dev.anvilcraft.lib.v2.util.nullness.NonNullUnaryOperator;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;

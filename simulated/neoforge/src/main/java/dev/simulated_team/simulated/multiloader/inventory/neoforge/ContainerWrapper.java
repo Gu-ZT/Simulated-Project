@@ -2,49 +2,85 @@ package dev.simulated_team.simulated.multiloader.inventory.neoforge;
 
 import dev.simulated_team.simulated.multiloader.inventory.AbstractContainer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import org.jetbrains.annotations.NotNull;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
-public class ContainerWrapper<T extends AbstractContainer> implements IItemHandlerModifiable {
+import java.util.ArrayList;
+import java.util.List;
 
-    private final  T container;
+public class ContainerWrapper<T extends AbstractContainer> implements ResourceHandler<ItemResource> {
+
+    private final T container;
+    private final SnapshotJournal<List<ItemStack>> journal = new SnapshotJournal<>() {
+        @Override
+        protected List<ItemStack> createSnapshot() {
+            final int size = container.getContainerSize();
+            final List<ItemStack> copy = new ArrayList<>(size);
+            for (int i = 0; i < size; i++) {
+                copy.add(container.getItem(i).copy());
+            }
+            return copy;
+        }
+
+        @Override
+        protected void revertToSnapshot(final List<ItemStack> snapshot) {
+            for (int i = 0; i < snapshot.size() && i < container.getContainerSize(); i++) {
+                container.setItem(i, snapshot.get(i));
+            }
+        }
+    };
 
     public ContainerWrapper(final T container) {
         this.container = container;
     }
 
     @Override
-    public @NotNull ItemStack insertItem(final int slot, @NotNull final ItemStack stack, final boolean simulate) {
-        return this.container.insertSlot(stack, slot, simulate);
-    }
-
-    @Override
-    public @NotNull ItemStack extractItem(final int slot, final int maxSize, final boolean simulate) {
-        return this.container.extractSlot(slot, maxSize, simulate);
-    }
-
-    @Override
-    public void setStackInSlot(final int i, @NotNull final ItemStack arg) {
-        this.container.setItem(i, arg);
-    }
-
-    @Override
-    public int getSlots() {
+    public int size() {
         return this.container.getContainerSize();
     }
 
     @Override
-    public @NotNull ItemStack getStackInSlot(final int i) {
-        return this.container.getItem(i);
+    public ItemResource getResource(final int index) {
+        final ItemStack stack = this.container.getItem(index);
+        return stack.isEmpty() ? ItemResource.EMPTY : ItemResource.of(stack);
     }
 
     @Override
-    public int getSlotLimit(final int i) {
-        return this.container.getMaxStackSize();
+    public long getAmountAsLong(final int index) {
+        return this.container.getItem(index).getCount();
     }
 
     @Override
-    public boolean isItemValid(final int i, @NotNull final ItemStack arg) {
-        return true;
+    public long getCapacityAsLong(final int index, final ItemResource resource) {
+        return Math.min(this.container.getMaxStackSize(), resource.isEmpty() ? 64 : resource.getMaxStackSize());
+    }
+
+    @Override
+    public boolean isValid(final int index, final ItemResource resource) {
+        return !resource.isEmpty();
+    }
+
+    @Override
+    public int insert(final int index, final ItemResource resource, final int amount, final TransactionContext transaction) {
+        if (resource.isEmpty() || amount <= 0) {
+            return 0;
+        }
+        this.journal.updateSnapshots(transaction);
+        final ItemStack remainder = this.container.insertSlot(resource.toStack(amount), index, false);
+        return amount - remainder.getCount();
+    }
+
+    @Override
+    public int extract(final int index, final ItemResource resource, final int amount, final TransactionContext transaction) {
+        if (resource.isEmpty() || amount <= 0) {
+            return 0;
+        }
+        if (!getResource(index).equals(resource)) {
+            return 0;
+        }
+        this.journal.updateSnapshots(transaction);
+        return this.container.extractSlot(index, amount, false).getCount();
     }
 }

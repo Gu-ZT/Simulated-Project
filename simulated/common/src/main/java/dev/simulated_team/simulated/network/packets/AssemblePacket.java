@@ -3,7 +3,8 @@ package dev.simulated_team.simulated.network.packets;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.blocks.physics_assembler.PhysicsAssemblerBlockEntity;
 import dev.simulated_team.simulated.index.SimStats;
-import foundry.veil.api.network.handler.ServerPacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IServerboundPacket;
+import net.minecraft.world.entity.player.Player;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.StreamCodec;
@@ -11,7 +12,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
-public record AssemblePacket(BlockPos pos) implements CustomPacketPayload {
+public record AssemblePacket(BlockPos pos) implements IServerboundPacket {
     public static final Type<AssemblePacket> TYPE = new Type<>(Simulated.path("assemble"));
 
     public static final StreamCodec<ByteBuf, AssemblePacket> CODEC = StreamCodec.composite(
@@ -23,14 +24,15 @@ public record AssemblePacket(BlockPos pos) implements CustomPacketPayload {
         return TYPE;
     }
 
-    public void handle(final ServerPacketContext context) {
-        final ServerPlayer player = context.player();
-        final ServerLevel level = player.serverLevel();
+    @Override
+    public void handleOnServer(final Player _rawPlayer) {
+        final ServerPlayer player = ((ServerPlayer) _rawPlayer);
+        final ServerLevel level = (ServerLevel) player.level();
 
         if (player.canInteractWithBlock(this.pos, 4) &&
                 level.getBlockEntity(this.pos) instanceof final PhysicsAssemblerBlockEntity assembler) {
             assembler.assembleOrDisassemble();
-            SimStats.INTERACT_WITH_ASSEMBLER.awardTo(context.player());
+            SimStats.INTERACT_WITH_ASSEMBLER.awardTo(((ServerPlayer) _rawPlayer));
         }
     }
 }

@@ -1,5 +1,7 @@
 package dev.simulated_team.simulated.content.blocks.portable_engine;
 
+import net.minecraft.util.LightCoordsUtil;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.AllPartialModels;
@@ -10,9 +12,8 @@ import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -58,12 +59,12 @@ public class PortableEngineRenderer extends KineticBlockEntityRenderer<PortableE
             final VertexConsumer translucent = buffer.getBuffer(RenderType.translucent());
             engineParts = be.isSuperHeated() ? SimPartialModels.ENGINE_PARTS_SUPERHEATED : SimPartialModels.ENGINE_PARTS_HEATED;
 
-            this.renderPipes(be, partialTicks, ms, LightTexture.FULL_BRIGHT, blockState, direction, translucent, (int) (visualStrength * 255), engineParts, true);
+            this.renderPipes(be, partialTicks, ms, LightCoordsUtil.FULL_BRIGHT, blockState, direction, translucent, (int) (visualStrength * 255), engineParts, true);
         }
 
         if (lit) {
             final VertexConsumer translucent = buffer.getBuffer(RenderType.translucent());
-            this.renderHatch(be, partialTicks, ms, LightTexture.FULL_BRIGHT, blockState, direction, translucent, (int) (hatchOpenProgress * 255), engineParts, lit, true);
+            this.renderHatch(be, partialTicks, ms, LightCoordsUtil.FULL_BRIGHT, blockState, direction, translucent, (int) (hatchOpenProgress * 255), engineParts, lit, true);
         }
     }
 

@@ -16,7 +16,7 @@ import dev.simulated_team.simulated.network.packets.physics_staff.PhysicsStaffDr
 import dev.simulated_team.simulated.service.SimConfigService;
 import dev.simulated_team.simulated.util.SimDistUtil;
 import dev.simulated_team.simulated.util.click_interactions.InteractCallback;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -45,7 +45,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.*;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.lang.Math;
 import java.util.List;
@@ -82,7 +82,7 @@ public class PhysicsStaffClientHandler {
 
     public static Vec3 getStaffFocusPos(final Player player, final boolean mainHand, final float pt) {
         final Minecraft minecraft = Minecraft.getInstance();
-        final Camera camera = minecraft.gameRenderer.getMainCamera();
+        final Camera camera = minecraft.gameRenderer.mainCamera();
 
         if (player.isLocalPlayer() && !camera.isDetached()) {
             final Vec3 savedPos = PhysicsStaffItemRenderer.getFirstPersonFocusPos(pt)
@@ -196,7 +196,7 @@ public class PhysicsStaffClientHandler {
     }
 
     private void lockSubLevel(final SubLevel subLevel, final Vec3 hitLocation, final LocalPlayer player, final InteractionHand hand) {
-        VeilPacketManager.server().sendPacket(new PhysicsStaffActionPacket(PhysicsStaffAction.LOCK, subLevel.getUniqueId(), JOMLConversion.toJOML(hitLocation)));
+        SimPacketManager.server().sendPacket(new PhysicsStaffActionPacket(PhysicsStaffAction.LOCK, subLevel.getUniqueId(), JOMLConversion.toJOML(hitLocation)));
 
         final SoundEvent soundEvent = this.isLocked(subLevel) ? SimSoundEvents.STAFF_UNLOCK.event() : SimSoundEvents.STAFF_LOCK.event();
         player.playSound(soundEvent);
@@ -332,7 +332,7 @@ public class PhysicsStaffClientHandler {
 
         final Vec3 goalPosition = player.getLookAngle().scale(session.distance);
 
-        VeilPacketManager.server().sendPacket(new PhysicsStaffDragPacket(
+        SimPacketManager.server().sendPacket(new PhysicsStaffDragPacket(
                 session.dragSubLevel.getUniqueId(),
                 JOMLConversion.toJOML(goalPosition),
                 session.dragLocalAnchor,
@@ -344,7 +344,7 @@ public class PhysicsStaffClientHandler {
         final ClientDragSession session = this.dragSession;
         assert session != null;
 
-        VeilPacketManager.server().sendPacket(new PhysicsStaffActionPacket(PhysicsStaffAction.STOP_DRAG, session.dragSubLevel.getUniqueId(), session.dragLocalAnchor));
+        SimPacketManager.server().sendPacket(new PhysicsStaffActionPacket(PhysicsStaffAction.STOP_DRAG, session.dragSubLevel.getUniqueId(), session.dragLocalAnchor));
         this.dragSession = null;
         this.state = State.PASSIVE;
 
@@ -358,7 +358,7 @@ public class PhysicsStaffClientHandler {
         final SuperRenderTypeBuffer buffer = DefaultSuperRenderTypeBuffer.getInstance();
         final float pt = AnimationTickHolder.getPartialTicks();
         final Minecraft client = Minecraft.getInstance();
-        final Vec3 camera = client.gameRenderer.getMainCamera().getPosition();
+        final Vec3 camera = client.gameRenderer.mainCamera().getPosition();
 
         this.beams.forEach((uuid, beam) -> {
             final Player player = client.level.getPlayerByUUID(uuid);
@@ -530,7 +530,7 @@ public class PhysicsStaffClientHandler {
 
         @Override
         public Result onAttack(final int modifiers, final int action, final KeyMapping leftKey) {
-            if (SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER.holdingStaff && action == GLFW.GLFW_PRESS) {
+            if (SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER.holdingStaff && action == InputConstants.PRESS) {
                 SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER.onItemPunched();
                 return new Result(true);
             }
@@ -540,7 +540,7 @@ public class PhysicsStaffClientHandler {
 
         @Override
         public Result onUse(final int modifiers, final int action, final KeyMapping rightKey) {
-            if (SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER.holdingStaff && action == GLFW.GLFW_PRESS) {
+            if (SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER.holdingStaff && action == InputConstants.PRESS) {
                 SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER.onItemUsed(PhysicsStaffAction.START_DRAG);
                 return new Result(true);
             }
@@ -560,7 +560,7 @@ public class PhysicsStaffClientHandler {
                 final Quaterniond orientation = handler.dragSession.dragOrientation();
 
                 final SimItemConfigs config = SimConfigService.INSTANCE.client().itemConfig;
-                final double rotationSensitivity = config.physicsStaffRotateSensitivity.get();
+                final double rotationSensitivity = config.physicsStaffRotateSensitivity;
 
                 final double yawChange = Math.toRadians(yaw) * rotationSensitivity;
                 orientation.rotateLocalY(yawChange);
@@ -578,12 +578,12 @@ public class PhysicsStaffClientHandler {
             final ClientDragSession dragSession = handler.dragSession;
 
             final SimItemConfigs config = SimConfigService.INSTANCE.client().itemConfig;
-            final double scrollSensitivity = config.physicsStaffScrollSensitivity.get();
+            final double scrollSensitivity = config.physicsStaffScrollSensitivity;
 
             if (handler.holdingStaff && dragSession != null) {
                 final double currentDistance = dragSession.distance;
                 final boolean sprint = Minecraft.getInstance().options.keySprint.isDown();
-                final double sensMultiplier = Mth.clamp(Math.pow(currentDistance / 10.0, 0.5), 1.0, 5) * (sprint ? 4 : 1);
+                final double sensMultiplier = Math.clamp(Math.pow(currentDistance / 10.0, 0.5), 1.0, 5) * (sprint ? 4 : 1);
                 dragSession.setDistance(handler.clampDistance(currentDistance + deltaY * scrollSensitivity * sensMultiplier));
                 return new Result(true);
             }

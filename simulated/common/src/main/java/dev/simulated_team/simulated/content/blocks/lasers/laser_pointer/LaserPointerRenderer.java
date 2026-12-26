@@ -1,5 +1,7 @@
 package dev.simulated_team.simulated.content.blocks.lasers.laser_pointer;
 
+import net.minecraft.util.LightCoordsUtil;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.simulated_team.simulated.content.blocks.lasers.AbstractLaserRenderer;
 import dev.simulated_team.simulated.content.blocks.lasers.LaserBehaviour;
@@ -9,7 +11,6 @@ import dev.simulated_team.simulated.util.SimColors;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
 import net.minecraft.Util;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import org.joml.Vector3d;
@@ -38,7 +39,7 @@ public class LaserPointerRenderer extends AbstractLaserRenderer<LaserPointerBloc
         superBuffer.rotateToFace(blockEntity.getBlockState().getValue(LaserPointerBlock.FACING));
         superBuffer.translate(-0.5, -0.5, -0.5);
         if (blockEntity.shouldCast()) {
-            superBuffer.light(LightTexture.FULL_BRIGHT);
+            superBuffer.light(LightCoordsUtil.FULL_BRIGHT);
         } else {
             superBuffer.light(light);
         }

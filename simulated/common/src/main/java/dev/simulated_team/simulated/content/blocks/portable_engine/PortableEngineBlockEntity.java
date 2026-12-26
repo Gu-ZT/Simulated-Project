@@ -131,7 +131,7 @@ public class PortableEngineBlockEntity extends GeneratingKineticBlockEntity impl
     }
 
     private void onDirectionChanged() {
-        if (!this.level.isClientSide) {
+        if (!this.level.isClientSide()) {
             this.updateGeneratedRotation();
         }
     }
@@ -156,7 +156,7 @@ public class PortableEngineBlockEntity extends GeneratingKineticBlockEntity impl
         final boolean isLit = this.burnTime > 0;
 
         //Update visualSpeed and play sounds
-        if (this.level.isClientSide) {
+        if (this.level.isClientSide()) {
             final float targetSpeed = this.isVirtual() ? this.speed : this.getGeneratedSpeed();
             this.visualSpeed.updateChaseTarget(targetSpeed);
             this.visualSpeed.tickChaser();

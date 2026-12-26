@@ -10,7 +10,7 @@ import java.util.Map;
 
 public record CustomSituationalMusic(Music music, Condition condition) {
 	public static Music getSituationalMusic(ClientLevel level, LocalPlayer player) {
-		for (Map.Entry<ResourceKey<CustomSituationalMusic>, CustomSituationalMusic> entry : AeroClientRegistries.CUSTOM_SITUATIONAL_MUSIC.asVanillaRegistry().entrySet()) {
+		for (Map.Entry<ResourceKey<CustomSituationalMusic>, CustomSituationalMusic> entry : AeroClientRegistries.CUSTOM_SITUATIONAL_MUSIC_REGISTRY.entrySet()) {
 			CustomSituationalMusic value = entry.getValue();
 			if(value.condition().test(level, player)) {
 				return value.music();

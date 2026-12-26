@@ -2,13 +2,17 @@ package dev.simulated_team.simulated.neoforge;
 
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.index.SimBlocks;
+import dev.simulated_team.simulated.index.SimDataComponents;
+import dev.simulated_team.simulated.index.SimItemAttributeTypes;
+import dev.simulated_team.simulated.index.SimRegistries;
+import dev.simulated_team.simulated.index.SimSoundEvents;
 import dev.simulated_team.simulated.index.neoforge.NeoForgeSimStats;
 import dev.simulated_team.simulated.index.neoforge.SimNeoForgeRecipeTypes;
 import dev.simulated_team.simulated.index.neoforge.SimParticleTypesImpl;
 import dev.simulated_team.simulated.neoforge.events.SimNeoForgeCommonEvents;
 import dev.simulated_team.simulated.neoforge.service.NeoForgeSimConfigService;
 import dev.simulated_team.simulated.neoforge.service.NeoForgeSimEntityDataSerialization;
-import dev.simulated_team.simulated.neoforge.service.compat.NeoForgeSimPeripheralService;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -44,10 +48,11 @@ public final class SimulatedNeoForge {
         Simulated.getRegistrate().registerEventListeners(modEventBus);
 
         NeoForgeSimStats.register(modEventBus);
-
-        if (ModList.get().isLoaded("computercraft")) {
-            modEventBus.register(NeoForgeSimPeripheralService.class);
-        }
+        modEventBus.addListener(SimRegistries::registerRegistries);
+        modEventBus.addListener(SimPacketManager::register);
+        SimDataComponents.register(modEventBus);
+        SimItemAttributeTypes.register(modEventBus);
+        SimSoundEvents.REGISTRY.register(modEventBus);
 
         Simulated.init();
         NeoForgeSimConfigService.register(ModLoadingContext.get(), modContainer);

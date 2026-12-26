@@ -1,19 +1,14 @@
 package dev.ryanhcode.offroad.config.server;
 
-import net.createmod.catnip.config.ConfigBase;
+import dev.anvilcraft.lib.v2.config.CollapsibleObject;
+import dev.anvilcraft.lib.v2.config.Comment;
+import dev.anvilcraft.lib.v2.config.Config;
+import dev.anvilcraft.lib.v2.config.ConfigScreenStyle;
+import net.neoforged.fml.config.ModConfig;
 
-public class OffroadServer extends ConfigBase {
-
-	public final OffroadBlockConfigs blocks = this.nested(0, OffroadBlockConfigs::new, Comments.blockConfig);
-	public final OffroadKinetics kinetics = this.nested(0, OffroadKinetics::new, Comments.kinetics);
-
-	@Override
-	public String getName() {
-		return "server";
-	}
-
-	private static class Comments {
-		static String kinetics = "Parameters and abilities of Offroad's kinetic mechanisms";
-		static String blockConfig = "Parameters and abilities of Offroad Blocks";
-	}
+@Config(name = "offroad-server", type = ModConfig.Type.SERVER, screenStyle = ConfigScreenStyle.SIDEBAR)
+public class OffroadServer {
+    @Comment("Parameters and abilities of Offroad Blocks")
+    @CollapsibleObject
+    public OffroadBlockConfigs blocks = new OffroadBlockConfigs();
 }

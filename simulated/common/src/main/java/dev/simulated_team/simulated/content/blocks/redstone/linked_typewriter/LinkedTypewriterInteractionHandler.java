@@ -8,7 +8,7 @@ import dev.simulated_team.simulated.mixin.accessor.KeyMappingsAccessor;
 import dev.simulated_team.simulated.network.packets.linked_typewriter.TypewriterDisconnectUser;
 import dev.simulated_team.simulated.network.packets.linked_typewriter.TypewriterKeyInteractionPacket;
 import dev.simulated_team.simulated.network.packets.linked_typewriter.TypewriterKeySavePacket;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -23,7 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.lang.ref.WeakReference;
 import java.util.List;
@@ -38,23 +38,23 @@ public class LinkedTypewriterInteractionHandler {
 
     static {
         // Hardcoded key locations for renderer
-        presetKeys.put(GLFW.GLFW_KEY_Q, 0);
-        presetKeys.put(GLFW.GLFW_KEY_W, 1);
-        presetKeys.put(GLFW.GLFW_KEY_E, 2);
-        presetKeys.put(GLFW.GLFW_KEY_A, 6);
-        presetKeys.put(GLFW.GLFW_KEY_S, 7);
-        presetKeys.put(GLFW.GLFW_KEY_D, 8);
-        presetKeys.put(GLFW.GLFW_KEY_UP, 4);
-        presetKeys.put(GLFW.GLFW_KEY_LEFT, 10);
-        presetKeys.put(GLFW.GLFW_KEY_DOWN, 11);
-        presetKeys.put(GLFW.GLFW_KEY_RIGHT, 12);
-        presetKeys.put(GLFW.GLFW_KEY_SPACE, 13);
-        presetKeys.put(GLFW.GLFW_KEY_0, 12);
-        presetKeys.put(GLFW.GLFW_KEY_KP_0, 12);
+        presetKeys.put(InputConstants.KEY_Q, 0);
+        presetKeys.put(InputConstants.KEY_W, 1);
+        presetKeys.put(InputConstants.KEY_E, 2);
+        presetKeys.put(InputConstants.KEY_A, 6);
+        presetKeys.put(InputConstants.KEY_S, 7);
+        presetKeys.put(InputConstants.KEY_D, 8);
+        presetKeys.put(InputConstants.KEY_UP, 4);
+        presetKeys.put(InputConstants.KEY_LEFT, 10);
+        presetKeys.put(InputConstants.KEY_DOWN, 11);
+        presetKeys.put(InputConstants.KEY_RIGHT, 12);
+        presetKeys.put(InputConstants.KEY_SPACE, 13);
+        presetKeys.put(InputConstants.KEY_0, 12);
+        presetKeys.put(InputConstants.KEY_KP_0, 12);
 
         for (int i = 0; i < 9; i++) {
-            presetKeys.put(GLFW.GLFW_KEY_1 + i, i);
-            presetKeys.put(GLFW.GLFW_KEY_KP_1 + i, i);
+            presetKeys.put(InputConstants.KEY_1 + i, i);
+            presetKeys.put(InputConstants.KEY_KP_1 + i, i);
         }
     }
 
@@ -83,12 +83,12 @@ public class LinkedTypewriterInteractionHandler {
 
         if (getMode() == Mode.ACTIVE &&
                 !LinkedTypewriterBlockEntity.playerInRange(Minecraft.getInstance().player, be.getLevel(), be.getBlockPos())) {
-            VeilPacketManager.server().sendPacket(new TypewriterDisconnectUser(be.getBlockPos()));
+            SimPacketManager.server().sendPacket(new TypewriterDisconnectUser(be.getBlockPos()));
             associateTypewriter(null);
         }
 
-        if (getMode() != Mode.SCREEN_BINDING && Minecraft.getInstance().screen != null && !be.isRemoved()) {
-            VeilPacketManager.server().sendPacket(new TypewriterDisconnectUser(be.getBlockPos()));
+        if (getMode() != Mode.SCREEN_BINDING && Minecraft.getInstance().gui.screen() != null && !be.isRemoved()) {
+            SimPacketManager.server().sendPacket(new TypewriterDisconnectUser(be.getBlockPos()));
             associateTypewriter(null);
         }
     }
@@ -116,26 +116,26 @@ public class LinkedTypewriterInteractionHandler {
             if (be != null && !be.isRemoved()) {
                 final LinkedTypewriterEntries.KeyboardEntry frequency = be.getTypewriterEntries().getEntry(key);
 
-                if (key == GLFW.GLFW_KEY_ESCAPE) {
+                if (key == InputConstants.KEY_ESCAPE) {
                     be.disconnectUser();
-                    VeilPacketManager.server().sendPacket(new TypewriterDisconnectUser(be.getBlockPos()));
+                    SimPacketManager.server().sendPacket(new TypewriterDisconnectUser(be.getBlockPos()));
 
-                    minecraft.setScreen(null);
+                    minecraft.gui.setScreen(null);
                 }
 
                 if (frequency != null) {
                     // TODO: cache these that way we don't iterate every keypress and repeat
                     preventPress(key, scanCode);
 
-                    if (action != GLFW.GLFW_REPEAT) {
-                        VeilPacketManager.server().sendPacket(new TypewriterKeyInteractionPacket(be.getBlockPos(), key, scanCode, action));
+                    if (action != InputConstants.REPEAT) {
+                        SimPacketManager.server().sendPacket(new TypewriterKeyInteractionPacket(be.getBlockPos(), key, scanCode, action));
                     }
 
                     final LocalPlayer player = minecraft.player;
-                    if (action == GLFW.GLFW_PRESS) {
+                    if (action == InputConstants.PRESS) {
                         SimSoundEvents.LINKED_TYPEWRITER_TAP.playAt(player.level(), player.blockPosition(), 1.0F, 1.0F, true);
                         checkKeyCodeAndSetPressed(key, true);
-                    } else if (action == GLFW.GLFW_RELEASE) {
+                    } else if (action == InputConstants.RELEASE) {
                         SimSoundEvents.LINKED_TYPEWRITER_UNTAP.playAt(player.level(), player.blockPosition(), 1.0F, 1.0F, true);
                         checkKeyCodeAndSetPressed(key, false);
                     }
@@ -246,7 +246,7 @@ public class LinkedTypewriterInteractionHandler {
             controlIndex++;
         }
 
-        VeilPacketManager.server().sendPacket(new TypewriterKeySavePacket(newKeyBindings, blockPos, false));
+        SimPacketManager.server().sendPacket(new TypewriterKeySavePacket(newKeyBindings, blockPos, false));
     }
 
     public enum Mode {

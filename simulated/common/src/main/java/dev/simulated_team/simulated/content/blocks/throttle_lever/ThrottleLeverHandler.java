@@ -6,11 +6,11 @@ import com.simibubi.create.foundation.gui.AllGuiTextures;
 import dev.simulated_team.simulated.network.packets.ThrottleLeverSignalPacket;
 import dev.simulated_team.simulated.util.SimColors;
 import dev.simulated_team.simulated.util.hold_interaction.BlockHoldInteraction;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.catnip.gui.UIRenderHelper;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
@@ -49,7 +49,7 @@ public class ThrottleLeverHandler extends BlockHoldInteraction {
     }
 
     @Override
-    public void renderOverlay(final GuiGraphics graphics, final int width, final int height, final boolean hideGui) {
+    public void renderOverlay(final GuiGraphicsExtractor graphics, final int width, final int height, final boolean hideGui) {
         if (hideGui)
             return;
 
@@ -132,6 +132,6 @@ public class ThrottleLeverHandler extends BlockHoldInteraction {
     }
 
     private void changed() {
-        VeilPacketManager.server().sendPacket(new ThrottleLeverSignalPacket(this.getInteractionPos(), this.signal));
+        SimPacketManager.server().sendPacket(new ThrottleLeverSignalPacket(this.getInteractionPos(), this.signal));
     }
 }

@@ -4,7 +4,8 @@ import com.mojang.serialization.DataResult;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.LinkedTypewriterEntries;
 import dev.simulated_team.simulated.index.SimBlocks;
-import foundry.veil.api.network.handler.ServerPacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IServerboundPacket;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -22,17 +23,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 
-public record TypewriterSaveKeyToItemPacket(InteractionHand hand, LinkedTypewriterEntries.KeyboardEntry entry) implements CustomPacketPayload {
+public record TypewriterSaveKeyToItemPacket(InteractionHand hand, LinkedTypewriterEntries.KeyboardEntry entry) implements IServerboundPacket {
 
-    public static Type<TypewriterSaveKeyToItemPacket> TYPE = new Type<>(Simulated.path("linked_typewriter_bind_item"));
+    public static final Type<TypewriterSaveKeyToItemPacket> TYPE = new Type<>(Simulated.path("linked_typewriter_bind_item"));
 
-    public static StreamCodec<RegistryFriendlyByteBuf, TypewriterSaveKeyToItemPacket> CODEC = StreamCodec.composite(
+    public static final StreamCodec<RegistryFriendlyByteBuf, TypewriterSaveKeyToItemPacket> CODEC = StreamCodec.composite(
             ByteBufCodecs.INT, (packet) -> packet.hand.ordinal(),
             LinkedTypewriterEntries.KeyboardEntry.STREAM_CODEC, TypewriterSaveKeyToItemPacket::entry,
             (h, e) -> new TypewriterSaveKeyToItemPacket(InteractionHand.values()[h], e));
 
-    public void handle(final ServerPacketContext context) {
-        final ServerPlayer player = context.player();
+    @Override
+    public void handleOnServer(final Player _rawPlayer) {
+        final ServerPlayer player = ((ServerPlayer) _rawPlayer);
         final ItemStack item = player.getItemInHand(this.hand);
 
         CompoundTag currentTag = new CompoundTag();
@@ -42,7 +44,7 @@ public record TypewriterSaveKeyToItemPacket(InteractionHand hand, LinkedTypewrit
             currentTag.putString("id", item.getItem().toString());
         }
 
-        final RegistryOps<Tag> ops = context.level().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        final RegistryOps<Tag> ops = _rawPlayer.level().registryAccess().createSerializationContext(NbtOps.INSTANCE);
         final DataResult<Tag> result = LinkedTypewriterEntries.KeyboardEntry.CODEC.encodeStart(ops, this.entry);
         if (result.isError()) {
             Simulated.LOGGER.warn("Unable to process entry for item saving!: {}", result.error().get().message());

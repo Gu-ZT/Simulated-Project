@@ -84,7 +84,7 @@ public class VelocitySensorBlockEntity extends SmartBlockEntity implements IHave
 
         final SubLevel subLevel = this.subLevelReference.get();
         final int redstoneStrengthBefore = this.signedRedstoneStrength;
-        if (!this.level.isClientSide) {
+        if (!this.level.isClientSide()) {
             if (subLevel != null) {
                 final float dot = (float) this.getGlobalVelocity().dot(subLevel.logicalPose().transformNormal(this.currentNormal, new Vector3d()));
                 if (Math.abs(dot) > 0.05) {
@@ -121,7 +121,7 @@ public class VelocitySensorBlockEntity extends SmartBlockEntity implements IHave
 
             this.sendData();
         } else { // is clientside
-            this.fanSpeed.updateChaseTarget(Mth.clamp(this.getAdjustedVelocity() / this.maxSpeed.getValue(), -1, 1));
+            this.fanSpeed.updateChaseTarget(Math.clamp(this.getAdjustedVelocity() / this.maxSpeed.getValue(), -1, 1));
             this.fanSpeed.tickChaser();
             this.oldFanAngle = this.fanAngle;
             this.fanAngle += this.fanSpeed.getValue();
@@ -159,7 +159,7 @@ public class VelocitySensorBlockEntity extends SmartBlockEntity implements IHave
         super.read(tag, registries, clientPacket);
 
         this.adjustedVelocity = tag.getFloat("AdjustedVelocity");
-        this.signedRedstoneStrength = Mth.clamp(-15, 15, tag.getInt("SignedRedstoneStrength"));
+        this.signedRedstoneStrength = Math.clamp(-15, 15, tag.getInt("SignedRedstoneStrength"));
     }
 
     public Vector3dc getCurrentNormal() {

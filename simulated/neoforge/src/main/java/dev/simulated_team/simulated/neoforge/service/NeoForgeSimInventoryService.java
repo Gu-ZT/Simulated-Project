@@ -1,7 +1,7 @@
 package dev.simulated_team.simulated.neoforge.service;
 
 import com.simibubi.create.content.contraptions.MountedStorageManager;
-import com.tterrag.registrate.util.nullness.NonNullConsumer;
+import dev.anvilcraft.lib.v2.util.nullness.NonNullConsumer;
 import dev.simulated_team.simulated.multiloader.energy.SingleBattery;
 import dev.simulated_team.simulated.multiloader.inventory.AbstractContainer;
 import dev.simulated_team.simulated.multiloader.inventory.InventoryLoaderWrapper;
@@ -12,7 +12,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -46,8 +47,8 @@ public class NeoForgeSimInventoryService implements SimInventoryService {
 
     @Override
     public <T extends InventoryLoaderWrapper> T getInventory(@Nullable final BlockEntity be, @Nullable final Direction dir) {
-        if (be != null) {
-            final IItemHandler handler = be.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, be.getBlockPos(), dir);
+        if (be != null && be.getLevel() != null) {
+            final ResourceHandler<ItemResource> handler = be.getLevel().getCapability(Capabilities.Item.BLOCK, be.getBlockPos(), dir);
             if (handler != null) {
                 return (T) new InventoryLoaderWrapperImpl(handler);
             }

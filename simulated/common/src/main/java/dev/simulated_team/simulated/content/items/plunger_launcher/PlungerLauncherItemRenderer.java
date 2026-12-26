@@ -20,7 +20,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -45,7 +45,7 @@ public class PlungerLauncherItemRenderer extends CustomRenderedItemModelRenderer
         renderer.render(model.getOriginalModel(), light);
 
         final LocalPlayer player = Minecraft.getInstance().player;
-        final DeltaTracker timer = Minecraft.getInstance().getTimer();
+        final DeltaTracker timer = Minecraft.getInstance().getDeltaTracker();
         final float partialTicks = timer.getGameTimeDeltaPartialTick(false);
 
         final PlayerLaunchedPlungerExtension duck = (PlayerLaunchedPlungerExtension) player;
@@ -79,18 +79,18 @@ public class PlungerLauncherItemRenderer extends CustomRenderedItemModelRenderer
 
         ms.translate(2 / 16f * (first ? -1 : 1), -1 / 16f, -5 / 16f);
 
-        final DeltaTracker timer = Minecraft.getInstance().getTimer();
+        final DeltaTracker timer = Minecraft.getInstance().getDeltaTracker();
         final float partialTicks = timer.getGameTimeDeltaPartialTick(false);
 
         final ItemCooldowns cooldowns = Minecraft.getInstance().player.getCooldowns();
         final float cooldown = cooldowns.getCooldownPercent(SimItems.PLUNGER_LAUNCHER.asItem(), partialTicks);
         if (cooldown > 0 && PlungerLauncherItem.reloadCooldown) {
             if (!first) {
-                float slideIn = Mth.clamp(Mth.map(cooldown, 0.3f, 0.6f, 0, 1), 0, 1);
+                float slideIn = Math.clamp(Mth.map(cooldown, 0.3f, 0.6f, 0, 1), 0, 1);
                 slideIn = (float) Math.pow(slideIn,3);
                 ms.translate(0, 0, -slideIn / 12f);
             } else {
-                float slideIn = Mth.clamp(Mth.map(cooldown, 0.1f, 0.4f, 0, 1), 0, 1);
+                float slideIn = Math.clamp(Mth.map(cooldown, 0.1f, 0.4f, 0, 1), 0, 1);
                 slideIn = (float) Math.pow(slideIn,3);
                 ms.translate(0, 0, -slideIn / 12f);
             }

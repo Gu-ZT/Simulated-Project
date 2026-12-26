@@ -4,7 +4,9 @@ import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.LinkedTypewriterBlockEntity;
 import dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.LinkedTypewriterEntries;
 import dev.simulated_team.simulated.data.advancements.SimAdvancements;
-import foundry.veil.api.network.handler.ServerPacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IServerboundPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -16,7 +18,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public record TypewriterKeySavePacket(Map<Integer, LinkedTypewriterEntries.KeyboardEntry> changedKeys, BlockPos pos,
-                                      boolean clearAll) implements CustomPacketPayload {
+                                      boolean clearAll) implements IServerboundPacket {
 
     public static final Type<TypewriterKeySavePacket> TYPE = new Type<>(Simulated.path("linked_typewriter_save"));
 
@@ -31,10 +33,11 @@ public record TypewriterKeySavePacket(Map<Integer, LinkedTypewriterEntries.Keybo
     }
 
 
-    public void handle(final ServerPacketContext context) {
-        final Level level = context.level();
+    @Override
+    public void handleOnServer(final Player _rawPlayer) {
+        final Level level = _rawPlayer.level();
 
-        if (context.player().canInteractWithBlock(this.pos, 4) &&
+        if (((ServerPlayer) _rawPlayer).canInteractWithBlock(this.pos, 4) &&
                 level.getBlockEntity(this.pos) instanceof final LinkedTypewriterBlockEntity lbe) {
             // make sure all entries have a valid pos
             for (final LinkedTypewriterEntries.KeyboardEntry entry : this.changedKeys.values()) {
@@ -47,7 +50,7 @@ public record TypewriterKeySavePacket(Map<Integer, LinkedTypewriterEntries.Keybo
             }
 
             if (lbe.getTypewriterEntries().getSize() >= 26) {
-                SimAdvancements.I_PAID_FOR_THE_WHOLE_TYPEWRITER.awardTo(context.player());
+                SimAdvancements.I_PAID_FOR_THE_WHOLE_TYPEWRITER.awardTo(((ServerPlayer) _rawPlayer));
             }
 
             lbe.setChanged();

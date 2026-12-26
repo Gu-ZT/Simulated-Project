@@ -1,17 +1,12 @@
 package dev.eriksonn.aeronautics.config.client;
 
-import net.createmod.catnip.config.ConfigBase;
+import dev.anvilcraft.lib.v2.config.Comment;
+import dev.anvilcraft.lib.v2.config.Config;
+import dev.anvilcraft.lib.v2.config.ConfigScreenStyle;
+import net.neoforged.fml.config.ModConfig;
 
-public class AeroClient extends ConfigBase {
-
-	public final ConfigBool enableHotAirRendering = this.b(true, "hotAirRendering", Comments.hotAirRendering);
-
-	@Override
-	public String getName() {
-		return "client";
-	}
-
-	private static class Comments {
-		static String hotAirRendering = "If the wiggly hot air effect inside of balloons should be rendered";
-	}
+@Config(name = "aeronautics-client", type = ModConfig.Type.CLIENT, screenStyle = ConfigScreenStyle.SIDEBAR)
+public class AeroClient {
+    @Comment("If the wiggly hot air effect inside of balloons should be rendered")
+    public boolean enableHotAirRendering = true;
 }

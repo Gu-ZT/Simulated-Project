@@ -8,7 +8,7 @@ import dev.simulated_team.simulated.index.SimTags;
 import dev.simulated_team.simulated.network.packets.UpdatePlayerUsingHandlePacket;
 import dev.simulated_team.simulated.util.SimDistUtil;
 import dev.simulated_team.simulated.util.hold_interaction.BlockHoldInteraction;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -53,7 +53,7 @@ public class ClientHandleHandler extends BlockHoldInteraction {
     @Override
     public boolean activeTick(final Level level, final LocalPlayer player) {
         final BlockPos interactionPos = this.getInteractionPos();
-        final ChunkPos chunk = new ChunkPos(interactionPos);
+        final ChunkPos chunk = ChunkPos.containing(interactionPos);
 
         final SubLevelContainer container = SubLevelContainer.getContainer(level);
         assert container != null;
@@ -81,7 +81,7 @@ public class ClientHandleHandler extends BlockHoldInteraction {
         final Minecraft minecraft = Minecraft.getInstance();
 
         // force constant swinging for "animation" in first person
-        if (!minecraft.gameRenderer.getMainCamera().isDetached()) {
+        if (!minecraft.gameRenderer.mainCamera().isDetached()) {
             player.swingTime = 0;
             player.swinging = true;
             player.swingingArm = InteractionHand.MAIN_HAND;
@@ -100,7 +100,7 @@ public class ClientHandleHandler extends BlockHoldInteraction {
                 this.deltaRange(player, 0.5f);
             }
 
-            VeilPacketManager.server().sendPacket(new UpdatePlayerUsingHandlePacket(-1, false, interactionPos));
+            SimPacketManager.server().sendPacket(new UpdatePlayerUsingHandlePacket(-1, false, interactionPos));
 
             final Vec3 eyePos = player.getEyePosition();
             final Vec3 goalEyePos = JOMLConversion.toMojang(globalTarget).add(player.getLookAngle().scale(-(this.desiredRange * 0.4f) - Math.max(-player.getLookAngle().y, 0)));
@@ -206,6 +206,6 @@ public class ClientHandleHandler extends BlockHoldInteraction {
     }
 
     private void sendUpdate(final boolean remove) {
-        VeilPacketManager.server().sendPacket(new UpdatePlayerUsingHandlePacket(remove ? -1 : this.desiredRange, remove, this.getInteractionPos()));
+        SimPacketManager.server().sendPacket(new UpdatePlayerUsingHandlePacket(remove ? -1 : this.desiredRange, remove, this.getInteractionPos()));
     }
 }

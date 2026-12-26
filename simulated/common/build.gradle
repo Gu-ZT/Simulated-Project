@@ -4,7 +4,7 @@ plugins {
 }
 
 neoForge {
-    neoFormVersion = neo_form_version
+    version = neoforge_version
 
     // Automatically enable AccessTransformers if the file exists
     def at = file('src/main/resources/META-INF/accesstransformer.cfg')
@@ -12,11 +12,13 @@ neoForge {
     if (at.exists()) {
         accessTransformers.from(at.absolutePath)
     }
+}
 
-    parchment {
-        minecraftVersion = parchment_minecraft
-        mappingsVersion = parchment_version
-    }
+sourceSets.main.java {
+    // Optional compats deferred until 26.4.1 artifacts are published
+    exclude 'dev/simulated_team/simulated/compat/computercraft/**'
+    exclude 'dev/simulated_team/simulated/compat/naturescompass/**'
+    exclude 'dev/simulated_team/simulated/compat/explorerscompass/**'
 }
 
 configurations {

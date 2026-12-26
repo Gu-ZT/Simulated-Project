@@ -5,7 +5,8 @@ import dev.ryanhcode.sable.api.physics.force.QueuedForceGroup;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.entities.diagram.screen.DiagramScreen;
 import dev.simulated_team.simulated.util.SimCodecUtil;
-import foundry.veil.api.network.handler.ClientPacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IClientboundPacket;
+import net.minecraft.world.entity.player.Player;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -17,7 +18,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import java.util.List;
 import java.util.Map;
 
-public record DiagramDataPacket(Map<ForceGroup, List<QueuedForceGroup.PointForce>> forces, double mass) implements CustomPacketPayload {
+public record DiagramDataPacket(Map<ForceGroup, List<QueuedForceGroup.PointForce>> forces, double mass) implements IClientboundPacket {
     public static final Type<DiagramDataPacket> TYPE = new Type<>(Simulated.path("diagram_data"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DiagramDataPacket> CODEC = StreamCodec.composite(
@@ -26,13 +27,14 @@ public record DiagramDataPacket(Map<ForceGroup, List<QueuedForceGroup.PointForce
             DiagramDataPacket::new
     );
 
-    public void handle(final ClientPacketContext context) {
+    @Override
+    public void handleOnClient(final Player _rawPlayer) {
         handle(this);
     }
 
     private static void handle(final DiagramDataPacket packet) {
         final Minecraft minecraft = Minecraft.getInstance();
-        final Screen screen = minecraft.screen;
+        final Screen screen = minecraft.gui.screen();
 
         if (screen instanceof final DiagramScreen diagramScreen) {
             diagramScreen.updateData(packet);

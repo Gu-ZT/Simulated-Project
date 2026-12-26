@@ -6,7 +6,9 @@ import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.entities.diagram.DiagramConfig;
 import dev.simulated_team.simulated.content.entities.diagram.DiagramEntity;
-import foundry.veil.api.network.handler.ServerPacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IServerboundPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -14,7 +16,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 
-public record DiagramSaveConfigPacket(int entityID, DiagramConfig config) implements CustomPacketPayload {
+public record DiagramSaveConfigPacket(int entityID, DiagramConfig config) implements IServerboundPacket {
     public static final Type<DiagramSaveConfigPacket> TYPE = new Type<>(Simulated.path("save_diagram"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DiagramSaveConfigPacket> CODEC = StreamCodec.composite(
@@ -23,12 +25,13 @@ public record DiagramSaveConfigPacket(int entityID, DiagramConfig config) implem
             DiagramSaveConfigPacket::new
     );
 
-    public void handle(final ServerPacketContext context) {
-        final Level level = context.level();
+    @Override
+    public void handleOnServer(final Player _rawPlayer) {
+        final Level level = _rawPlayer.level();
 
         final Entity entity = level.getEntity(this.entityID());
 
-        if (entity instanceof final DiagramEntity diagram && entity.distanceToSqr(context.player()) < 64.0 * 64.0) {
+        if (entity instanceof final DiagramEntity diagram && entity.distanceToSqr(((ServerPlayer) _rawPlayer)) < 64.0 * 64.0) {
             final SubLevel subLevel = Sable.HELPER.getContaining(diagram);
             if (subLevel == null) return;
 

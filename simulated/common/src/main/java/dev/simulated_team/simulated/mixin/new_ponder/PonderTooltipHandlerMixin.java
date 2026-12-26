@@ -19,7 +19,7 @@ public class PonderTooltipHandlerMixin {
 	private static MutableComponent simulated$addToTooltip(final LangBuilder instance, final Operation<MutableComponent> original) {
 		final MutableComponent component = original.call(instance);
 		final ItemStack stack = PonderTooltipHandlerAccessor.getTrackingStack();
-		if(SimConfigService.INSTANCE.client().itemConfig.showNewPonderTag.get() && stack != null) {
+		if(SimConfigService.INSTANCE.client().itemConfig.showNewPonderTag && stack != null) {
 			if(!NewPonderTooltipManager.hasWatchedAllScenes(stack.getItem())) {
 				component.append(" ").append(SimLang.translate("tooltip.new_ponder").style(ChatFormatting.GOLD).component());
 			}

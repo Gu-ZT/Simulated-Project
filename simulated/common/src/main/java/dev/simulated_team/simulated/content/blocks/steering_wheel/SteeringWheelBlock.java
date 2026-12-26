@@ -71,7 +71,7 @@ public class SteeringWheelBlock extends HorizontalDirectionalBlock
                 player.isLocalPlayer()) {
             final VoxelShape wheel = (onFloor ? SimBlockShapes.STEERING_WHEEL_FLOOR : SimBlockShapes.STEERING_WHEEL_CEILING).get(facing);
             final VoxelShape mount = SimBlockShapes.STEERING_WHEEL_MOUNT.get(facing);
-            return lookingAtWheel(player, pos, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true), wheel, mount) ? wheel : mount;
+            return lookingAtWheel(player, pos, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true), wheel, mount) ? wheel : mount;
         }
 
         if (state.getValue(ON_FLOOR)) {
@@ -142,7 +142,7 @@ public class SteeringWheelBlock extends HorizontalDirectionalBlock
 
     @Override
     public @Nullable InteractionResult quietUse(final Player player, final InteractionHand hand, final BlockPos pos, final BlockState state) {
-        if (lookingAtWheel(player, pos, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true), state)) {
+        if (lookingAtWheel(player, pos, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true), state)) {
             return this.getBlockEntityOptional(player.level(), pos).map( be -> {
                 if (!be.held &&
                         !be.isMaterialValid(player.getItemInHand(hand)) &&
@@ -204,7 +204,7 @@ public class SteeringWheelBlock extends HorizontalDirectionalBlock
         final Direction facing = blockState.getValue(FACING);
         final SteeringWheelBlockEntity be = this.getBlockEntity(level, blockPos);
 
-        final float frac = Mth.clamp(be.targetAngleToUpdate / be.angleInput.getValue(), -1, 1);
+        final float frac = Math.clamp(be.targetAngleToUpdate / be.angleInput.getValue(), -1, 1);
 
         if (facing == dir) {
             return be.held ? 15 : 0;

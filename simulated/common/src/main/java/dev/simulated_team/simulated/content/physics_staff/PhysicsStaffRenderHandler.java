@@ -1,5 +1,7 @@
 package dev.simulated_team.simulated.content.physics_staff;
 
+import net.minecraft.util.LightCoordsUtil;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.AllSpecialTextures;
@@ -12,9 +14,6 @@ import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.simulated_team.simulated.SimulatedClient;
 import dev.simulated_team.simulated.index.SimItems;
 import dev.simulated_team.simulated.index.SimRenderTypes;
-import foundry.veil.api.client.color.Color;
-import foundry.veil.api.client.render.MatrixStack;
-import foundry.veil.api.event.VeilRenderLevelStageEvent;
 import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
@@ -22,7 +21,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
@@ -46,16 +44,14 @@ public class PhysicsStaffRenderHandler {
     /**
      * Renders the selection / hovering box for the staff
      */
-    public static void renderSelectionBox(final VeilRenderLevelStageEvent.Stage stage, final LevelRenderer renderer, final MultiBufferSource.BufferSource bufferSource, final MatrixStack ps, final Matrix4fc frustrumMat, final Matrix4fc projectionMat, final int renderTick, final DeltaTracker tracker, final Camera camera, final Frustum frustrum) {
-        if (stage != VeilRenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
-
-        if (Minecraft.getInstance().options.hideGui) {
+    public static void renderSelectionBox(final LevelRenderer renderer, final MultiBufferSource.BufferSource bufferSource, final PoseStack ps, final Matrix4fc frustrumMat, final Matrix4fc projectionMat, final int renderTick, final DeltaTracker tracker, final Camera camera, final Frustum frustrum) {
+        if (Minecraft.getInstance().gui.hud.isHidden()) {
             return;
         }
 
-        ps.matrixPush();
-        SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER.onRender(ps.toPoseStack());
-        ps.matrixPop();
+        ps.pushPose();
+        SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER.onRender(ps);
+        ps.popPose();
 
         final Minecraft minecraft = Minecraft.getInstance();
         final LocalPlayer player = minecraft.player;
@@ -73,10 +69,8 @@ public class PhysicsStaffRenderHandler {
         updateHoverPos(minecraft, player);
 
         if (hoverBlockPos != null) {
-            final Color color = new Color(191.0f / 255.0f, 191.0f / 255.0f, 191.0f / 255.0f, 1.0f);
-
             Outliner.getInstance().showCluster("physicsStaffSelection", List.of(hoverBlockPos))
-                    .colored(color.rgb())
+                    .colored(0xBFBFBF)
                     .disableLineNormals()
                     .lineWidth(1 / 32f)
                     .withFaceTexture(AllSpecialTextures.CHECKERED);
@@ -88,7 +82,7 @@ public class PhysicsStaffRenderHandler {
      */
     private static void updateHoverPos(final Minecraft minecraft, final LocalPlayer player) {
         final ClientLevel level = minecraft.level;
-        final float partialTicks = minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+        final float partialTicks = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 
         hoverBlockPos = null;
 
@@ -122,7 +116,7 @@ public class PhysicsStaffRenderHandler {
     /**
      * Renders all the locks our client is aware about
      */
-    private static void renderAllLocks(final MultiBufferSource.BufferSource bufferSource, final MatrixStack ps, final Level level, final Vec3 cameraPos) {
+    private static void renderAllLocks(final MultiBufferSource.BufferSource bufferSource, final PoseStack ps, final Level level, final Vec3 cameraPos) {
         final Minecraft client = Minecraft.getInstance();
         final List<UUID> locks = SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER.getLocks(level);
         final SubLevelContainer container = SubLevelContainer.getContainer(level);
@@ -132,21 +126,21 @@ public class PhysicsStaffRenderHandler {
 
             if (!(subLevel instanceof final ClientSubLevel clientSubLevel)) continue;
 
-            ps.matrixPush();
+            ps.pushPose();
             final Vector3dc renderPos = clientSubLevel.renderPose().position();
             ps.translate(renderPos.x() - cameraPos.x(), renderPos.y() - cameraPos.y(), renderPos.z() - cameraPos.z());
-            ps.rotate(client.getEntityRenderDispatcher().cameraOrientation());
+            ps.mulPose(client.getEntityRenderDispatcher().cameraOrientation());
 
             final VertexConsumer buffer = bufferSource.getBuffer(SimRenderTypes.lock());
 
-            final PoseStack.Pose pose = ps.pose();
+            final PoseStack.Pose pose = ps.last();
             final int color = 0xffffffff;
-            buffer.addVertex(pose, 0.0f - 0.5f, 0.0f - 0.5f, 0.0f).setColor(color).setUv(0.0f, 1.0f).setLight(LightTexture.FULL_BRIGHT);
-            buffer.addVertex(pose, 0.0f - 0.5f, 1.0f - 0.5f, 0.0f).setColor(color).setUv(0.0f, 0.0f).setLight(LightTexture.FULL_BRIGHT);
-            buffer.addVertex(pose, 1.0f - 0.5f, 1.0f - 0.5f, 0.0f).setColor(color).setUv(1.0f, 0.0f).setLight(LightTexture.FULL_BRIGHT);
-            buffer.addVertex(pose, 1.0f - 0.5f, 0.0f - 0.5f, 0.0f).setColor(color).setUv(1.0f, 1.0f).setLight(LightTexture.FULL_BRIGHT);
+            buffer.addVertex(pose, 0.0f - 0.5f, 0.0f - 0.5f, 0.0f).setColor(color).setUv(0.0f, 1.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
+            buffer.addVertex(pose, 0.0f - 0.5f, 1.0f - 0.5f, 0.0f).setColor(color).setUv(0.0f, 0.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
+            buffer.addVertex(pose, 1.0f - 0.5f, 1.0f - 0.5f, 0.0f).setColor(color).setUv(1.0f, 0.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
+            buffer.addVertex(pose, 1.0f - 0.5f, 0.0f - 0.5f, 0.0f).setColor(color).setUv(1.0f, 1.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
 
-            ps.matrixPop();
+            ps.popPose();
         }
     }
 

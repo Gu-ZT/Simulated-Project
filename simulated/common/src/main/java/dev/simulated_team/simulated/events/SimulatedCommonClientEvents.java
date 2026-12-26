@@ -15,14 +15,13 @@ import dev.simulated_team.simulated.service.SimConfigService;
 import dev.simulated_team.simulated.util.SimDistUtil;
 import dev.simulated_team.simulated.util.click_interactions.InteractCallback;
 import dev.simulated_team.simulated.util.click_interactions.InteractCallback.Result;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.simulated_team.simulated.util.hold_interaction.HoldInteractionManager;
 import dev.simulated_team.simulated.util.hold_interaction.HoldTipManager;
-import foundry.veil.api.client.render.MatrixStack;
-import foundry.veil.api.event.VeilRenderLevelStageEvent;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -46,9 +45,9 @@ public class SimulatedCommonClientEvents {
     /**
      * Called from loader specific implementation of events. Used to call separate onInput inside of client handlers. Can not be cancelled.
      *
-     * @param button    The button being pressed. Use {@link org.lwjgl.glfw.GLFW#GLFW_KEY_SPACE GLFW} keys to determine what button is being pressed
+     * @param button    The button being pressed. Use {@link com.mojang.blaze3d.platform.InputConstants#KEY_SPACE GLFW} keys to determine what button is being pressed
      * @param modifiers The modifier key that is being applied to this action.
-     * @param action    The action of this key. Use {@link org.lwjgl.glfw.GLFW#GLFW_RELEASE GLFW} Action keys.
+     * @param action    The action of this key. Use {@link com.mojang.blaze3d.platform.InputConstants#RELEASE GLFW} Action keys.
      */
     public static void onAfterMouseInput(final int button, final int modifiers, final int action) {
     }
@@ -56,15 +55,15 @@ public class SimulatedCommonClientEvents {
     /**
      * Called from loader specific implementation of events. Used to call separate onInput inside of client handlers. Can be cancelled.
      *
-     * @param input     The button being pressed. Use {@link org.lwjgl.glfw.GLFW#GLFW_KEY_SPACE GLFW} keys to determine what button is being pressed
+     * @param input     The button being pressed. Use {@link com.mojang.blaze3d.platform.InputConstants#KEY_SPACE GLFW} keys to determine what button is being pressed
      * @param modifiers The modifier key that is being applied to this action.
-     * @param action    The action of this key. Use {@link org.lwjgl.glfw.GLFW#GLFW_RELEASE GLFW} Action keys.
+     * @param action    The action of this key. Use {@link com.mojang.blaze3d.platform.InputConstants#RELEASE GLFW} Action keys.
      */
     public static Result onBeforeMouseInput(final InteractCallback.Input input, final int modifiers, final int action) {
         final Minecraft mc = Minecraft.getInstance();
         final InteractCallback.KeyMappings mappings = InteractCallback.KeyMappings.getMappings();
 
-        if (mc.screen != null) {
+        if (mc.gui.screen() != null) {
             return Result.empty();
         }
 
@@ -89,7 +88,7 @@ public class SimulatedCommonClientEvents {
     public static Result onMouseMove(final double yaw, final double pitch) {
         final Minecraft mc = Minecraft.getInstance();
 
-        if (mc.screen != null) {
+        if (mc.gui.screen() != null) {
             return Result.empty();
         }
 
@@ -103,8 +102,8 @@ public class SimulatedCommonClientEvents {
         return Result.empty();
     }
 
-    public static void onRenderLevelStage(final VeilRenderLevelStageEvent.Stage stage, final LevelRenderer levelRenderer, final MultiBufferSource.BufferSource bufferSource, final MatrixStack matrixStack, final Matrix4fc matrix4fc, final Matrix4fc matrix4fc1, final int i, final DeltaTracker deltaTracker, final Camera camera, final Frustum frustum) {
-        PhysicsStaffRenderHandler.renderSelectionBox(stage, levelRenderer, bufferSource, matrixStack, matrix4fc, matrix4fc1, i, deltaTracker, camera, frustum);
+    public static void onRenderLevelStage(final LevelRenderer levelRenderer, final MultiBufferSource.BufferSource bufferSource, final PoseStack poseStack, final Matrix4fc frustumMat, final Matrix4fc projectionMat, final int renderTick, final DeltaTracker deltaTracker, final Camera camera, final Frustum frustum) {
+        PhysicsStaffRenderHandler.renderSelectionBox(levelRenderer, bufferSource, poseStack, frustumMat, projectionMat, renderTick, deltaTracker, camera, frustum);
     }
 
     public static void onAfterKeyPress(final int key, final int scanCode, final int action, final int modifiers) {
@@ -118,7 +117,7 @@ public class SimulatedCommonClientEvents {
      * @param deltaY y scroll value
      */
     public static Result onMouseScroll(final double deltaX, final double deltaY) {
-        if (Minecraft.getInstance().screen == null) {
+        if (Minecraft.getInstance().gui.screen() == null) {
             for (final InteractCallback interactCallback : SimClickInteractions.CLICK_INTERACTION_ENTRIES) {
                 final Result result = interactCallback.onScroll(deltaX, deltaY);
 
@@ -136,7 +135,7 @@ public class SimulatedCommonClientEvents {
      *
      * @param graphics Minecraft's abstract GUIGraphics class
      */
-    public static void renderOverlays(final GuiGraphics graphics, final float pt) {
+    public static void renderOverlays(final GuiGraphicsExtractor graphics, final float pt) {
         final int width = graphics.guiWidth();
         final int height = graphics.guiHeight();
 
@@ -178,7 +177,7 @@ public class SimulatedCommonClientEvents {
         ZiplineClientManager.tick();
         LinkedTypewriterInteractionHandler.tick();
 
-        if (instance.screen != null) {
+        if (instance.gui.screen() != null) {
             HoldInteractionManager.stop();
         }
 
@@ -211,7 +210,7 @@ public class SimulatedCommonClientEvents {
      * @param player null when used for creative search filtering
      */
     public static void appendTooltip(final ItemStack stack, final TooltipFlag iTooltipFlag, final @Nullable Player player, final List<Component> itemTooltip) {
-        final BlockPropertiesTooltip.Condition propertiesCondition = SimConfigService.INSTANCE.client().itemConfig.displayProperties.get();
+        final BlockPropertiesTooltip.Condition propertiesCondition = SimConfigService.INSTANCE.client().itemConfig.displayProperties;
         if (BlockPropertiesTooltip.shouldShowTooltip(propertiesCondition, iTooltipFlag, player)) {
             BlockPropertiesTooltip.appendTooltip(stack, iTooltipFlag, player, itemTooltip);
         }

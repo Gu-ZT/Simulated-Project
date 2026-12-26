@@ -9,7 +9,7 @@ import dev.simulated_team.simulated.network.packets.PlaceMergingGluePacket;
 import dev.simulated_team.simulated.service.SimConfigService;
 import dev.simulated_team.simulated.util.SimColors;
 import dev.simulated_team.simulated.util.SimDistUtil;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -57,7 +57,7 @@ public class MergingGlueItemHandler {
                 return false;
             }
 
-            final float maxRange = SimConfigService.INSTANCE.server().assembly.mergingGlueRange.getF();
+            final float maxRange = SimConfigService.INSTANCE.server().assembly.mergingGlueRange;
             if (this.firstPos != null && Sable.HELPER.distanceSquaredWithSubLevels(level, Vec3.atCenterOf(pos), Vec3.atCenterOf(this.firstPos)) > maxRange * maxRange) {
                 sendMessage("out_of_range", SimColors.NUH_UH_RED);
                 return false;
@@ -104,7 +104,7 @@ public class MergingGlueItemHandler {
                     return true;
                 } else if (!this.firstPos.relative(this.firstDirection).equals(relative)) { //we are connecting!
                     player.swing(hand);
-                    VeilPacketManager.server().sendPacket(new PlaceMergingGluePacket(this.firstPos, pos, this.firstDirection, normal, hand));
+                    SimPacketManager.server().sendPacket(new PlaceMergingGluePacket(this.firstPos, pos, this.firstDirection, normal, hand));
                     this.reset(false);
                     return true;
                 }
@@ -141,7 +141,7 @@ public class MergingGlueItemHandler {
                 final BlockPos pos = hit.getBlockPos();
                 final Direction normal = hit.getDirection();
 
-                final float maxRange = SimConfigService.INSTANCE.server().assembly.mergingGlueRange.getF();
+                final float maxRange = SimConfigService.INSTANCE.server().assembly.mergingGlueRange;
 
                 int color = SimColors.SUCCESS_LIME;
                 final BlockState replaceState = level.getBlockState(pos.relative(normal));

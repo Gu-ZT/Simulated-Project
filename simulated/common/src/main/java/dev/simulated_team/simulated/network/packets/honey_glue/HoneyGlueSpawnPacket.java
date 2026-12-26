@@ -7,7 +7,7 @@ import dev.simulated_team.simulated.data.advancements.SimAdvancements;
 import dev.simulated_team.simulated.index.SimEntityTypes;
 import dev.simulated_team.simulated.index.SimItems;
 import dev.simulated_team.simulated.index.SimSoundEvents;
-import foundry.veil.api.network.handler.PacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IServerboundPacket;
 import net.createmod.catnip.data.Pair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -23,9 +23,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 
-public record HoneyGlueSpawnPacket(BlockPos from, BlockPos to) implements CustomPacketPayload {
-    public static Type<HoneyGlueSpawnPacket> TYPE = new Type<>(Simulated.path("honey_glue_spawn"));
-    public static StreamCodec<RegistryFriendlyByteBuf, HoneyGlueSpawnPacket> CODEC = StreamCodec.of(HoneyGlueSpawnPacket::writeToBuf, HoneyGlueSpawnPacket::readFromBuf);
+public record HoneyGlueSpawnPacket(BlockPos from, BlockPos to) implements IServerboundPacket {
+    public static final Type<HoneyGlueSpawnPacket> TYPE = new Type<>(Simulated.path("honey_glue_spawn"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, HoneyGlueSpawnPacket> CODEC = StreamCodec.of(HoneyGlueSpawnPacket::writeToBuf, HoneyGlueSpawnPacket::readFromBuf);
 
     public static void writeToBuf(final RegistryFriendlyByteBuf buf, final HoneyGlueSpawnPacket packet) {
         buf.writeBlockPos(packet.from);
@@ -47,8 +47,9 @@ public record HoneyGlueSpawnPacket(BlockPos from, BlockPos to) implements Custom
                         null;
     }
 
-    public void handle(final PacketContext context) {
-        final ServerPlayer player = (ServerPlayer) context.player();
+    @Override
+    public void handleOnServer(final Player _rawPlayer) {
+        final ServerPlayer player = (ServerPlayer) ((ServerPlayer) _rawPlayer);
         assert player != null;
 
         final InteractionHand hand = this.getHoneyGlueHand(player);
@@ -60,7 +61,7 @@ public record HoneyGlueSpawnPacket(BlockPos from, BlockPos to) implements Custom
         final Pair<Boolean, String> pair = HoneyGlueMaxSizing.checkBounds(newBounds);
 
         if (pair.getFirst()) {
-            final ServerLevel level = (ServerLevel) context.level();
+            final ServerLevel level = (ServerLevel) _rawPlayer.level();
             assert level != null;
 
             level.playSound(player, this.to, SimSoundEvents.HONEY_ADDED.event(), SoundSource.BLOCKS, 0.5f, 0.95f);

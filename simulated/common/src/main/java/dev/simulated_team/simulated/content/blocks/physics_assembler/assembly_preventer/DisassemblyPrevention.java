@@ -24,7 +24,7 @@ public class DisassemblyPrevention {
      * @throws AssemblyException Whenever the given block position is not the primary assembler
      */
     public static boolean checkSubLevelForPrimary(final Level level, final BlockPos toCheck) throws AssemblyException {
-        if (!SimConfigService.INSTANCE.server().assembly.primaryDisassembly.get() || (level == null & toCheck == null)) {
+        if (!SimConfigService.INSTANCE.server().assembly.primaryDisassembly || (level == null & toCheck == null)) {
             return true;
         }
 

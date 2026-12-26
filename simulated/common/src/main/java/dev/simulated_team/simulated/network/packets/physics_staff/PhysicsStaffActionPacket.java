@@ -6,7 +6,7 @@ import dev.simulated_team.simulated.content.physics_staff.PhysicsStaffAction;
 import dev.simulated_team.simulated.content.physics_staff.PhysicsStaffServerHandler;
 import dev.simulated_team.simulated.index.SimItems;
 import dev.simulated_team.simulated.util.SimCodecUtil;
-import foundry.veil.api.network.handler.PacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IServerboundPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -23,9 +23,9 @@ import org.joml.Vector3dc;
 
 import java.util.UUID;
 
-public class PhysicsStaffActionPacket implements CustomPacketPayload {
+public class PhysicsStaffActionPacket implements IServerboundPacket {
 
-    public static CustomPacketPayload.Type<PhysicsStaffActionPacket> TYPE = new CustomPacketPayload.Type<>(Simulated.path("physics_staff_action"));
+    public static final CustomPacketPayload.Type<PhysicsStaffActionPacket> TYPE = new CustomPacketPayload.Type<>(Simulated.path("physics_staff_action"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PhysicsStaffActionPacket> CODEC = StreamCodec.composite(
             PhysicsStaffAction.STREAM_CODEC, packet -> packet.action,
@@ -49,11 +49,14 @@ public class PhysicsStaffActionPacket implements CustomPacketPayload {
         return TYPE;
     }
 
-    public void handle(final PacketContext context) {
-        final ServerLevel level = (ServerLevel) context.level();
-        final Player player = context.player();
+    @Override
+    public void handleOnServer(final Player rawPlayer) {
+        if (!(rawPlayer instanceof final ServerPlayer player)) {
+            return;
+        }
+        final ServerLevel level = (ServerLevel) player.level();
 
-        if (!validateWorthyness(context, player)) {
+        if (!validateWorthyness(player)) {
             return;
         }
 
@@ -69,7 +72,7 @@ public class PhysicsStaffActionPacket implements CustomPacketPayload {
             final Vector3d beamStart = JOMLConversion.toJOML(player.getEyePosition());
             final Vector3d beamEnd = new Vector3d(this.location);
 
-            final ChunkPos chunk = new ChunkPos(BlockPos.containing(this.location.x(), this.location.y(), this.location.z()));
+            final ChunkPos chunk = ChunkPos.containing(BlockPos.containing(this.location.x(), this.location.y(), this.location.z()));
             final ClientboundCustomPayloadPacket beamPacket = new ClientboundCustomPayloadPacket(new PhysicsStaffBeamPacket(player.getUUID(), beamStart, beamEnd));
 
             for (final ServerPlayer otherPlayer : level.getChunkSource().chunkMap.getPlayers(chunk, false)) {
@@ -81,10 +84,10 @@ public class PhysicsStaffActionPacket implements CustomPacketPayload {
         }
     }
 
-    public static boolean validateWorthyness(final PacketContext context, final Player player) {
+    public static boolean validateWorthyness(final ServerPlayer player) {
         if (!player.getMainHandItem().is(SimItems.PHYSICS_STAFF) &&
                 !player.getOffhandItem().is(SimItems.PHYSICS_STAFF)) {
-            context.disconnect(Component.literal("Invalid packet"));
+            player.connection.disconnect(Component.literal("Invalid packet"));
             return false;
         }
         return true;

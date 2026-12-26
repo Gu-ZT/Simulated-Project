@@ -1,22 +1,20 @@
 package dev.simulated_team.simulated.config.client;
 
-import dev.simulated_team.simulated.config.client.items.SimItemConfigs;
+import dev.anvilcraft.lib.v2.config.CollapsibleObject;
+import dev.anvilcraft.lib.v2.config.Comment;
+import dev.anvilcraft.lib.v2.config.Config;
+import dev.anvilcraft.lib.v2.config.ConfigScreenStyle;
 import dev.simulated_team.simulated.config.client.block.SimBlockConfigs;
-import net.createmod.catnip.config.ConfigBase;
-import org.jspecify.annotations.NonNull;
+import dev.simulated_team.simulated.config.client.items.SimItemConfigs;
+import net.neoforged.fml.config.ModConfig;
 
-public class SimClient extends ConfigBase {
-    public final SimItemConfigs itemConfig = this.nested(0, SimItemConfigs::new, SimClient.Comments.itemConfig);
-    public final SimBlockConfigs blockConfig = this.nested(0, SimBlockConfigs::new, SimClient.Comments.blockConfig);
+@Config(name = "simulated-client", type = ModConfig.Type.CLIENT, screenStyle = ConfigScreenStyle.SIDEBAR)
+public class SimClient {
+    @Comment("Settings of Simulated Items")
+    @CollapsibleObject
+    public SimItemConfigs itemConfig = new SimItemConfigs();
 
-    @Override
-    @NonNull
-    public String getName() {
-        return "client";
-    }
-
-    private static class Comments {
-        static String itemConfig = "Settings of Simulated Items";
-        static String blockConfig = "Settings of Simulated Blocks";
-    }
+    @Comment("Settings of Simulated Blocks")
+    @CollapsibleObject
+    public SimBlockConfigs blockConfig = new SimBlockConfigs();
 }

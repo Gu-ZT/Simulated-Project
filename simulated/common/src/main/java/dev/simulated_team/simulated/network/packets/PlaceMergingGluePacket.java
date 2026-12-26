@@ -8,7 +8,8 @@ import dev.simulated_team.simulated.content.blocks.merging_glue.MergingGlueBlock
 import dev.simulated_team.simulated.index.SimBlocks;
 import dev.simulated_team.simulated.index.SimTags;
 import dev.simulated_team.simulated.service.SimConfigService;
-import foundry.veil.api.network.handler.ServerPacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IServerboundPacket;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -24,11 +25,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 public record PlaceMergingGluePacket(BlockPos parentPos, BlockPos childPos, Direction parentFacing, Direction childFacing,
-                                     InteractionHand hand) implements CustomPacketPayload {
+                                     InteractionHand hand) implements IServerboundPacket {
 
-    public static Type<PlaceMergingGluePacket> TYPE = new Type<>(Simulated.path("place_merging_glue"));
+    public static final Type<PlaceMergingGluePacket> TYPE = new Type<>(Simulated.path("place_merging_glue"));
 
-    public static StreamCodec<RegistryFriendlyByteBuf, PlaceMergingGluePacket> CODEC = StreamCodec.composite(
+    public static final StreamCodec<RegistryFriendlyByteBuf, PlaceMergingGluePacket> CODEC = StreamCodec.composite(
             ByteBufCodecs.INT, (packet) -> packet.hand().ordinal(),
             BlockPos.STREAM_CODEC, PlaceMergingGluePacket::parentPos,
             BlockPos.STREAM_CODEC, PlaceMergingGluePacket::childPos,
@@ -42,9 +43,10 @@ public record PlaceMergingGluePacket(BlockPos parentPos, BlockPos childPos, Dire
         return TYPE;
     }
 
-    public void handle(final ServerPacketContext ctx) {
-        final ServerPlayer player = ctx.player();
-        final Level level = ctx.level();
+    @Override
+    public void handleOnServer(final Player _rawPlayer) {
+        final ServerPlayer player = ((ServerPlayer) _rawPlayer);
+        final Level level = _rawPlayer.level();
 
         if (!player.canInteractWithBlock(this.childPos, 4)) {
             return;
@@ -52,7 +54,7 @@ public record PlaceMergingGluePacket(BlockPos parentPos, BlockPos childPos, Dire
 
         final ItemStack glue = player.getItemInHand(this.hand);
         final double distanceSquared = Sable.HELPER.distanceSquaredWithSubLevels(level, this.parentPos.getCenter(), this.childPos.getCenter());
-        final float mergingGlueRange = SimConfigService.INSTANCE.server().assembly.mergingGlueRange.getF();
+        final float mergingGlueRange = SimConfigService.INSTANCE.server().assembly.mergingGlueRange;
 
         if (!(glue.is(SimTags.Items.MERGING_GLUE)) || distanceSquared > mergingGlueRange * mergingGlueRange) {
             return;

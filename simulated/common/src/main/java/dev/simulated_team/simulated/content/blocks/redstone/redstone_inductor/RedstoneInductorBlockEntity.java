@@ -80,7 +80,7 @@ public class RedstoneInductorBlockEntity extends SmartBlockEntity implements IHa
 
         final boolean powered = this.getBlockState().getValue(RedstoneInductorBlock.POWERED);
 
-        if (!this.level.isClientSide) {
+        if (!this.level.isClientSide()) {
             if (tempPower == 0 && !powered) {
                 this.delayTicks = 0;
                 // setDischarge(false, level);
@@ -107,7 +107,7 @@ public class RedstoneInductorBlockEntity extends SmartBlockEntity implements IHa
             }
         }
 
-        if(this.level.isClientSide) this.lerpedState.tickChaser();
+        if(this.level.isClientSide()) this.lerpedState.tickChaser();
     }
 
     private void updateFacingBlock(final RedstoneInductorBlock block, final Level levelIn) {

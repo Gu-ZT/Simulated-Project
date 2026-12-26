@@ -1,10 +1,9 @@
 package dev.ryanhcode.offroad.config.client;
 
-import net.createmod.catnip.config.ConfigBase;
+import dev.anvilcraft.lib.v2.config.Config;
+import dev.anvilcraft.lib.v2.config.ConfigScreenStyle;
+import net.neoforged.fml.config.ModConfig;
 
-public class OffroadClientConfig extends ConfigBase {
-	@Override
-	public String getName() {
-		return "client";
-	}
+@Config(name = "offroad-client", type = ModConfig.Type.CLIENT, screenStyle = ConfigScreenStyle.SIDEBAR)
+public class OffroadClientConfig {
 }

@@ -43,12 +43,12 @@ public class SmartPropellerBlockEntity extends BasePropellerBlockEntity {
 
     @Override
     public double getConfigThrust() {
-        return AeroConfig.server().physics.smartPropellerThrust.get();
+        return AeroConfig.server().physics.smartPropellerThrust;
     }
 
     @Override
     public double getConfigAirflow() {
-        return AeroConfig.server().physics.smartPropellerAirflow.get();
+        return AeroConfig.server().physics.smartPropellerAirflow;
     }
 
     @Override
@@ -152,7 +152,7 @@ public class SmartPropellerBlockEntity extends BasePropellerBlockEntity {
             }
 
             // clamp
-            hingeAngle = Mth.clamp(hingeAngle, -45, 45);
+            hingeAngle = Math.clamp(hingeAngle, -45, 45);
 
             if (this.getBlockState().getValue(SmartPropellerBlock.CEILING)) {
                 hingeAngle = 180 - hingeAngle;

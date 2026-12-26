@@ -163,7 +163,7 @@ public class SwivelBearingBlockEntity extends KineticBlockEntity implements Extr
         super.tick();
         this.cogwheel.tick();
 
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             if (this.isTooFast()) {
                 this.playGrindingEffect();
             }
@@ -220,7 +220,7 @@ public class SwivelBearingBlockEntity extends KineticBlockEntity implements Extr
         boolean shouldUpdateAngle = this.isAssembled();
 
         if (this.sequencedAngleLimit >= 0) {
-            angularSpeed = (float) Mth.clamp(angularSpeed, -this.sequencedAngleLimit, this.sequencedAngleLimit);
+            angularSpeed = (float) Math.clamp(angularSpeed, -this.sequencedAngleLimit, this.sequencedAngleLimit);
             this.sequencedAngleLimit = Math.max(0, this.sequencedAngleLimit - Math.abs(angularSpeed));
         } else {
             final SubLevelPhysicsSystem physicsSystem = SubLevelPhysicsSystem.get(this.level);
@@ -317,13 +317,13 @@ public class SwivelBearingBlockEntity extends KineticBlockEntity implements Extr
     }
 
     private boolean isTooFast() {
-        final float maxSwivelRPM = SimConfigService.INSTANCE.server().blocks.maxSwivelBearingSpeed.getF();
+        final float maxSwivelRPM = SimConfigService.INSTANCE.server().blocks.maxSwivelBearingSpeed;
         return Math.abs(this.cogwheel.getSpeed()) > maxSwivelRPM;
     }
 
     private float limitCogSpeed(final float speed) {
-        final float maxSwivelRPM = SimConfigService.INSTANCE.server().blocks.maxSwivelBearingSpeed.getF();
-        return Mth.clamp(speed, -maxSwivelRPM, maxSwivelRPM);
+        final float maxSwivelRPM = SimConfigService.INSTANCE.server().blocks.maxSwivelBearingSpeed;
+        return Math.clamp(speed, -maxSwivelRPM, maxSwivelRPM);
     }
 
     /**
@@ -362,7 +362,7 @@ public class SwivelBearingBlockEntity extends KineticBlockEntity implements Extr
 
         if (!this.isLocking()) {
             // Passive un-locked damping
-            this.handle.setMotor(RotaryConstraintHandle.DEFAULT_AXIS, 0.0, 0.0, config.swivelBearingFriction.get(), false, 0.0);
+            this.handle.setMotor(RotaryConstraintHandle.DEFAULT_AXIS, 0.0, 0.0, config.swivelBearingFriction, false, 0.0);
             return;
         }
 
@@ -390,8 +390,8 @@ public class SwivelBearingBlockEntity extends KineticBlockEntity implements Extr
 
         final SubLevelPhysicsSystem physicsSystem = ((ServerSubLevelContainer) SubLevelContainer.getContainer(this.level)).physicsSystem();
 
-        final double kP = config.swivelBearingStiffness.get() * totalInertia;
-        final double kD = config.swivelBearingDamping.get() * totalInertia;
+        final double kP = config.swivelBearingStiffness * totalInertia;
+        final double kD = config.swivelBearingDamping * totalInertia;
         final float goal = AngleHelper.rad(AngleHelper.angleLerp(physicsSystem.getPartialPhysicsTick(), this.lastTargetAngleDegrees, this.targetAngleDegrees));
 
         this.handle.setMotor(RotaryConstraintHandle.DEFAULT_AXIS, goal, kP, kD, false, 0.0);
@@ -682,7 +682,7 @@ public class SwivelBearingBlockEntity extends KineticBlockEntity implements Extr
 
     @Override
     public void remove() {
-        if (!this.level.isClientSide && !this.assembling) {
+        if (!this.level.isClientSide() && !this.assembling) {
             // If we're actually removed and not just unloaded, let's break the plate as well
             this.destroyPlate();
         }

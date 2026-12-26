@@ -6,8 +6,6 @@ import dev.eriksonn.aeronautics.events.AeronauticsCommonEvents;
 import dev.eriksonn.aeronautics.index.*;
 import dev.eriksonn.aeronautics.neoforge.data.recipe.AeroProcessingRecipeGen;
 import dev.eriksonn.aeronautics.neoforge.index.AeroFluidsNeoForge;
-import dev.eriksonn.aeronautics.neoforge.service.NeoForgeAeroConfigService;
-import net.createmod.catnip.config.ConfigBase;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.DataGenerator;
@@ -76,24 +74,6 @@ public class AeroNeoForgeCommonEvents {
 		@SubscribeEvent
 		public static void commonSetup(FMLCommonSetupEvent event) {
 			AeroFluidsNeoForge.registerFluidInteractions();
-		}
-
-		@SubscribeEvent
-		public static void loadConfig(final ModConfigEvent.Loading event) {
-			for (final ConfigBase config : NeoForgeAeroConfigService.CONFIGS.values()) {
-				if (config.specification == event.getConfig().getSpec()) {
-					config.onLoad();
-				}
-			}
-		}
-
-		@SubscribeEvent
-		public static void reloadConfig(final ModConfigEvent.Reloading event) {
-			for (final ConfigBase config : NeoForgeAeroConfigService.CONFIGS.values()) {
-				if (config.specification == event.getConfig().getSpec()) {
-					config.onReload();
-				}
-			}
 		}
 	}
 }

@@ -16,10 +16,10 @@ import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.simibubi.create.foundation.data.SharedProperties;
 import com.simibubi.create.foundation.data.recipe.CommonMetal;
 import com.simibubi.create.foundation.item.ItemDescription;
-import com.tterrag.registrate.builders.BlockBuilder;
-import com.tterrag.registrate.builders.ItemBuilder;
-import com.tterrag.registrate.providers.RegistrateRecipeProvider;
-import com.tterrag.registrate.util.entry.BlockEntry;
+import dev.anvilcraft.lib.v2.registrum.builders.BlockBuilder;
+import dev.anvilcraft.lib.v2.registrum.builders.ItemBuilder;
+import dev.anvilcraft.lib.v2.registrum.providers.RegistrateRecipeProvider;
+import dev.anvilcraft.lib.v2.registrum.util.entry.BlockEntry;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.config.server.blocks.SimStress;
 import dev.simulated_team.simulated.content.blocks.altitude_sensor.AltitudeSensorBlock;
@@ -66,13 +66,13 @@ import dev.simulated_team.simulated.data.SimBlockStateGen;
 import dev.simulated_team.simulated.registrate.SimulatedRegistrate;
 import dev.simulated_team.simulated.registrate.simulated_tab.CreativeTabItemTransforms;
 import dev.simulated_team.simulated.service.SimBlockStateService;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.BlockItem;
@@ -585,7 +585,7 @@ public class SimBlocks {
                     .addLayer(() -> RenderType::cutoutMipped)
                     .blockstate((c, p) -> BlockStateGen.axisBlock(c, p, s -> {
                         String suffix = s.getValue(AnalogTransmissionBlock.POWERED) ? "_on" : "";
-                        ResourceLocation path = Simulated.path("block/" + c.getName() + "/block" + suffix);
+                        Identifier path = Simulated.path("block/" + c.getName() + "/block" + suffix);
                         return p.models().getExistingFile(path);
                     }))
                     .tag(AllTags.AllBlockTags.SAFE_NBT.tag)

@@ -73,8 +73,8 @@ public class DockingConnectorBlockEntity extends SmartBlockEntity implements Sim
         this.inventory = new DockingConnectorSoloInventory();
         this.tank = new DockingConnectorTank(this);
         this.battery = new DockingConnectorBattery(
-                SimConfigService.INSTANCE.server().blocks.dockingConnectorFECapacity.get(),
-                SimConfigService.INSTANCE.server().blocks.dockingConnectorFEThroughput.get()
+                SimConfigService.INSTANCE.server().blocks.dockingConnectorFECapacity,
+                SimConfigService.INSTANCE.server().blocks.dockingConnectorFEThroughput
         );
         this.ccWiredElement = DockingConnectorWiredElement.create(this);
     }
@@ -136,7 +136,7 @@ public class DockingConnectorBlockEntity extends SmartBlockEntity implements Sim
             }
         }
 
-        if (this.otherConnectorPosition != null && !this.level.isClientSide) {
+        if (this.otherConnectorPosition != null && !this.level.isClientSide()) {
             if (!(this.level.getBlockEntity(this.otherConnectorPosition) instanceof final DockingConnectorBlockEntity be && Objects.equals(be.otherConnectorPosition, this.getBlockPos()))) {
                 this.unDock();
                 this.state = DockingConnectorState.EXTENDED;
@@ -226,12 +226,12 @@ public class DockingConnectorBlockEntity extends SmartBlockEntity implements Sim
         final double physicsTime = this.feet.getValue((float) partialPhysicsTick);
 
 
-        double lerpFactor = Mth.clamp(physicsTime * physicsTime, 0.0, 1.0);
+        double lerpFactor = Math.clamp(physicsTime * physicsTime, 0.0, 1.0);
 
         if (isLocked)
             lerpFactor = 1;
 
-        final double rotationLerpFactor = Mth.clamp(lerpFactor * 2.0, 0.0, 1.0);
+        final double rotationLerpFactor = Math.clamp(lerpFactor * 2.0, 0.0, 1.0);
         if (this.constraintHandle != null)
             this.constraintHandle.remove();
 
@@ -497,7 +497,7 @@ public class DockingConnectorBlockEntity extends SmartBlockEntity implements Sim
     public void remove() {
         super.remove();
         this.removeConstraint();
-        if (this.level == null || !this.level.isClientSide) {
+        if (this.level == null || !this.level.isClientSide()) {
             this.ccWiredElement.remove();
         }
     }
@@ -515,7 +515,7 @@ public class DockingConnectorBlockEntity extends SmartBlockEntity implements Sim
     @Override
     public Vector3d setMagneticMoment(final Vector3d v) {
         v.set(JOMLConversion.toJOML(Vec3.atLowerCornerOf(this.getBlockState().getValue(DockingConnectorBlock.FACING).getNormal())));
-        v.mul(Math.sqrt(SimConfigService.INSTANCE.server().physics.dockingConnectorStrength.get()));
+        v.mul(Math.sqrt(SimConfigService.INSTANCE.server().physics.dockingConnectorStrength));
         return v;
     }
 
@@ -587,7 +587,7 @@ public class DockingConnectorBlockEntity extends SmartBlockEntity implements Sim
             final double physicsTime = connector.feet.getValue((float) partialPhysicsTick);
 
 
-            final double lerpFactor = Mth.clamp(physicsTime * physicsTime, 0.0, 1.0);
+            final double lerpFactor = Math.clamp(physicsTime * physicsTime, 0.0, 1.0);
 
             this.step(container, connector, lerpFactor);
         }
@@ -605,7 +605,7 @@ public class DockingConnectorBlockEntity extends SmartBlockEntity implements Sim
                 final Vector3d otherAnchorPos = JOMLConversion.toJOML(other.getTipPosition());
 
 
-                final double rotationLerpFactor = Mth.clamp(lerpFactor * 2.0, 0.0, 1.0);
+                final double rotationLerpFactor = Math.clamp(lerpFactor * 2.0, 0.0, 1.0);
                 if (connector.constraintHandle != null)
                     connector.constraintHandle.remove();
 

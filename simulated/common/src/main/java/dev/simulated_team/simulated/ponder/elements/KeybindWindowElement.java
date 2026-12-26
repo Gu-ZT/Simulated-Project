@@ -12,14 +12,14 @@ import net.createmod.ponder.foundation.PonderScene;
 import net.createmod.ponder.foundation.element.InputWindowElement;
 import net.createmod.ponder.foundation.ui.PonderUI;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Window element that renders a key mapping.
@@ -95,7 +95,7 @@ public class KeybindWindowElement extends InputWindowElement {
     }
 
     @Override
-    public void render(final @NotNull PonderScene scene, final PonderUI screen, final @NotNull GuiGraphics graphics, final float partialTicks, final float fade) {
+    public void render(final @NotNull PonderScene scene, final PonderUI screen, final @NotNull GuiGraphicsExtractor graphics, final float partialTicks, final float fade) {
         final Font font = screen.getFontRenderer();
         int width = 0;
         int height = 0;

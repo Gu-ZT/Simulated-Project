@@ -7,7 +7,8 @@ import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.entities.diagram.DiagramConfig;
 import dev.simulated_team.simulated.content.entities.diagram.DiagramEntity;
 import dev.simulated_team.simulated.content.entities.diagram.screen.DiagramScreen;
-import foundry.veil.api.network.handler.ClientPacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IClientboundPacket;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -15,7 +16,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 
-public record DiagramOpenPacket(int entityID, DiagramConfig config) implements CustomPacketPayload {
+public record DiagramOpenPacket(int entityID, DiagramConfig config) implements IClientboundPacket {
     public static final Type<DiagramOpenPacket> TYPE = new Type<>(Simulated.path("open_diagram"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DiagramOpenPacket> CODEC = StreamCodec.composite(
@@ -24,8 +25,9 @@ public record DiagramOpenPacket(int entityID, DiagramConfig config) implements C
             DiagramOpenPacket::new
     );
 
-    public void handle(final ClientPacketContext context) {
-        final Level level = context.level();
+    @Override
+    public void handleOnClient(final Player _rawPlayer) {
+        final Level level = (_rawPlayer != null ? _rawPlayer.level() : null);
         assert level != null;
 
         final Entity entity = level.getEntity(this.entityID());

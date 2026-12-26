@@ -1,5 +1,7 @@
 package dev.simulated_team.simulated.content.physics_staff;
 
+import net.minecraft.util.LightCoordsUtil;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -12,14 +14,12 @@ import dev.simulated_team.simulated.SimulatedClient;
 import dev.simulated_team.simulated.index.SimPartialModels;
 import dev.simulated_team.simulated.index.SimRenderTypes;
 import dev.simulated_team.simulated.util.SimDistUtil;
+import dev.anvilcraft.lib.v2.rendering.integration.IrisSupport;
 import dev.simulated_team.simulated.util.SimMathUtils;
-import foundry.veil.Veil;
 import net.createmod.catnip.animation.AnimationTickHolder;
-import net.irisshaders.iris.Iris;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.util.Mth;
@@ -37,12 +37,12 @@ public class PhysicsStaffItemRenderer extends CustomRenderedItemModelRenderer {
 
     public static Vec3 getFirstPersonFocusPos(final float pt) {
         final GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
-        final Camera camera = gameRenderer.getMainCamera();
+        final Camera camera = gameRenderer.mainCamera();
 
         final Vector3d focusPoint = new Vector3d(PhysicsStaffItemRenderer.focusPos);
         final Quaternionf orientation = camera.rotation();
 
-        final boolean shadersActive = Veil.IRIS && Iris.isPackInUseQuick();
+        final boolean shadersActive = IrisSupport.isShaderEnabled();
         if (!shadersActive) {
             orientation.transformInverse(focusPoint);
         }
@@ -101,13 +101,13 @@ public class PhysicsStaffItemRenderer extends CustomRenderedItemModelRenderer {
         final float tiltAmount = Mth.lerp(partialTicks, clientHandler.previousTilt, clientHandler.tilt);
         final Quaternionf utilQuat = new Quaternionf();
 
-        final boolean shadersActive = Veil.IRIS && Iris.isPackInUseQuick();
+        final boolean shadersActive = IrisSupport.isShaderEnabled();
 
         if (context.firstPerson()) {
             if (clientHandler.getDragSession() != null) {
                 final PhysicsStaffClientHandler.ClientDragSession dragSession = clientHandler.getDragSession();
 
-                final Quaternionf rotation = minecraft.gameRenderer.getMainCamera().rotation();
+                final Quaternionf rotation = minecraft.gameRenderer.mainCamera().rotation();
                 final Vector3d globalAnchor = ((ClientSubLevel) dragSession.dragSubLevel()).renderPose().transformPosition(new Vector3d(dragSession.dragLocalAnchor()));
                 final Vector3d dirToAnchor = globalAnchor.sub(JOMLConversion.toJOML(player.getEyePosition(partialTicks))).normalize();
                 rotation.transformInverse(dirToAnchor);
@@ -125,8 +125,8 @@ public class PhysicsStaffItemRenderer extends CustomRenderedItemModelRenderer {
 
         renderer.render(model.getOriginalModel(), Sheets.cutoutBlockSheet(), light);
 
-        renderer.render(SimPartialModels.PHYSICS_STAFF_CORE.get(), SimRenderTypes.itemGlowingSolid(shadersActive), LightTexture.FULL_BRIGHT);
-        renderer.render(SimPartialModels.PHYSICS_STAFF_CORE_GLOW.get(), SimRenderTypes.itemGlowingTranslucent(shadersActive), LightTexture.FULL_BRIGHT);
+        renderer.render(SimPartialModels.PHYSICS_STAFF_CORE.get(), SimRenderTypes.itemGlowingSolid(shadersActive), LightCoordsUtil.FULL_BRIGHT);
+        renderer.render(SimPartialModels.PHYSICS_STAFF_CORE_GLOW.get(), SimRenderTypes.itemGlowingTranslucent(shadersActive), LightCoordsUtil.FULL_BRIGHT);
         final float worldTime = AnimationTickHolder.getRenderTime() / 20;
 
         ms.pushPose();
@@ -158,10 +158,10 @@ public class PhysicsStaffItemRenderer extends CustomRenderedItemModelRenderer {
         }
 
         cubeScale = Mth.lerp(cubeScale, -0.05f, 1f);
-        cubeScale = Mth.clamp(cubeScale, 0, 1);
+        cubeScale = Math.clamp(cubeScale, 0, 1);
         cubeScale *= 0.8f;
         ms.scale(cubeScale, cubeScale, cubeScale);
-        renderer.render(SimPartialModels.PHYSICS_STAFF_INNER_CUBE.get(), SimRenderTypes.itemGlowingSolid(shadersActive), LightTexture.FULL_BRIGHT);
+        renderer.render(SimPartialModels.PHYSICS_STAFF_INNER_CUBE.get(), SimRenderTypes.itemGlowingSolid(shadersActive), LightCoordsUtil.FULL_BRIGHT);
 
         if (context.firstPerson()) {
             final Vector3f focusPoint = new Vector3f();
@@ -172,10 +172,10 @@ public class PhysicsStaffItemRenderer extends CustomRenderedItemModelRenderer {
         }
 
         ms.scale(1.2f, 1.2f, 1.2f);
-        renderer.render(SimPartialModels.PHYSICS_STAFF_OUTER_CUBE.get(), SimRenderTypes.itemGlowingTranslucent(shadersActive), LightTexture.FULL_BRIGHT);
+        renderer.render(SimPartialModels.PHYSICS_STAFF_OUTER_CUBE.get(), SimRenderTypes.itemGlowingTranslucent(shadersActive), LightCoordsUtil.FULL_BRIGHT);
 
         // Iris doesn't allow individual render types to be ended, so all batches must be ended for the translucent parts to draw correctly
-        if (Veil.IRIS && !shadersActive) {
+        if (IrisSupport.isIrisPresent() && !shadersActive) {
             Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
         }
     }

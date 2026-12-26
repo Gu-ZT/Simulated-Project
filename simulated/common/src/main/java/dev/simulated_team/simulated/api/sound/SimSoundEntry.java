@@ -1,16 +1,16 @@
 package dev.simulated_team.simulated.api.sound;
 
-import foundry.veil.platform.registry.RegistryObject;
 import net.minecraft.core.Vec3i;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
-public record SimSoundEntry(ResourceLocation id, RegistryObject<SoundEvent> registryObject, SoundSource category) {
+public record SimSoundEntry(Identifier id, DeferredHolder<SoundEvent, SoundEvent> registryObject, SoundSource category) {
 
 
     public SoundEvent event() {

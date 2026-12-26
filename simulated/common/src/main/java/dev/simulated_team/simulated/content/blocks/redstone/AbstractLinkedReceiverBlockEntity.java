@@ -65,7 +65,7 @@ public abstract class AbstractLinkedReceiverBlockEntity extends SmartBlockEntity
     public void tick() {
         super.tick();
 
-        if (this.level.isClientSide) {
+        if (this.level.isClientSide()) {
             return;
         }
 

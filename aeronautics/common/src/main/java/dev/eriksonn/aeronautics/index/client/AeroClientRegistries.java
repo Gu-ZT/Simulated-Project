@@ -2,9 +2,12 @@ package dev.eriksonn.aeronautics.index.client;
 
 import dev.eriksonn.aeronautics.Aeronautics;
 import dev.eriksonn.aeronautics.api.CustomSituationalMusic;
-import foundry.veil.platform.registry.RegistrationProvider;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NewRegistryEvent;
+import net.neoforged.neoforge.registries.RegistryBuilder;
 
 public class AeroClientRegistries {
 	public static class Keys {
@@ -15,14 +18,17 @@ public class AeroClientRegistries {
 		}
 	}
 
-	public static RegistrationProvider<CustomSituationalMusic> CUSTOM_SITUATIONAL_MUSIC = registry(Keys.CUSTOM_SITUATIONAL_MUSIC);
+	public static final Registry<CustomSituationalMusic> CUSTOM_SITUATIONAL_MUSIC_REGISTRY = new RegistryBuilder<>(Keys.CUSTOM_SITUATIONAL_MUSIC).create();
+	public static final DeferredRegister<CustomSituationalMusic> CUSTOM_SITUATIONAL_MUSIC = DeferredRegister.create(CUSTOM_SITUATIONAL_MUSIC_REGISTRY, Aeronautics.MOD_ID);
 
-	private static <T> RegistrationProvider<T> registry(final ResourceKey<Registry<T>> registryKey) {
-		return RegistrationProvider.get(registryKey, Aeronautics.MOD_ID);
+	public static void registerRegistries(final NewRegistryEvent event) {
+		event.register(CUSTOM_SITUATIONAL_MUSIC_REGISTRY);
+	}
+
+	public static void register(final IEventBus modEventBus) {
+		CUSTOM_SITUATIONAL_MUSIC.register(modEventBus);
 	}
 
 	public static void init() {
-
 	}
-
 }

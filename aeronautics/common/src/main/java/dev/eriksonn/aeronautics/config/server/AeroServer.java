@@ -1,22 +1,18 @@
 package dev.eriksonn.aeronautics.config.server;
 
-import net.createmod.catnip.config.ConfigBase;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import dev.anvilcraft.lib.v2.config.CollapsibleObject;
+import dev.anvilcraft.lib.v2.config.Comment;
+import dev.anvilcraft.lib.v2.config.Config;
+import dev.anvilcraft.lib.v2.config.ConfigScreenStyle;
+import net.neoforged.fml.config.ModConfig;
 
-public class AeroServer extends ConfigBase {
+@Config(name = "aeronautics-server", type = ModConfig.Type.SERVER, screenStyle = ConfigScreenStyle.SIDEBAR)
+public class AeroServer {
+    @Comment("Parameters related to the physics of Aeronautics blocks")
+    @CollapsibleObject
+    public AeroPhysics physics = new AeroPhysics();
 
-	public final AeroPhysics physics = this.nested(0, AeroPhysics::new, Comments.physics);
-	public final AeroBlockConfigs blocks = this.nested(0, AeroBlockConfigs::new, Comments.blockConfig);
-	public final AeroKinetics kinetics = this.nested(0, AeroKinetics::new, Comments.kinetics);
-
-	@Override
-	public String getName() {
-		return "server";
-	}
-
-	private static class Comments {
-		static String kinetics = "Parameters and abilities of Aeronautics's kinetic mechanisms";
-		static String physics = "Parameters related to the physics of Aeronautics blocks";
-		static String blockConfig = "Parameters and abilities of Aeronautics Blocks";
-	}
+    @Comment("Parameters and abilities of Aeronautics Blocks")
+    @CollapsibleObject
+    public AeroBlockConfigs blocks = new AeroBlockConfigs();
 }

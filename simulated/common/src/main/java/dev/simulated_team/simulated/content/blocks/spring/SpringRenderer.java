@@ -58,7 +58,7 @@ public class SpringRenderer extends SmartBlockEntityRenderer<SpringBlockEntity> 
         float stressAlpha = 0.0f;
         if (distance > flashingStartExtension) {
             final double renderTime = minecraft.player.tickCount + partialTicks;
-            stressAlpha = Mth.clamp((float) ((distance - flashingStartExtension) / (snapDistance - flashingStartExtension)), 0.0f, 1.0f) * 0.3f;
+            stressAlpha = Math.clamp((float) ((distance - flashingStartExtension) / (snapDistance - flashingStartExtension)), 0.0f, 1.0f) * 0.3f;
             stressAlpha = stressAlpha * Mth.lerp(0.25f, (float) Math.sin(renderTime / 3.0f) * 0.5f + 0.5f, 1.0f);
         }
         final int color = SimColors.STRESSED_RED & 0xFFFFFF | ((int) (stressAlpha * 255) << 24);
@@ -280,7 +280,7 @@ public class SpringRenderer extends SmartBlockEntityRenderer<SpringBlockEntity> 
         pointB.fma(influence, normalB, this.controlPointB);
 
         final double len = pointA.distance(pointB);
-        final int initialPointCount = Mth.clamp(Mth.ceil(len), 5, 8);
+        final int initialPointCount = Math.clamp(Mth.ceil(len), 5, 8);
         for (int i = 0; i <= initialPointCount; i++) {
             final double t = (double) i / initialPointCount;
             pointA.lerp(this.controlPointA, t, this.segmentALerp);

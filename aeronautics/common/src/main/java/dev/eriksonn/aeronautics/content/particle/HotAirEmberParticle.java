@@ -1,6 +1,8 @@
 
 package dev.eriksonn.aeronautics.content.particle;
 
+import net.minecraft.util.LightCoordsUtil;
+
 import dev.ryanhcode.sable.api.particle.ParticleSubLevelKickable;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
@@ -41,13 +43,13 @@ public class HotAirEmberParticle extends TextureSheetParticle implements Particl
     public void tick() {
       super.tick();
         final int fadeOutTicks = 2;
-        this.alpha = 1.0f - (float) Mth.clamp(this.age - (this.lifetime - fadeOutTicks), 0, 1) / fadeOutTicks;
+        this.alpha = 1.0f - (float) Math.clamp(this.age - (this.lifetime - fadeOutTicks), 0, 1) / fadeOutTicks;
 
     }
 
     public int getLightColor(final float partialTick) {
         final BlockPos blockpos = new BlockPos((int) this.x, (int) this.y, (int) this.z);
-        return this.level.isLoaded(blockpos) ? (LevelRenderer.getLightColor(this.level, blockpos) | (15 << 4)) : 0;
+        return this.level.isLoaded(blockpos) ? (LightCoordsUtil.getLightCoords(this.level, blockpos) | (15 << 4)) : 0;
     }
 
 

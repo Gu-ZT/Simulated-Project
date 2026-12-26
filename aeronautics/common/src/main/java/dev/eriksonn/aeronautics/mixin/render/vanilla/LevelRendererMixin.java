@@ -8,7 +8,7 @@ import dev.eriksonn.aeronautics.index.client.AeroRenderTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 @Mixin(value = LevelRenderer.class, priority = 990)
 public class LevelRendererMixin {
@@ -35,7 +35,7 @@ public class LevelRendererMixin {
             Uniform time = shaderinstance.getUniform("time");
             if (time != null) {
                 long ticks = this.level.getGameTime();
-                final float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+                final float pt = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
                 ticks = ticks % 100000;
                 time.set(ticks + pt);
             }

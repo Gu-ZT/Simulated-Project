@@ -14,6 +14,6 @@ public class NeoForgeAeroLevititeService implements AeroLevititeService {
 
     @Override
     public Fluid getFluid() {
-        return AeroFluidsNeoForge.LEVITITE_BLEND.getSource();
+        return AeroFluidsNeoForge.LEVITITE_BLEND.get();
     }
 }

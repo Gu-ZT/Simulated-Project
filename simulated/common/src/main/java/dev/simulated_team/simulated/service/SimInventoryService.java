@@ -1,7 +1,7 @@
 package dev.simulated_team.simulated.service;
 
 import com.simibubi.create.content.contraptions.MountedStorageManager;
-import com.tterrag.registrate.util.nullness.NonNullConsumer;
+import dev.anvilcraft.lib.v2.util.nullness.NonNullConsumer;
 import dev.simulated_team.simulated.multiloader.energy.SingleBattery;
 import dev.simulated_team.simulated.multiloader.inventory.AbstractContainer;
 import dev.simulated_team.simulated.multiloader.inventory.InventoryLoaderWrapper;

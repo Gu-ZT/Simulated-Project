@@ -277,11 +277,11 @@ public class MagnetPair<T extends BlockEntity & SimMagnet> {
     }
 
     public double getAccelerationLimit() {
-        return SimConfigService.INSTANCE.server().physics.redstoneMagnetLinearAccelerationClamping.get();
+        return SimConfigService.INSTANCE.server().physics.redstoneMagnetLinearAccelerationClamping;
     }
 
     public double getAngularAccelerationLimit() {
-        return SimConfigService.INSTANCE.server().physics.redstoneMagnetAngularAccelerationClamping.get();
+        return SimConfigService.INSTANCE.server().physics.redstoneMagnetAngularAccelerationClamping;
     }
 
     protected Vector3d getForce(final PairData data, final Vector3d f) {

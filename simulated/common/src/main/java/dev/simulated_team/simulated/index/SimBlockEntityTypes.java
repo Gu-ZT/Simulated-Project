@@ -1,16 +1,12 @@
 package dev.simulated_team.simulated.index;
 
-import com.simibubi.create.content.kinetics.base.OrientedRotatingVisual;
-import com.simibubi.create.content.kinetics.base.SingleAxisRotatingVisual;
-import com.simibubi.create.content.kinetics.transmission.SplitShaftVisual;
 import com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRenderer;
-import com.tterrag.registrate.util.entry.BlockEntityEntry;
+import dev.anvilcraft.lib.v2.registrum.util.entry.BlockEntityEntry;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.blocks.altitude_sensor.AltitudeSensorBlockEntity;
 import dev.simulated_team.simulated.content.blocks.altitude_sensor.AltitudeSensorRenderer;
 import dev.simulated_team.simulated.content.blocks.analog_transmission.AnalogTransmissionBlockEntity;
 import dev.simulated_team.simulated.content.blocks.analog_transmission.AnalogTransmissionRenderer;
-import dev.simulated_team.simulated.content.blocks.analog_transmission.AnalogTransmissionVisual;
 import dev.simulated_team.simulated.content.blocks.auger_shaft.*;
 import dev.simulated_team.simulated.content.blocks.directional_gearshift.DirectionalGearshiftBlockEntity;
 import dev.simulated_team.simulated.content.blocks.directional_gearshift.DirectionalGearshiftRenderer;
@@ -18,7 +14,6 @@ import dev.simulated_team.simulated.content.blocks.docking_connector.DockingConn
 import dev.simulated_team.simulated.content.blocks.docking_connector.DockingConnectorRenderer;
 import dev.simulated_team.simulated.content.blocks.gimbal_sensor.GimbalSensorBlockEntity;
 import dev.simulated_team.simulated.content.blocks.gimbal_sensor.GimbalSensorRenderer;
-import dev.simulated_team.simulated.content.blocks.gimbal_sensor.GimbalSensorVisual;
 import dev.simulated_team.simulated.content.blocks.handle.HandleBlockEntity;
 import dev.simulated_team.simulated.content.blocks.lasers.laser_pointer.LaserPointerBlockEntity;
 import dev.simulated_team.simulated.content.blocks.lasers.laser_pointer.LaserPointerRenderer;
@@ -31,7 +26,6 @@ import dev.simulated_team.simulated.content.blocks.nameplate.NameplateBlockEntit
 import dev.simulated_team.simulated.content.blocks.nameplate.NameplateRenderer;
 import dev.simulated_team.simulated.content.blocks.nav_table.NavTableBlockEntity;
 import dev.simulated_team.simulated.content.blocks.nav_table.NavTableRenderer;
-import dev.simulated_team.simulated.content.blocks.nav_table.NavTableVisual;
 import dev.simulated_team.simulated.content.blocks.physics_assembler.PhysicsAssemblerBlockEntity;
 import dev.simulated_team.simulated.content.blocks.physics_assembler.PhysicsAssemblerRenderer;
 import dev.simulated_team.simulated.content.blocks.portable_engine.PortableEngineBlockEntity;
@@ -40,14 +34,12 @@ import dev.simulated_team.simulated.content.blocks.redstone.directional_receiver
 import dev.simulated_team.simulated.content.blocks.redstone.directional_receiver.DirectionalLinkedReceiverRenderer;
 import dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.LinkedTypewriterBlockEntity;
 import dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.LinkedTypewriterRenderer;
-import dev.simulated_team.simulated.content.blocks.redstone.modulating_receiver.ModulatingLinkVisual;
 import dev.simulated_team.simulated.content.blocks.redstone.modulating_receiver.ModulatingLinkedReceiverBlockEntity;
 import dev.simulated_team.simulated.content.blocks.redstone.modulating_receiver.ModulatingLinkedReceiverRenderer;
 import dev.simulated_team.simulated.content.blocks.redstone.redstone_accumulator.RedstoneAccumulatorBlockEntity;
 import dev.simulated_team.simulated.content.blocks.redstone.redstone_accumulator.RedstoneAccumulatorRenderer;
 import dev.simulated_team.simulated.content.blocks.redstone.redstone_inductor.RedstoneInductorBlockEntity;
 import dev.simulated_team.simulated.content.blocks.redstone.redstone_inductor.RedstoneInductorRenderer;
-import dev.simulated_team.simulated.content.blocks.redstone.redstone_inductor.RedstoneInductorVisual;
 import dev.simulated_team.simulated.content.blocks.redstone_magnet.RedstoneMagnetBlockEntity;
 import dev.simulated_team.simulated.content.blocks.rope.rope_connector.RopeConnectorBlockEntity;
 import dev.simulated_team.simulated.content.blocks.rope.rope_connector.RopeConnectorRenderer;
@@ -57,18 +49,14 @@ import dev.simulated_team.simulated.content.blocks.spring.SpringBlockEntity;
 import dev.simulated_team.simulated.content.blocks.spring.SpringRenderer;
 import dev.simulated_team.simulated.content.blocks.steering_wheel.SteeringWheelBlockEntity;
 import dev.simulated_team.simulated.content.blocks.steering_wheel.SteeringWheelRenderer;
-import dev.simulated_team.simulated.content.blocks.steering_wheel.SteeringWheelVisual;
 import dev.simulated_team.simulated.content.blocks.swivel_bearing.SwivelBearingBlockEntity;
 import dev.simulated_team.simulated.content.blocks.swivel_bearing.SwivelBearingRenderer;
-import dev.simulated_team.simulated.content.blocks.swivel_bearing.SwivelBearingVisual;
 import dev.simulated_team.simulated.content.blocks.swivel_bearing.link_block.SwivelBearingPlateBlockEntity;
 import dev.simulated_team.simulated.content.blocks.swivel_bearing.link_block.SwivelBearingPlateBlockRenderer;
 import dev.simulated_team.simulated.content.blocks.throttle_lever.ThrottleLeverBlockEntity;
 import dev.simulated_team.simulated.content.blocks.throttle_lever.ThrottleLeverRenderer;
-import dev.simulated_team.simulated.content.blocks.throttle_lever.ThrottleLeverVisual;
 import dev.simulated_team.simulated.content.blocks.torsion_spring.TorsionSpringBlockEntity;
 import dev.simulated_team.simulated.content.blocks.torsion_spring.TorsionSpringRenderer;
-import dev.simulated_team.simulated.content.blocks.torsion_spring.TorsionSpringVisual;
 import dev.simulated_team.simulated.content.blocks.velocity_sensor.VelocitySensorBlockEntity;
 import dev.simulated_team.simulated.content.blocks.velocity_sensor.VelocitySensorRenderer;
 import dev.simulated_team.simulated.registrate.SimulatedRegistrate;
@@ -79,14 +67,12 @@ public class SimBlockEntityTypes {
 
     public static final BlockEntityEntry<AnalogTransmissionBlockEntity> SIMPLE_BE = REGISTRATE
             .blockEntity("simple", AnalogTransmissionBlockEntity::new)
-            .visual(() -> AnalogTransmissionVisual::new)
             .validBlocks(SimBlocks.ANALOG_TRANSMISSION)
             .renderer(() -> AnalogTransmissionRenderer::new)
             .register();
 
     public static final BlockEntityEntry<TorsionSpringBlockEntity> TORSION_SPRING = REGISTRATE
             .blockEntity("torsion_spring", TorsionSpringBlockEntity::new)
-            .visual(() -> TorsionSpringVisual::new)
             .validBlocks(SimBlocks.TORSION_SPRING)
             .renderer(() -> TorsionSpringRenderer::new)
             .register();
@@ -126,7 +112,6 @@ public class SimBlockEntityTypes {
 
     public static final BlockEntityEntry<GimbalSensorBlockEntity> GIMBAL_SENSOR = REGISTRATE
             .blockEntity("gimbal_sensor", GimbalSensorBlockEntity::new)
-            .visual(() -> GimbalSensorVisual::new)
             .validBlocks(SimBlocks.GIMBAL_SENSOR)
             .renderer(() -> GimbalSensorRenderer::new)
             .register();
@@ -147,14 +132,12 @@ public class SimBlockEntityTypes {
 
     public static final BlockEntityEntry<SwivelBearingBlockEntity> SWIVEL_BEARING = REGISTRATE
             .blockEntity("swivel_bearing", SwivelBearingBlockEntity::new)
-            .visual(() -> SwivelBearingVisual::new)
             .validBlocks(SimBlocks.SWIVEL_BEARING)
             .renderer(() -> SwivelBearingRenderer::new)
             .register();
 
     public static final BlockEntityEntry<SteeringWheelBlockEntity> STEERING_WHEEL = REGISTRATE
             .blockEntity("steering_wheel", SteeringWheelBlockEntity::new)
-            .visual(() -> SteeringWheelVisual::new)
             .validBlocks(SimBlocks.STEERING_WHEEL)
             .renderer(() -> SteeringWheelRenderer::new)
             .register();
@@ -167,7 +150,6 @@ public class SimBlockEntityTypes {
 
     public static final BlockEntityEntry<SwivelBearingPlateBlockEntity> SWIVEL_BEARING_LINK_BLOCK = REGISTRATE
             .blockEntity("swivel_bearing_link_block", SwivelBearingPlateBlockEntity::new)
-            .visual(() -> OrientedRotatingVisual.of(SimPartialModels.SHAFT_SIXTEENTH))
             .validBlocks(SimBlocks.SWIVEL_BEARING_LINK_BLOCK)
             .renderer(() -> SwivelBearingPlateBlockRenderer::new)
             .register();
@@ -220,7 +202,6 @@ public class SimBlockEntityTypes {
 
     public static final BlockEntityEntry<ModulatingLinkedReceiverBlockEntity> MODULATING_LINKED_RECEIVER = REGISTRATE
             .blockEntity("modulating_linked_receiver", ModulatingLinkedReceiverBlockEntity::new)
-            .visual(() -> ModulatingLinkVisual::new)
             .validBlocks(SimBlocks.MODULATING_LINKED_RECEIVER)
             .renderer(() -> ModulatingLinkedReceiverRenderer::new)
             .register();
@@ -235,7 +216,6 @@ public class SimBlockEntityTypes {
 
     public static final BlockEntityEntry<NavTableBlockEntity> NAVIGATION_TABLE = REGISTRATE
             .blockEntity("navigation_table", NavTableBlockEntity::new)
-            .visual(() -> NavTableVisual::new)
             .onRegister(SimInventoryService.INSTANCE.registerInventory((be, dir) -> be.inventory))
             .validBlocks(SimBlocks.NAVIGATION_TABLE)
             .renderer(() -> NavTableRenderer::new)
@@ -243,7 +223,6 @@ public class SimBlockEntityTypes {
 
     public static final BlockEntityEntry<RedstoneInductorBlockEntity> REDSTONE_INDUCTOR = REGISTRATE
             .blockEntity("redstone_inductor", RedstoneInductorBlockEntity::new)
-            .visual(() -> RedstoneInductorVisual::new)
             .validBlocks(SimBlocks.REDSTONE_INDUCTOR)
             .renderer(() -> RedstoneInductorRenderer::new)
             .register();
@@ -255,7 +234,6 @@ public class SimBlockEntityTypes {
 
     public static final BlockEntityEntry<ThrottleLeverBlockEntity> THROTTLE_LEVER = REGISTRATE
             .blockEntity("throttle_lever", ThrottleLeverBlockEntity::new)
-            .visual(() -> ThrottleLeverVisual::new)
             .validBlocks(SimBlocks.THROTTLE_LEVER)
             .renderer(() -> ThrottleLeverRenderer::new)
             .register();
@@ -270,7 +248,6 @@ public class SimBlockEntityTypes {
 
     public static final BlockEntityEntry<AugerShaftBlockEntity> AUGER_SHAFT = REGISTRATE
             .blockEntity("auger_shaft", AugerShaftBlockEntity::new)
-            .visual(() -> (ctx, blockEntity, partialTick) -> {
                 if (blockEntity.getBlockState().getBlock() instanceof AugerCogBlock) {
                     return new AugerCogVisual(ctx, blockEntity, partialTick);
                 }
@@ -299,7 +276,6 @@ public class SimBlockEntityTypes {
 
     public static final BlockEntityEntry<DirectionalGearshiftBlockEntity> DIRECTIONAL_GEARSHIFT = REGISTRATE
             .blockEntity("directional_gearshift", DirectionalGearshiftBlockEntity::new)
-            .visual(() -> SplitShaftVisual::new)
             .renderer(() -> DirectionalGearshiftRenderer::new)
             .validBlock(SimBlocks.DIRECTIONAL_GEARSHIFT)
             .register();

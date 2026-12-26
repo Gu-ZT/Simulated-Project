@@ -56,7 +56,7 @@ public class LaserSensorBlockEntity extends SmartBlockEntity implements Clearabl
     @Override
     public void tick() {
         super.tick();
-        if (this.level == null || this.level.isClientSide) {
+        if (this.level == null || this.level.isClientSide()) {
             return;
         }
 

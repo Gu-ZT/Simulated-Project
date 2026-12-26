@@ -30,7 +30,7 @@ public class ClientRopeItemHandler {
 
         if (player == null || level == null)
             return;
-        if (Minecraft.getInstance().screen != null)
+        if (Minecraft.getInstance().gui.screen() != null)
             return;
 
         for (final InteractionHand hand : InteractionHand.values()) {
@@ -51,7 +51,7 @@ public class ClientRopeItemHandler {
                 final Vec3 firstPoint = firstBlock.getCenter();
 
                 final SimBlockConfigs blockConfig = SimConfigService.INSTANCE.server().blocks;
-                final double maxRopeRange = blockConfig.maxRopeRange.get();
+                final double maxRopeRange = blockConfig.maxRopeRange;
 
                 boolean inRange = Sable.HELPER.distanceSquaredWithSubLevels(level, firstPoint, hitResult.getLocation()) < maxRopeRange * maxRopeRange;
 

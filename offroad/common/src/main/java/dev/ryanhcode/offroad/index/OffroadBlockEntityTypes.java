@@ -2,11 +2,10 @@ package dev.ryanhcode.offroad.index;
 
 import dev.simulated_team.simulated.registrate.SimulatedRegistrate;
 import dev.simulated_team.simulated.service.SimInventoryService;
-import com.tterrag.registrate.util.entry.BlockEntityEntry;
+import dev.anvilcraft.lib.v2.registrum.util.entry.BlockEntityEntry;
 import dev.ryanhcode.offroad.Offroad;
 import dev.ryanhcode.offroad.content.blocks.borehead_bearing.BoreheadBearingBlockEntity;
 import dev.ryanhcode.offroad.content.blocks.borehead_bearing.BoreheadBearingRenderer;
-import dev.ryanhcode.offroad.content.blocks.borehead_bearing.BoreheadBearingVisual;
 import dev.ryanhcode.offroad.content.blocks.rock_cutting_wheel.RockCuttingWheelBlockEntity;
 import dev.ryanhcode.offroad.content.blocks.rock_cutting_wheel.RockCuttingWheelRenderer;
 import dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlockEntity;
@@ -24,7 +23,6 @@ public class OffroadBlockEntityTypes {
 
     public static final BlockEntityEntry<BoreheadBearingBlockEntity> BOREHEAD_BEARING = REGISTRATE
             .blockEntity("borehead_bearing", BoreheadBearingBlockEntity::new)
-            .visual(() -> BoreheadBearingVisual::new)
             .renderer(() -> BoreheadBearingRenderer::new)
             .validBlock(OffroadBlocks.BOREHEAD_BEARING_BLOCK)
             .onRegister(SimInventoryService.INSTANCE.registerInventory((be, dir) -> be.getContraptionWrappedInventory()))

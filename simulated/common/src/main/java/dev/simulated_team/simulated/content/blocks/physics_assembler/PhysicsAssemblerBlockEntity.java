@@ -30,7 +30,7 @@ import dev.simulated_team.simulated.service.SimConfigService;
 import dev.simulated_team.simulated.util.SimAssemblyHelper;
 import dev.simulated_team.simulated.util.SimMathUtils;
 import dev.simulated_team.simulated.util.assembly.SimAssemblyException;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import net.createmod.catnip.animation.LerpedFloat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -146,7 +146,7 @@ public class PhysicsAssemblerBlockEntity extends SmartBlockEntity implements IDi
         this.disassemblingTicks++;
 
         final SimAssembly config = SimConfigService.INSTANCE.server().assembly;
-        if (this.disassemblingTicks >= config.maxDisassemblyTicks.get() * 5) {
+        if (this.disassemblingTicks >= config.maxDisassemblyTicks * 5) {
             this.assemblyFailed(SimAssemblyException.couldNotAlign());
             this.stopDisassembling();
             return;
@@ -165,7 +165,7 @@ public class PhysicsAssemblerBlockEntity extends SmartBlockEntity implements IDi
             this.alignmentConstraint.setMotor(ConstraintJointAxis.LINEAR_Y, localGoal.y, LINEAR_STIFFNESS, LINEAR_DAMPING, false, 0.0);
             this.alignmentConstraint.setMotor(ConstraintJointAxis.LINEAR_Z, localGoal.z, LINEAR_STIFFNESS, LINEAR_DAMPING, false, 0.0);
 
-            if (Math.toDegrees(Math.abs(angle)) <= config.disassemblyDegreeTolerance.get() && current.distance(goal) < 0.2) {
+            if (Math.toDegrees(Math.abs(angle)) <= config.disassemblyDegreeTolerance && current.distance(goal) < 0.2) {
                 this.disassemblyReadyTicks++;
             } else {
                 this.disassemblyReadyTicks = 0;
@@ -205,8 +205,8 @@ public class PhysicsAssemblerBlockEntity extends SmartBlockEntity implements IDi
         final SimAssembly config = SimConfigService.INSTANCE.server().assembly;
 
         final RigidBodyHandle handle = RigidBodyHandle.of(subLevel);
-        if (handle.getLinearVelocity(new Vector3d()).lengthSquared() > Mth.square(config.disassemblyMaxVelocity.getF()) ||
-                handle.getAngularVelocity(new Vector3d()).lengthSquared() > Mth.square(config.disassemblyMaxAngularVelocity.getF())) {
+        if (handle.getLinearVelocity(new Vector3d()).lengthSquared() > Mth.square(config.disassemblyMaxVelocity) ||
+                handle.getAngularVelocity(new Vector3d()).lengthSquared() > Mth.square(config.disassemblyMaxAngularVelocity)) {
             throw SimAssemblyException.tooFast();
         }
 
@@ -219,7 +219,7 @@ public class PhysicsAssemblerBlockEntity extends SmartBlockEntity implements IDi
                 (Mth.floor(bounds.maxZ()) >> 4) + 1
         );
 
-        if (config.disallowMidAirDisassembly.get()) {
+        if (config.disallowMidAirDisassembly) {
             boolean nearGround = false;
 
             scanSectionsLoop:
@@ -290,7 +290,7 @@ public class PhysicsAssemblerBlockEntity extends SmartBlockEntity implements IDi
         final Level level = this.getLevel();
         assert level != null;
         try {
-            VeilPacketManager.tracking(this).sendPacket(new PhysicsAssemblerFlickAndHoldLeverPacket(this.worldPosition, subLevel == null));
+            SimPacketManager.tracking(this).sendPacket(new PhysicsAssemblerFlickAndHoldLeverPacket(this.worldPosition, subLevel == null));
 
             if (subLevel instanceof final ServerSubLevel serverSubLevel) {
                 if (DisassemblyPrevention.checkSubLevelForPrimary(level, this.getBlockPos())) {
@@ -318,7 +318,7 @@ public class PhysicsAssemblerBlockEntity extends SmartBlockEntity implements IDi
 
     private void assemblyFailed(final AssemblyException exception) {
         this.lastException = exception;
-        VeilPacketManager.tracking(this).sendPacket(new PhysicsAssemblerFailedPacket(this.worldPosition));
+        SimPacketManager.tracking(this).sendPacket(new PhysicsAssemblerFailedPacket(this.worldPosition));
         this.sendData();
     }
 
@@ -358,7 +358,7 @@ public class PhysicsAssemblerBlockEntity extends SmartBlockEntity implements IDi
     public void remove() {
         //if we're the primary assembler, set the parent's primary assembler to null to ensure any assembler can disassemble
         if (this.primaryAssembler) {
-            if (!this.level.isClientSide) {
+            if (!this.level.isClientSide()) {
                 final SubLevel subLevel = this.getSubLevel();
                 if (subLevel instanceof final ServerSubLevel ssb) {
                     ((PrimaryAssemblerExtension) ssb).simulated$setPrimaryAssembler(null);
@@ -400,7 +400,7 @@ public class PhysicsAssemblerBlockEntity extends SmartBlockEntity implements IDi
         this.lastException = null;
 
         final SubLevel subLevel = Sable.HELPER.getContaining(level, this.getBlockPos());
-        if (!level.isClientSide && this.primaryAssembler && subLevel instanceof ServerSubLevel) {
+        if (!level.isClientSide() && this.primaryAssembler && subLevel instanceof ServerSubLevel) {
             final PrimaryAssemblerExtension duck = (PrimaryAssemblerExtension) subLevel;
             if (duck.simulated$getPrimaryAssembler() == null) {
                 duck.simulated$setPrimaryAssembler(this.getBlockPos());

@@ -15,11 +15,6 @@ neoForge {
         accessTransformers.from(at.absolutePath)
     }
 
-    parchment {
-        minecraftVersion = parchment_minecraft
-        mappingsVersion = parchment_version
-    }
-
     runs {
         configureEach {
             systemProperty('neoforge.enabledGameTestNamespaces', mod_id)
@@ -51,4 +46,12 @@ neoForge {
 
 sourceSets.main.resources {
     srcDir generatedResources.absolutePath
+}
+
+tasks.named('compileJava', JavaCompile) {
+    // Optional compats deferred until 26.4.1 artifacts are published
+    exclude 'dev/simulated_team/simulated/compat/computercraft/**'
+    exclude 'dev/simulated_team/simulated/compat/naturescompass/**'
+    exclude 'dev/simulated_team/simulated/compat/explorerscompass/**'
+    exclude 'dev/simulated_team/simulated/neoforge/service/compat/NeoForgeSimPeripheralService.java'
 }

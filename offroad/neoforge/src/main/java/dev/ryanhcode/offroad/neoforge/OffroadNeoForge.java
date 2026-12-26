@@ -4,8 +4,12 @@ package dev.ryanhcode.offroad.neoforge;
 import dev.ryanhcode.offroad.Offroad;
 import dev.ryanhcode.offroad.data.OffroadTags;
 import dev.ryanhcode.offroad.events.OffroadCommonEvents;
+import dev.ryanhcode.offroad.index.OffroadContraptionTypes;
+import dev.ryanhcode.offroad.index.OffroadDataComponents;
+import dev.ryanhcode.offroad.index.OffroadSoundEvents;
 import dev.ryanhcode.offroad.neoforge.data.OffroadDatagen;
 import dev.ryanhcode.offroad.neoforge.service.NeoForgeOffroadConfigService;
+import dev.ryanhcode.offroad.network.OffroadPacketManager;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -32,8 +36,6 @@ public class OffroadNeoForge {
     }
 
     private void modBusRegistry(final IEventBus modBus) {
-        modBus.register(NeoForgeOffroadConfigService.class);
-
         modBus.addListener(OffroadNeoForge::init);
         modBus.addListener(EventPriority.HIGHEST, OffroadDatagen::gatherDataHighPriority);
         modBus.addListener(EventPriority.LOWEST, OffroadDatagen::gatherData);
@@ -48,6 +50,10 @@ public class OffroadNeoForge {
         });
 
         Offroad.getRegistrate().registerEventListeners(modBus);
+        modBus.addListener(OffroadPacketManager::register);
+        OffroadContraptionTypes.register(modBus);
+        OffroadDataComponents.register(modBus);
+        OffroadSoundEvents.REGISTRY.register(modBus);
     }
 
     private static void init(final FMLCommonSetupEvent event) {

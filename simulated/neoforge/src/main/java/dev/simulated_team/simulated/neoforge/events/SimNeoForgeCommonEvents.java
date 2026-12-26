@@ -22,7 +22,6 @@ import dev.simulated_team.simulated.multiloader.tanks.neoforge.SingleTankWrapper
 import dev.simulated_team.simulated.neoforge.service.NeoForgeSimConfigService;
 import dev.simulated_team.simulated.neoforge.service.NeoForgeSimInventoryService;
 import dev.simulated_team.simulated.util.hold_interaction.HoldInteractionManager;
-import net.createmod.catnip.config.ConfigBase;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.DataGenerator;
@@ -30,7 +29,6 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -43,7 +41,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -95,8 +93,8 @@ public class SimNeoForgeCommonEvents {
 	}
 
 	@SubscribeEvent
-	public static void addReloadListeners(final AddReloadListenerEvent event) {
-		event.addListener(EndSeaPhysicsData.ReloadListener.INSTANCE);
+	public static void addReloadListeners(final AddServerReloadListenersEvent event) {
+		event.addListener(Simulated.path("end_sea_physics"), EndSeaPhysicsData.ReloadListener.INSTANCE);
 	}
 
 	@SubscribeEvent
@@ -114,7 +112,7 @@ public class SimNeoForgeCommonEvents {
 		if (event.getLevel().isClientSide()) {
 			if (event.getPlayer() != null && event.getUsePhase() == UseItemOnBlockEvent.UsePhase.ITEM_AFTER_BLOCK) {
 				if (SimulatedCommonClientEvents.useItemOnBlockEvent(event.getLevel(), event.getPlayer(), event.getItemStack(), event.getHand())) {
-					event.cancelWithResult(ItemInteractionResult.CONSUME);
+					event.cancelWithResult(InteractionResult.CONSUME);
 				}
 			}
 
@@ -188,7 +186,7 @@ public class SimNeoForgeCommonEvents {
 		@SubscribeEvent
 		public static void registerCapabilities(final RegisterCapabilitiesEvent event) {
 			for (final NeoForgeSimInventoryService.InventoryGetterHolder<? extends BlockEntity> getter : NeoForgeSimInventoryService.inventoryGetters) {
-				event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, getter.type(), (be, dir) -> {
+				event.registerBlockEntity(Capabilities.Item.BLOCK, getter.type(), (be, dir) -> {
 					final AbstractContainer container = getter.castBlockEntityAndGetInv(be, dir);
 					if (container == null) {
 						return null;
@@ -199,7 +197,7 @@ public class SimNeoForgeCommonEvents {
 			}
 
 			for (final NeoForgeSimInventoryService.TankGetterHolder<? extends BlockEntity> getter : NeoForgeSimInventoryService.fluidTankGetters) {
-				event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, getter.type(), (be, dir) -> {
+				event.registerBlockEntity(Capabilities.Fluid.BLOCK, getter.type(), (be, dir) -> {
 					final SingleTank container = getter.castBlockEntityAndGetInv(be, dir);
 					if (container == null) {
 						return null;
@@ -210,7 +208,7 @@ public class SimNeoForgeCommonEvents {
 			}
 
 			for (final NeoForgeSimInventoryService.EnergyGetterHolder<? extends BlockEntity> getter : NeoForgeSimInventoryService.energyGetters) {
-				event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, getter.type(), (be, dir) -> {
+				event.registerBlockEntity(Capabilities.Energy.BLOCK, getter.type(), (be, dir) -> {
 					final SingleBattery battery = getter.castBlockEntityAndGetInv(be, dir);
 					if (battery == null) {
 						return null;
@@ -219,26 +217,6 @@ public class SimNeoForgeCommonEvents {
 					return new SingleBatteryWrapper(battery);
 				});
 			}
-		}
-
-		@SubscribeEvent
-		public static void loadConfig(final ModConfigEvent.Loading event) {
-			for (final ConfigBase config : NeoForgeSimConfigService.CONFIGS.values()) {
-				if (config.specification == event.getConfig().getSpec()) {
-					config.onLoad();
-				}
-			}
-
-		}
-
-		@SubscribeEvent
-		public static void reloadConfig(final ModConfigEvent.Reloading event) {
-			for (final ConfigBase config : NeoForgeSimConfigService.CONFIGS.values()) {
-				if (config.specification == event.getConfig().getSpec()) {
-					config.onReload();
-				}
-			}
-
 		}
 
 		@SubscribeEvent

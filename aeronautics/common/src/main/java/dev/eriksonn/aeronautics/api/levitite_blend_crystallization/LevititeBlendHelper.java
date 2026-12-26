@@ -4,7 +4,6 @@ import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.content.processing.burner.LitBlazeBurnerBlock;
 import dev.eriksonn.aeronautics.index.AeroRegistries;
 import dev.eriksonn.aeronautics.service.AeroLevititeService;
-import foundry.veil.platform.registry.RegistryObject;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
@@ -15,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.Optional;
 
@@ -29,7 +29,7 @@ public class LevititeBlendHelper {
     public static BlockState crystallizeLevititeBlend(final Level level, final BlockPos pos, final CrystalPropagationContext context) {
         context.onCrystallize(level, pos);
 
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             updateSurroundingLevititeBlend(level, pos, context);
         }
 
@@ -62,7 +62,7 @@ public class LevititeBlendHelper {
     }
 
     public static void spawnParticles(final Level pLevel, final BlockPos pPos, final ParticleOptions type, final int count) {
-        if (!pLevel.isClientSide) {
+        if (!pLevel.isClientSide()) {
             final double d0 = 0.5625D;
             final RandomSource random = pLevel.random;
             final ServerLevel serverLevel = (ServerLevel) pLevel;
@@ -72,7 +72,7 @@ public class LevititeBlendHelper {
     }
 
     public static void addLevititeBlendTicker(final Level level, final BlockPos pPos, final boolean requiresCatalyst, final boolean isDormant, final CrystalPropagationContext context) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             LevititeCrystallizerManager.addTicker(level, pPos, context.getNewAge(level, 0, isDormant), requiresCatalyst, isDormant, context);
         }
     }
@@ -91,7 +91,7 @@ public class LevititeBlendHelper {
         if (litState.isPresent() && !litState.get())
             return null;
 
-        for (RegistryObject<CrystalPropagationContext> entry : AeroRegistries.LEVITITE_CRYSTAL_PROPAGATION_CONTEXT.getEntries()) {
+        for (DeferredHolder<CrystalPropagationContext, ? extends CrystalPropagationContext> entry : AeroRegistries.LEVITITE_CRYSTAL_PROPAGATION_CONTEXT.getEntries()) {
             CrystalPropagationContext context = entry.get();
             if(state.is(context.getCatalyzerTag())) {
                 return context;

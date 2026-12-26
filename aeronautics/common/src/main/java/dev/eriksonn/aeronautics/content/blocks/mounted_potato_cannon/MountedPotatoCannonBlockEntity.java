@@ -155,7 +155,7 @@ public class MountedPotatoCannonBlockEntity extends KineticBlockEntity implement
 				animationSpeed = barrelTimer * 75;
 				//wait 2 ticks before firing to sync up visuals
 				if (this.barrelTimer > 2) {
-					if (this.level.isClientSide) {
+					if (this.level.isClientSide()) {
 						this.speed = 0.2F;
 					}
 
@@ -169,7 +169,7 @@ public class MountedPotatoCannonBlockEntity extends KineticBlockEntity implement
 							barrelPos = new Vec3(this.getBlockPos().getX() + 0.5, this.getBlockPos().getY() + 0.5, this.getBlockPos().getZ() + 0.5).add(this.getAimingVector().scale(this.blockedLength / 1.725f));
 						}
 
-						if (!this.level.isClientSide) {
+						if (!this.level.isClientSide()) {
 							final PotatoCannonProjectileType type = ammo.type();
 
 							//motion
@@ -199,7 +199,7 @@ public class MountedPotatoCannonBlockEntity extends KineticBlockEntity implement
 								}
 							}
 
-							this.recoilMagnitude = ((float) type.split() / 2) * AeroConfig.server().physics.mountedPotatoCannonMagnitude.getF();
+							this.recoilMagnitude = ((float) type.split() / 2) * AeroConfig.server().physics.mountedPotatoCannonMagnitude;
 
 							AllSoundEvents.FWOOMP.playOnServer(this.level, this.worldPosition, 1, ammo.type().soundPitch() + this.level.random.nextFloat() * .2f);
 							AeroAdvancements.HEAVIER_ARTILLERY.awardToNearby(this.getBlockPos(), this.level);
@@ -357,7 +357,7 @@ public class MountedPotatoCannonBlockEntity extends KineticBlockEntity implement
 	}
 
 	public float getCogwheelSpeed() {
-		return -Mth.clamp(this.getSpeed(), -1.0F, 1.0F);
+		return -Math.clamp(this.getSpeed(), -1.0F, 1.0F);
 	}
 
 	public float getItemTime(final float partialTicks) {

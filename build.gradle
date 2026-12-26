@@ -1,6 +1,6 @@
 plugins {
     // https://projects.neoforged.net/neoforged/moddevgradle
-    id 'net.neoforged.moddev' version '2.0.140' apply false
+    id 'net.neoforged.moddev' version '2.0.151' apply false
 }
 
 allprojects {
@@ -33,6 +33,19 @@ subprojects {
         mavenLocal()
         mavenCentral()
 
+        exclusiveContent {
+            forRepositories(
+                maven {
+                    name = "Cjsah Maven"
+                    url = "https://server.cjsah.net:1002/maven/releases/"
+                }
+            )
+            filter {
+                includeGroup "dev.anvilcraft.lib"
+                includeGroup "dev.dubhe"
+            }
+        }
+
         maven {
             url = "https://maven.ryanhcode.dev/releases"
         }
@@ -41,28 +54,11 @@ subprojects {
             url = "https://maven.ryanhcode.dev/snapshots"
         }
 
-        maven {
-            url = "https://maven.ryanhcode.dev/private"
-
-            authentication {
-                basic(BasicAuthentication)
-            }
-
-            credentials {
-                username = System.getenv('local_maven_user') ?: project.findProperty('ryanhcodeMavenUser') ?: ''
-                password = System.getenv('local_maven_token') ?: project.findProperty('ryanhcodeMavenToken') ?: ''
-            }
-        }
-
         maven { url = "https://maven.createmod.net" } // Create, Ponder, Flywheel
-        maven { url = "https://mvn.devos.one/snapshots" } // Registrate
-        maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/" } // ForgeConfigAPIPort
-
-        maven { url = "https://maven.theillusivec4.top/" } // Curios API
 
         maven {
             name = 'Jared maven'
-            url =   'https://maven.blamejared.com/'
+            url = 'https://maven.blamejared.com/'
         }
 
         exclusiveContent {

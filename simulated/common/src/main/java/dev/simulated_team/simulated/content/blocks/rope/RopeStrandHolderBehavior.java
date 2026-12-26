@@ -25,7 +25,7 @@ import dev.simulated_team.simulated.index.SimItems;
 import dev.simulated_team.simulated.network.packets.rope.ClientboundRopeDataPacket;
 import dev.simulated_team.simulated.network.packets.rope.ClientboundRopeStoppedPacket;
 import dev.simulated_team.simulated.service.SimConfigService;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -133,12 +133,12 @@ public class RopeStrandHolderBehavior extends BlockEntityBehaviour {
 
             if (alreadyTrackingPlayers.add(uuid)) {
                 this.ownedServerStrand.updatePose();
-                VeilPacketManager.player(player).sendPacket(this.makeUpdatePacket());
+                SimPacketManager.player(player).sendPacket(this.makeUpdatePacket());
             }
         }
     }
 
-    public VeilPacketManager.PacketSink getStrandPacketSink() {
+    public SimPacketManager.PacketSink getStrandPacketSink() {
         final List<ServerPlayer> players = this.getStrandTrackingPlayers();
         return packet -> {
             for (final ServerPlayer player : players) {
@@ -151,7 +151,7 @@ public class RopeStrandHolderBehavior extends BlockEntityBehaviour {
         final ServerLevel level = (ServerLevel) this.getLevel();
         if (level == null) return List.of();
 
-        final ChunkPos chunk = new ChunkPos(this.getPos());
+        final ChunkPos chunk = ChunkPos.containing(this.getPos());
 
         return level.getChunkSource().chunkMap.getPlayers(chunk, false);
     }
@@ -250,7 +250,7 @@ public class RopeStrandHolderBehavior extends BlockEntityBehaviour {
         final Vec3 ropeTarget = Sable.HELPER.projectOutOfSubLevel(level, localRopeTarget);
 
         final SimBlockConfigs blockConfig = SimConfigService.INSTANCE.server().blocks;
-        final double maxRopeRange = blockConfig.maxRopeRange.get();
+        final double maxRopeRange = blockConfig.maxRopeRange;
 
         if (!ropeTarget.closerThan(ropeStart, maxRopeRange)) {
             return false;
@@ -311,7 +311,7 @@ public class RopeStrandHolderBehavior extends BlockEntityBehaviour {
             this.removeServerStrand(level);
         }
 
-        if (level != null && level.isClientSide) {
+        if (level != null && level.isClientSide()) {
             this.removeClientStrand();
         }
     }
@@ -567,7 +567,7 @@ public class RopeStrandHolderBehavior extends BlockEntityBehaviour {
         final ServerRopeStrand attachedStrand = this.getAttachedStrand();
 
         final Level level = this.getLevel();
-        if (level != null && level.isClientSide) {
+        if (level != null && level.isClientSide()) {
             this.removeClientStrand();
         }
 

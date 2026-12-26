@@ -174,7 +174,7 @@ public class RedstoneMagnetBlockEntity extends SmartBlockEntity implements SimMa
     @Override
     public Vector3d setMagneticMoment(final Vector3d v) {
         v.set(JOMLConversion.toJOML(Vec3.atLowerCornerOf(this.getBlockState().getValue(RedstoneMagnetBlock.FACING).getNormal())));
-        v.mul((this.signalStrength / 15.0) * Math.sqrt(SimConfigService.INSTANCE.server().physics.redstoneMagnetStrength.get()));
+        v.mul((this.signalStrength / 15.0) * Math.sqrt(SimConfigService.INSTANCE.server().physics.redstoneMagnetStrength));
         return v;
     }
 

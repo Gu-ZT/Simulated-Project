@@ -6,7 +6,8 @@ import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.SimulatedClient;
 import dev.simulated_team.simulated.util.SimCodecUtil;
-import foundry.veil.api.network.handler.PacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IClientboundPacket;
+import net.minecraft.world.entity.player.Player;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.StreamCodec;
@@ -16,7 +17,7 @@ import org.joml.Vector3d;
 
 import java.util.UUID;
 
-public class PhysicsStaffBeamPacket implements CustomPacketPayload {
+public class PhysicsStaffBeamPacket implements IClientboundPacket {
 
     public static final StreamCodec<ByteBuf, PhysicsStaffBeamPacket> CODEC = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, packet -> packet.uuid,
@@ -24,7 +25,7 @@ public class PhysicsStaffBeamPacket implements CustomPacketPayload {
             SimCodecUtil.STREAM_VECTOR3D, packet -> packet.end,
             PhysicsStaffBeamPacket::new
     );
-    public static Type<PhysicsStaffBeamPacket> TYPE = new Type<>(Simulated.path("physics_staff_beam"));
+    public static final Type<PhysicsStaffBeamPacket> TYPE = new Type<>(Simulated.path("physics_staff_beam"));
     private final UUID uuid;
     private final Vector3d start;
     private final Vector3d end;
@@ -40,8 +41,9 @@ public class PhysicsStaffBeamPacket implements CustomPacketPayload {
         return TYPE;
     }
 
-    public void handle(final PacketContext context) {
-        final Level level = context.level();
+    @Override
+    public void handleOnClient(final Player _rawPlayer) {
+        final Level level = (_rawPlayer != null ? _rawPlayer.level() : null);
 
         SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER.updateBeam(level,
                 this.uuid,

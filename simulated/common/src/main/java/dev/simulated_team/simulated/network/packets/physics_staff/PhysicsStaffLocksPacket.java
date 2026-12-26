@@ -2,7 +2,8 @@ package dev.simulated_team.simulated.network.packets.physics_staff;
 
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.SimulatedClient;
-import foundry.veil.api.network.handler.PacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IClientboundPacket;
+import net.minecraft.world.entity.player.Player;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.createmod.catnip.codecs.stream.CatnipStreamCodecBuilders;
 import net.minecraft.core.UUIDUtil;
@@ -17,9 +18,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
-public class PhysicsStaffLocksPacket implements CustomPacketPayload {
+public class PhysicsStaffLocksPacket implements IClientboundPacket {
 
-    public static Type<PhysicsStaffLocksPacket> TYPE = new Type<>(Simulated.path("physics_staff_locks"));
+    public static final Type<PhysicsStaffLocksPacket> TYPE = new Type<>(Simulated.path("physics_staff_locks"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PhysicsStaffLocksPacket> CODEC = StreamCodec.composite(
             ResourceKey.streamCodec(Registries.DIMENSION), packet -> packet.dimension,
@@ -40,7 +41,8 @@ public class PhysicsStaffLocksPacket implements CustomPacketPayload {
         return TYPE;
     }
 
-    public void handle(final PacketContext context) {
+    @Override
+    public void handleOnClient(final Player _rawPlayer) {
         SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER.setLocks(this.dimension, this.locks);
     }
 }

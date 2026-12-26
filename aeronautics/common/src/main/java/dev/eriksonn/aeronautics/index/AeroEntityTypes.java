@@ -1,9 +1,8 @@
 package dev.eriksonn.aeronautics.index;
 
 import com.simibubi.create.content.contraptions.render.ContraptionEntityRenderer;
-import com.simibubi.create.content.contraptions.render.ContraptionVisual;
 import dev.simulated_team.simulated.registrate.SimulatedRegistrate;
-import com.tterrag.registrate.util.entry.EntityEntry;
+import dev.anvilcraft.lib.v2.registrum.util.entry.EntityEntry;
 import dev.eriksonn.aeronautics.Aeronautics;
 import dev.eriksonn.aeronautics.content.blocks.hot_air.gust.GustEntity;
 import dev.eriksonn.aeronautics.content.blocks.propeller.bearing.contraption.PropellerBearingContraptionEntity;
@@ -15,7 +14,6 @@ public class AeroEntityTypes {
 
 	public static final EntityEntry<PropellerBearingContraptionEntity> PROPELLER_CONTROLLED_CONTRAPTION =
 			REGISTRATE.entity("propeller_bearing_contraption", PropellerBearingContraptionEntity::new, MobCategory.MISC)
-					.visual(() -> ContraptionVisual::new)
 					.renderer(() -> ContraptionEntityRenderer::new)
 					.transform((builder) -> builder.properties(b -> b
 										.clientTrackingRange(20)

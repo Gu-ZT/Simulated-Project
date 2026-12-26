@@ -3,19 +3,20 @@ package dev.simulated_team.simulated.index;
 import com.mojang.serialization.Codec;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.blocks.nav_table.navigation_target.NavigationTarget;
-import foundry.veil.platform.registry.RegistrationProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 
 public class SimDataComponents {
-    private static final RegistrationProvider<DataComponentType<?>> REGISTRY = RegistrationProvider.get(Registries.DATA_COMPONENT_TYPE, Simulated.MOD_ID);
+    private static final DeferredRegister<DataComponentType<?>> REGISTRY = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, Simulated.MOD_ID);
 
     public static final DataComponentType<BlockPos> ROPE_FIRST_CONNECTION = register(
             "rope_first_connection",
@@ -32,7 +33,7 @@ public class SimDataComponents {
 
     public static final DataComponentType<NavigationTarget> TARGET = register("target", builder -> builder
             .persistent(SimRegistries.NAVIGATION_TARGET.byNameCodec())
-            .networkSynchronized(ResourceLocation.STREAM_CODEC
+            .networkSynchronized(Identifier.STREAM_CODEC
                     .map(SimRegistries.NAVIGATION_TARGET::get, SimRegistries.NAVIGATION_TARGET::getKey))
     );
 
@@ -48,4 +49,8 @@ public class SimDataComponents {
     }
 
     public static void register() {}
+
+    public static void register(final IEventBus modEventBus) {
+        REGISTRY.register(modEventBus);
+    }
 }

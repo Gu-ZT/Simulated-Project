@@ -14,7 +14,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.*;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -33,13 +33,13 @@ public class SimNeoForgeClientEvents {
 	}
 
 	@SubscribeEvent
-	public static void postRenderGui(final RenderGuiEvent.Post event) {
-		SimulatedCommonClientEvents.renderOverlays(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+	public static void postRenderGui(final RenderHudEvent.Post event) {
+		SimulatedCommonClientEvents.renderOverlays(event.getGuiGraphics(), Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
 	}
 
 	@SubscribeEvent
 	public static void keyInput(final InputEvent.Key event) {
-		SimulatedCommonClientEvents.onAfterKeyPress(event.getKey(), event.getScanCode(), event.getAction(), event.getModifiers());
+		SimulatedCommonClientEvents.onAfterKeyPress(event.getKey(), event.getKeycode(), event.getAction(), event.getModifiers());
 	}
 
 	@SubscribeEvent
@@ -61,7 +61,7 @@ public class SimNeoForgeClientEvents {
 
 		if (event.getItemStack().is(SimItems.HONEY_GLUE)) {
 			event.setUseBlock(TriState.FALSE);
-			if (event.getLevel().isClientSide) {
+			if (event.getLevel().isClientSide()) {
 				SimClickInteractions.HONEY_GLUE_MANAGER.selectPos(event.getPos(), event.getEntity(), event.getItemStack());
 			}
 			event.setCancellationResult(InteractionResult.SUCCESS);
@@ -74,7 +74,7 @@ public class SimNeoForgeClientEvents {
 		SimulatedCommonClientEvents.appendTooltip(event.getItemStack(), event.getFlags(), event.getEntity(), event.getToolTip());
 	}
 
-	@EventBusSubscriber(modid = Simulated.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+	@EventBusSubscriber(modid = Simulated.MOD_ID, value = Dist.CLIENT)
 	public static class ModBusEvents {
 
 		@SubscribeEvent
@@ -83,14 +83,15 @@ public class SimNeoForgeClientEvents {
 		}
 
 		@SubscribeEvent
-		public static void registerGuiLayers(final RegisterGuiLayersEvent event) {
-			event.registerAbove(VanillaGuiLayers.HOTBAR, Simulated.path("linked_typewriter_binding"), LinkedTypewriterItemBindHandler.OVERLAY);
+		public static void registerGuiLayers(final RegisterHudLayersEvent event) {
+			event.registerAbove(VanillaHudLayers.HOTBAR, Simulated.path("linked_typewriter_binding"), LinkedTypewriterItemBindHandler.OVERLAY);
 		}
 
 		@SubscribeEvent
-		public static void addReloadListener(final RegisterClientReloadListenersEvent event) {
+		public static void addReloadListener(final AddClientReloadListenersEvent event) {
+			int idx = 0;
 			for (final PreparableReloadListener listener : SimpleResourceManagerRegistryService.LISTENERS) {
-				event.registerReloadListener(listener);
+				event.addListener(Simulated.path("resource_manager_" + (idx++)), listener);
 			}
 		}
 	}

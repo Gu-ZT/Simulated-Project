@@ -109,7 +109,7 @@ public class SteeringWheelBlockEntity extends GeneratingKineticBlockEntity {
 
     // a lot of this is black magic stolen from the torsion spring
     public void updateTargetAngle(float absoluteTarget) {
-        absoluteTarget = Mth.clamp(absoluteTarget, -this.angleInput.getValue(), this.angleInput.getValue());
+        absoluteTarget = Math.clamp(absoluteTarget, -this.angleInput.getValue(), this.angleInput.getValue());
 
         if (this.targetAngle == absoluteTarget)
             return;
@@ -160,7 +160,7 @@ public class SteeringWheelBlockEntity extends GeneratingKineticBlockEntity {
     public void tick() {
         super.tick();
 
-        if (this.level.isClientSide) {
+        if (this.level.isClientSide()) {
             this.oldClientAngle = this.clientAngle;
             if (SimClickInteractions.STEERING_WHEEL_MANAGER.isBlockActive(this.getBlockPos())) {
                 this.clientAngle = this.targetAngleToUpdate;
@@ -176,12 +176,12 @@ public class SteeringWheelBlockEntity extends GeneratingKineticBlockEntity {
         if (this.inUse > 0) {
             this.inUse--;
 
-            if (this.inUse == 0 && !this.level.isClientSide) {
+            if (this.inUse == 0 && !this.level.isClientSide()) {
                 this.sequenceContext = null;
                 this.generatedSpeed = 0;
                 this.updateGeneratedRotation();
             }
-        } else if(!this.level.isClientSide) {
+        } else if(!this.level.isClientSide()) {
             this.updateTargetAngle(this.targetAngleToUpdate);
         }
     }
@@ -193,7 +193,7 @@ public class SteeringWheelBlockEntity extends GeneratingKineticBlockEntity {
         float angularSpeed = this.getAngularSpeed();
 
         if (this.sequencedAngleLimit >= 0) {
-            angularSpeed = (float) Mth.clamp(angularSpeed, -this.sequencedAngleLimit, this.sequencedAngleLimit);
+            angularSpeed = (float) Math.clamp(angularSpeed, -this.sequencedAngleLimit, this.sequencedAngleLimit);
             this.sequencedAngleLimit = Math.max(0, this.sequencedAngleLimit - Math.abs(angularSpeed));
         }
 
@@ -249,7 +249,7 @@ public class SteeringWheelBlockEntity extends GeneratingKineticBlockEntity {
     protected void read(final CompoundTag compound, final HolderLookup.Provider registries, final boolean clientPacket) {
         super.read(compound, registries, clientPacket);
         // todo pr create to validate this for all scroll value behaviours
-        this.angleInput.value = Mth.clamp(this.angleInput.value, 1, 360);
+        this.angleInput.value = Math.clamp(this.angleInput.value, 1, 360);
 
         this.angle = Math.clamp(compound.getFloat("Angle"), -360, 360);
         if (clientPacket) {

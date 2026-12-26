@@ -6,13 +6,13 @@ import dev.simulated_team.simulated.data.SimLang;
 import dev.simulated_team.simulated.index.SimGUITextures;
 import dev.simulated_team.simulated.network.packets.ConfigureAltitudeSensorPacket;
 import dev.simulated_team.simulated.util.SimColors;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.catnip.animation.LerpedFloat;
 import net.createmod.catnip.gui.AbstractSimiScreen;
 import net.createmod.catnip.gui.ScreenOpener;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -65,7 +65,7 @@ public class AltitudeSensorScreen extends AbstractSimiScreen {
     }
 
     @Override
-    public void renderBackground(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTick) {
+    public void renderBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float partialTick) {
         final int a = ((int) (0x50 * Math.min(1, (this.ticksOpen + AnimationTickHolder.getPartialTicks()) / 20f))) << 24;
         graphics.fillGradient(0, 0, this.width, this.height, 0x101010 | a, 0x101010 | a);
 
@@ -73,7 +73,7 @@ public class AltitudeSensorScreen extends AbstractSimiScreen {
     }
 
     @Override
-    protected void renderWindow(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTicks) {
+    protected void renderWindow(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float partialTicks) {
 
         final float visualHighPT = this.visualHighSignal.getValue(partialTicks);
         final float visualLowPT = this.visualLowSignal.getValue(partialTicks);
@@ -184,7 +184,7 @@ public class AltitudeSensorScreen extends AbstractSimiScreen {
         final int barTop = this.guiTop + 3;
         final int barHeight = 200;
 
-        final float mouseProgress = (float) Mth.clamp(1.0 - (mouseY - barTop) / barHeight, 0.0f, 1.0f);
+        final float mouseProgress = (float) Math.clamp(1.0 - (mouseY - barTop) / barHeight, 0.0f, 1.0f);
 
         final float change;
         if (hasControlDown()) {
@@ -238,7 +238,7 @@ public class AltitudeSensorScreen extends AbstractSimiScreen {
 
     @Override
     public void onClose() {
-        VeilPacketManager.server().sendPacket(
+        SimPacketManager.server().sendPacket(
                 new ConfigureAltitudeSensorPacket(this.blockEntity.getBlockPos(), this.highSignal, this.lowSignal)
         );
         super.onClose();

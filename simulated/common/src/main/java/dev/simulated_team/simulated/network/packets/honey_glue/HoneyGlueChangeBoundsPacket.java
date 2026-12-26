@@ -4,7 +4,9 @@ import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.entities.honey_glue.HoneyGlueEntity;
 import dev.simulated_team.simulated.content.entities.honey_glue.HoneyGlueMaxSizing;
 import dev.simulated_team.simulated.index.SimSoundEvents;
-import foundry.veil.api.network.handler.PacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IServerboundPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.createmod.catnip.data.Pair;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -16,9 +18,9 @@ import net.minecraft.world.phys.AABB;
 
 import java.util.UUID;
 
-public record HoneyGlueChangeBoundsPacket(AABB bounds, UUID honeyGlue) implements CustomPacketPayload {
-    public static Type<HoneyGlueChangeBoundsPacket> TYPE = new Type<>(Simulated.path("honey_glue_change_bounds"));
-    public static StreamCodec<RegistryFriendlyByteBuf, HoneyGlueChangeBoundsPacket> CODEC = StreamCodec.of(HoneyGlueChangeBoundsPacket::writeToBuf, HoneyGlueChangeBoundsPacket::readFromBuf);
+public record HoneyGlueChangeBoundsPacket(AABB bounds, UUID honeyGlue) implements IServerboundPacket {
+    public static final Type<HoneyGlueChangeBoundsPacket> TYPE = new Type<>(Simulated.path("honey_glue_change_bounds"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, HoneyGlueChangeBoundsPacket> CODEC = StreamCodec.of(HoneyGlueChangeBoundsPacket::writeToBuf, HoneyGlueChangeBoundsPacket::readFromBuf);
 
     public static void writeToBuf(final RegistryFriendlyByteBuf buf, final HoneyGlueChangeBoundsPacket packet) {
         writeAABB(buf, packet.bounds);
@@ -39,8 +41,9 @@ public record HoneyGlueChangeBoundsPacket(AABB bounds, UUID honeyGlue) implement
         return TYPE;
     }
 
-    public void handle(final PacketContext context) {
-        final Level level = context.level();
+    @Override
+    public void handleOnServer(final Player _rawPlayer) {
+        final Level level = _rawPlayer.level();
         final Entity entity = ((ServerLevel) level).getEntity(this.honeyGlue);
 
         if (entity instanceof final HoneyGlueEntity honeyGlue) {
@@ -51,7 +54,7 @@ public record HoneyGlueChangeBoundsPacket(AABB bounds, UUID honeyGlue) implement
                 honeyGlue.spawnParticles();
                 entity.remove(Entity.RemovalReason.KILLED);
             } else {
-                honeyGlue.setBoundsAndSync(this.bounds, context.player());
+                honeyGlue.setBoundsAndSync(this.bounds, ((ServerPlayer) _rawPlayer));
             }
         }
     }

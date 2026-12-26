@@ -1,6 +1,6 @@
 package dev.simulated_team.simulated.neoforge.service;
 
-import com.tterrag.registrate.builders.EntityBuilder;
+import dev.anvilcraft.lib.v2.registrum.builders.EntityBuilder;
 import dev.simulated_team.simulated.index.SimEntityTypes;
 import dev.simulated_team.simulated.service.SimEntityService;
 import net.minecraft.nbt.CompoundTag;

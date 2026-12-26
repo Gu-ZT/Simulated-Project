@@ -4,7 +4,8 @@ import dev.ryanhcode.offroad.Offroad;
 import dev.ryanhcode.offroad.handlers.client.MultiMiningClientHandler;
 import dev.ryanhcode.offroad.handlers.client.MultiMiningClientHandler.ClientBlockBreakingData;
 import dev.ryanhcode.offroad.handlers.server.MultiMiningServerManager.BlockBreakingData;
-import foundry.veil.api.network.handler.PacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IClientboundPacket;
+import net.minecraft.world.entity.player.Player;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -17,7 +18,7 @@ import java.util.Map;
 /**
  * A packet specialized for converting server side {@link dev.ryanhcode.offroad.handlers.server.MultiMiningServerManager.BlockBreakingData server block breaking data} into {@link ClientBlockBreakingData client block breaking data}
  */
-public final class ClientboundMultiMiningSync implements CustomPacketPayload {
+public final class ClientboundMultiMiningSync implements IClientboundPacket {
 
     public static final Type<ClientboundMultiMiningSync> TYPE = new Type<>(Offroad.path("borehead_sync_blocks"));
 
@@ -90,11 +91,12 @@ public final class ClientboundMultiMiningSync implements CustomPacketPayload {
         return TYPE;
     }
 
-    public void handle(final PacketContext context) {
-        if (context.player() == null || !context.level().isClientSide /*how?*/ || this.clientInData == null) {
+    @Override
+    public void handleOnClient(final Player _rawPlayer) {
+        if (_rawPlayer == null || !(_rawPlayer != null ? _rawPlayer.level() : null).isClientSide() /*how?*/ || this.clientInData == null) {
             return;
         }
 
-        MultiMiningClientHandler.handleInboundClientUpdate(context.level(), this.clientInData, this.breakingID);
+        MultiMiningClientHandler.handleInboundClientUpdate((_rawPlayer != null ? _rawPlayer.level() : null), this.clientInData, this.breakingID);
     }
 }

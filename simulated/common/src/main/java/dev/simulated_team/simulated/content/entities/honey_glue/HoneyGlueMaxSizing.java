@@ -23,7 +23,7 @@ public class HoneyGlueMaxSizing {
     }
 
     public static boolean checkBBMax(final AABB bb) {
-        final int max = SimConfigService.INSTANCE.server().assembly.honeyGlueRange.get();
+        final int max = SimConfigService.INSTANCE.server().assembly.honeyGlueRange;
         return bb.getXsize() > max || bb.getYsize() > max || bb.getZsize() > max;
     }
 }

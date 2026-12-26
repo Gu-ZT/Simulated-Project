@@ -5,7 +5,7 @@ import com.simibubi.create.foundation.utility.BlockHelper;
 import dev.engine_room.flywheel.lib.util.LevelAttached;
 import dev.ryanhcode.offroad.handlers.MultiminingDataTickResult;
 import dev.ryanhcode.offroad.network.borehead_bearing.ClientboundMultiMiningSync;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import io.netty.buffer.ByteBuf;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
@@ -44,7 +44,7 @@ public class MultiMiningServerManager {
      * @return Whether the given position is a newly added one
      */
     public static boolean addOrRefreshPos(final Level level, final BlockPos pos, final MultiMiningSupplier supplier) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return false;
         }
 
@@ -57,7 +57,7 @@ public class MultiMiningServerManager {
     }
 
     public static void tick(final Level level) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
 
@@ -112,7 +112,7 @@ public class MultiMiningServerManager {
 
         if (!this.dirtyBreakingData.isEmpty()) {
             for (final Map.Entry<BlockPos, ClientboundMultiMiningSync> set : this.dirtyBreakingData.entrySet()) {
-                VeilPacketManager.tracking((ServerLevel) level, set.getKey())
+                SimPacketManager.tracking((ServerLevel) level, set.getKey())
                         .sendPacket(set.getValue());
             }
 

@@ -1,7 +1,8 @@
 package dev.simulated_team.simulated.network.packets.helpers;
 
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
-import foundry.veil.api.network.handler.ServerPacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IServerboundPacket;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,7 +10,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 
-public abstract class SimBlockEntityConfigurationPacket<T extends SmartBlockEntity> implements CustomPacketPayload {
+public abstract class SimBlockEntityConfigurationPacket<T extends SmartBlockEntity> implements IServerboundPacket {
     private final BlockPos pos;
 
     public SimBlockEntityConfigurationPacket(final BlockPos pos) {
@@ -20,8 +21,9 @@ public abstract class SimBlockEntityConfigurationPacket<T extends SmartBlockEnti
         return this.pos;
     }
 
-    public void handle(final ServerPacketContext context) {
-        final ServerPlayer player = context.player();
+    @Override
+    public void handleOnServer(final Player _rawPlayer) {
+        final ServerPlayer player = ((ServerPlayer) _rawPlayer);
 
         final Level world = player.level();
         if (world.isLoaded(this.pos)) {

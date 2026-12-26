@@ -4,9 +4,9 @@ import com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem;
 import com.simibubi.create.foundation.data.AssetLookup;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.simibubi.create.foundation.data.recipe.CommonMetal;
-import com.tterrag.registrate.builders.ItemBuilder;
-import com.tterrag.registrate.providers.RegistrateRecipeProvider;
-import com.tterrag.registrate.util.entry.ItemEntry;
+import dev.anvilcraft.lib.v2.registrum.builders.ItemBuilder;
+import dev.anvilcraft.lib.v2.registrum.providers.RegistrateRecipeProvider;
+import dev.anvilcraft.lib.v2.registrum.util.entry.ItemEntry;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.entities.diagram.DiagramItem;
 import dev.simulated_team.simulated.content.entities.honey_glue.HoneyGlueItem;
@@ -19,7 +19,7 @@ import dev.simulated_team.simulated.registrate.simulated_tab.CreativeTabItemTran
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -79,7 +79,7 @@ public class SimItems {
                     .transform(CreativeTabItemTransforms.VisibilityType.INVISIBLE.applyItem())
                     .register();
 
-    static { REGISTRATE.addExtraItem(ResourceLocation.withDefaultNamespace("slime_ball")); }
+    static { REGISTRATE.addExtraItem(Identifier.withDefaultNamespace("slime_ball")); }
 
     public static final ItemEntry<HoneyGlueItem> HONEY_GLUE =
             REGISTRATE.item("honey_glue", HoneyGlueItem::new)

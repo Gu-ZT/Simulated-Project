@@ -19,11 +19,11 @@ import dev.simulated_team.simulated.index.SimIcons;
 import dev.simulated_team.simulated.network.packets.linked_typewriter.TypewriterDisconnectUser;
 import dev.simulated_team.simulated.network.packets.linked_typewriter.TypewriterKeySavePacket;
 import dev.simulated_team.simulated.util.SimColors;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import net.createmod.catnip.gui.element.GuiGameElement;
 import net.createmod.catnip.gui.element.ScreenElement;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.renderer.Rect2i;
@@ -32,7 +32,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.joml.Vector2i;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -209,7 +209,7 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
         LinkedTypewriterInteractionHandler.setMode(LinkedTypewriterInteractionHandler.Mode.IDLE);
         LinkedTypewriterInteractionHandler.associateTypewriter(null);
 
-        VeilPacketManager.server().sendPacket(new TypewriterDisconnectUser(this.clientBe.getBlockPos()));
+        SimPacketManager.server().sendPacket(new TypewriterDisconnectUser(this.clientBe.getBlockPos()));
         super.onClose();
     }
 
@@ -219,7 +219,7 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
         }
 
         // save keys!
-        VeilPacketManager.server().sendPacket(new TypewriterKeySavePacket(this.newEntries, this.clientBe.getBlockPos(), clearServer));
+        SimPacketManager.server().sendPacket(new TypewriterKeySavePacket(this.newEntries, this.clientBe.getBlockPos(), clearServer));
     }
 
     @Override
@@ -241,7 +241,7 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
     }
 
     @Override
-    public void render(final GuiGraphics guiGraphics, final int mouseX, final int mouseY, final float pt) {
+    public void render(final GuiGraphicsExtractor guiGraphics, final int mouseX, final int mouseY, final float pt) {
         final PoseStack ps = guiGraphics.pose();
         ps.pushPose();
         ps.translate(0, 0, -1);
@@ -264,7 +264,7 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
     }
 
     @Override
-    protected void renderForeground(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTicks) {
+    protected void renderForeground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float partialTicks) {
 
         final PoseStack ps = graphics.pose();
         ps.pushPose();
@@ -277,7 +277,7 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
     }
 
     @Override
-    protected void renderBg(final GuiGraphics guiGraphics, final float pt, final int mx, final int my) {
+    protected void renderBg(final GuiGraphicsExtractor guiGraphics, final float pt, final int mx, final int my) {
         final int titleX = (this.backgroundMain.width / 2) - (Minecraft.getInstance().font.width(this.getTitle()) / 2);
 
         if (!this.keyEditorScreen.active) {
@@ -313,7 +313,7 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
         }
     }
 
-    private void renderTypeWriter(final GuiGraphics graphics, final int x, final int y) {
+    private void renderTypeWriter(final GuiGraphicsExtractor graphics, final int x, final int y) {
         final PoseStack ps = graphics.pose();
 
         final TransformStack<PoseTransformStack> msr = TransformStack.of(ps);
@@ -393,78 +393,78 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
     public void setRows() {
         final int standardLength = 14;
 
-        this.firstKeyRow.add(standardLength, GLFW.GLFW_KEY_GRAVE_ACCENT, null);
-        this.firstKeyRow.add(standardLength, GLFW.GLFW_KEY_1, null);
-        this.firstKeyRow.add(standardLength, GLFW.GLFW_KEY_2, null);
-        this.firstKeyRow.add(standardLength, GLFW.GLFW_KEY_3, null);
-        this.firstKeyRow.add(standardLength, GLFW.GLFW_KEY_4, null);
-        this.firstKeyRow.add(standardLength, GLFW.GLFW_KEY_5, null);
-        this.firstKeyRow.add(standardLength, GLFW.GLFW_KEY_6, null);
-        this.firstKeyRow.add(standardLength, GLFW.GLFW_KEY_7, null);
-        this.firstKeyRow.add(standardLength, GLFW.GLFW_KEY_8, null);
-        this.firstKeyRow.add(standardLength, GLFW.GLFW_KEY_9, null);
-        this.firstKeyRow.add(standardLength, GLFW.GLFW_KEY_0, null);
-        this.firstKeyRow.add(standardLength, GLFW.GLFW_KEY_MINUS, null);
-        this.firstKeyRow.add(standardLength, GLFW.GLFW_KEY_EQUAL, null);
-        this.firstKeyRow.add(standardLength + 12, GLFW.GLFW_KEY_BACKSPACE, null);
-        this.firstKeyRow.add(standardLength, GLFW.GLFW_KEY_DELETE, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_GRAVE_ACCENT, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_1, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_2, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_3, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_4, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_5, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_6, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_7, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_8, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_9, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_0, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_MINUS, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_EQUAL, null);
+        this.firstKeyRow.add(standardLength + 12, InputConstants.KEY_BACKSPACE, null);
+        this.firstKeyRow.add(standardLength, InputConstants.KEY_DELETE, null);
 
-        this.secondKeyRow.add(standardLength + 6, GLFW.GLFW_KEY_TAB, null);
-        this.secondKeyRow.add(standardLength, GLFW.GLFW_KEY_Q, null);
-        this.secondKeyRow.add(standardLength, GLFW.GLFW_KEY_W, null);
-        this.secondKeyRow.add(standardLength, GLFW.GLFW_KEY_E, null);
-        this.secondKeyRow.add(standardLength, GLFW.GLFW_KEY_R, null);
-        this.secondKeyRow.add(standardLength, GLFW.GLFW_KEY_T, null);
-        this.secondKeyRow.add(standardLength, GLFW.GLFW_KEY_Y, null);
-        this.secondKeyRow.add(standardLength, GLFW.GLFW_KEY_U, null);
-        this.secondKeyRow.add(standardLength, GLFW.GLFW_KEY_I, null);
-        this.secondKeyRow.add(standardLength, GLFW.GLFW_KEY_O, null);
-        this.secondKeyRow.add(standardLength, GLFW.GLFW_KEY_P, null);
-        this.secondKeyRow.add(standardLength, GLFW.GLFW_KEY_LEFT_BRACKET, null);
-        this.secondKeyRow.add(standardLength, GLFW.GLFW_KEY_RIGHT_BRACKET, null);
-        this.secondKeyRow.add(standardLength + 6, GLFW.GLFW_KEY_BACKSLASH, null);
-        this.secondKeyRow.add(standardLength, GLFW.GLFW_KEY_PAGE_UP, null);
+        this.secondKeyRow.add(standardLength + 6, InputConstants.KEY_TAB, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_Q, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_W, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_E, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_R, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_T, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_Y, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_U, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_I, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_O, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_P, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_LEFT_BRACKET, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_RIGHT_BRACKET, null);
+        this.secondKeyRow.add(standardLength + 6, InputConstants.KEY_BACKSLASH, null);
+        this.secondKeyRow.add(standardLength, InputConstants.KEY_PAGE_UP, null);
 
-        this.thirdKeyRow.add(standardLength + 12, GLFW.GLFW_KEY_CAPS_LOCK, null);
-        this.thirdKeyRow.add(standardLength, GLFW.GLFW_KEY_A, null);
-        this.thirdKeyRow.add(standardLength, GLFW.GLFW_KEY_S, null);
-        this.thirdKeyRow.add(standardLength, GLFW.GLFW_KEY_D, null);
-        this.thirdKeyRow.add(standardLength, GLFW.GLFW_KEY_F, null);
-        this.thirdKeyRow.add(standardLength, GLFW.GLFW_KEY_G, null);
-        this.thirdKeyRow.add(standardLength, GLFW.GLFW_KEY_H, null);
-        this.thirdKeyRow.add(standardLength, GLFW.GLFW_KEY_J, null);
-        this.thirdKeyRow.add(standardLength, GLFW.GLFW_KEY_K, null);
-        this.thirdKeyRow.add(standardLength, GLFW.GLFW_KEY_L, null);
-        this.thirdKeyRow.add(standardLength, GLFW.GLFW_KEY_SEMICOLON, null);
-        this.thirdKeyRow.add(standardLength, GLFW.GLFW_KEY_APOSTROPHE, null);
-        this.thirdKeyRow.add(standardLength + 14, GLFW.GLFW_KEY_ENTER, null);
-        this.thirdKeyRow.add(standardLength, GLFW.GLFW_KEY_PAGE_DOWN, null);
+        this.thirdKeyRow.add(standardLength + 12, InputConstants.KEY_CAPS_LOCK, null);
+        this.thirdKeyRow.add(standardLength, InputConstants.KEY_A, null);
+        this.thirdKeyRow.add(standardLength, InputConstants.KEY_S, null);
+        this.thirdKeyRow.add(standardLength, InputConstants.KEY_D, null);
+        this.thirdKeyRow.add(standardLength, InputConstants.KEY_F, null);
+        this.thirdKeyRow.add(standardLength, InputConstants.KEY_G, null);
+        this.thirdKeyRow.add(standardLength, InputConstants.KEY_H, null);
+        this.thirdKeyRow.add(standardLength, InputConstants.KEY_J, null);
+        this.thirdKeyRow.add(standardLength, InputConstants.KEY_K, null);
+        this.thirdKeyRow.add(standardLength, InputConstants.KEY_L, null);
+        this.thirdKeyRow.add(standardLength, InputConstants.KEY_SEMICOLON, null);
+        this.thirdKeyRow.add(standardLength, InputConstants.KEY_APOSTROPHE, null);
+        this.thirdKeyRow.add(standardLength + 14, InputConstants.KEY_ENTER, null);
+        this.thirdKeyRow.add(standardLength, InputConstants.KEY_PAGE_DOWN, null);
 
-        this.fourthKeyRow.add(standardLength + 18, GLFW.GLFW_KEY_LEFT_SHIFT, null);
-        this.fourthKeyRow.add(standardLength, GLFW.GLFW_KEY_Z, null);
-        this.fourthKeyRow.add(standardLength, GLFW.GLFW_KEY_X, null);
-        this.fourthKeyRow.add(standardLength, GLFW.GLFW_KEY_C, null);
-        this.fourthKeyRow.add(standardLength, GLFW.GLFW_KEY_V, null);
-        this.fourthKeyRow.add(standardLength, GLFW.GLFW_KEY_B, null);
-        this.fourthKeyRow.add(standardLength, GLFW.GLFW_KEY_N, null);
-        this.fourthKeyRow.add(standardLength, GLFW.GLFW_KEY_M, null);
-        this.fourthKeyRow.add(standardLength, GLFW.GLFW_KEY_COMMA, null);
-        this.fourthKeyRow.add(standardLength, GLFW.GLFW_KEY_PERIOD, null);
-        this.fourthKeyRow.add(standardLength, GLFW.GLFW_KEY_SLASH, null);
-        this.fourthKeyRow.add(standardLength + 8, GLFW.GLFW_KEY_RIGHT_SHIFT, null);
-        this.fourthKeyRow.add(standardLength, GLFW.GLFW_KEY_UP, SimIcons.KEY_ARROW_UP);
-        this.fourthKeyRow.add(standardLength, GLFW.GLFW_KEY_END, null);
+        this.fourthKeyRow.add(standardLength + 18, InputConstants.KEY_LEFT_SHIFT, null);
+        this.fourthKeyRow.add(standardLength, InputConstants.KEY_Z, null);
+        this.fourthKeyRow.add(standardLength, InputConstants.KEY_X, null);
+        this.fourthKeyRow.add(standardLength, InputConstants.KEY_C, null);
+        this.fourthKeyRow.add(standardLength, InputConstants.KEY_V, null);
+        this.fourthKeyRow.add(standardLength, InputConstants.KEY_B, null);
+        this.fourthKeyRow.add(standardLength, InputConstants.KEY_N, null);
+        this.fourthKeyRow.add(standardLength, InputConstants.KEY_M, null);
+        this.fourthKeyRow.add(standardLength, InputConstants.KEY_COMMA, null);
+        this.fourthKeyRow.add(standardLength, InputConstants.KEY_PERIOD, null);
+        this.fourthKeyRow.add(standardLength, InputConstants.KEY_SLASH, null);
+        this.fourthKeyRow.add(standardLength + 8, InputConstants.KEY_RIGHT_SHIFT, null);
+        this.fourthKeyRow.add(standardLength, InputConstants.KEY_UP, SimIcons.KEY_ARROW_UP);
+        this.fourthKeyRow.add(standardLength, InputConstants.KEY_END, null);
 
-        this.fifthKeyRow.add(standardLength + 4, GLFW.GLFW_KEY_LEFT_CONTROL, null);
-        this.fifthKeyRow.add(standardLength, GLFW.GLFW_KEY_LEFT_SUPER, null);
-        this.fifthKeyRow.add(standardLength, GLFW.GLFW_KEY_LEFT_ALT, null);
-        this.fifthKeyRow.add(standardLength + 74, GLFW.GLFW_KEY_SPACE, null);
-        this.fifthKeyRow.add(standardLength, GLFW.GLFW_KEY_RIGHT_ALT, null);
-        this.fifthKeyRow.add(standardLength, GLFW.GLFW_KEY_MENU, null);
-        this.fifthKeyRow.add(standardLength + 4, GLFW.GLFW_KEY_RIGHT_CONTROL, null);
-        this.fifthKeyRow.add(standardLength, GLFW.GLFW_KEY_LEFT, SimIcons.KEY_ARROW_LEFT);
-        this.fifthKeyRow.add(standardLength, GLFW.GLFW_KEY_DOWN, SimIcons.KEY_ARROW_DOWN);
-        this.fifthKeyRow.add(standardLength, GLFW.GLFW_KEY_RIGHT, SimIcons.KEY_ARROW_RIGHT);
+        this.fifthKeyRow.add(standardLength + 4, InputConstants.KEY_LEFT_CONTROL, null);
+        this.fifthKeyRow.add(standardLength, InputConstants.KEY_LEFT_SUPER, null);
+        this.fifthKeyRow.add(standardLength, InputConstants.KEY_LEFT_ALT, null);
+        this.fifthKeyRow.add(standardLength + 74, InputConstants.KEY_SPACE, null);
+        this.fifthKeyRow.add(standardLength, InputConstants.KEY_RIGHT_ALT, null);
+        this.fifthKeyRow.add(standardLength, InputConstants.KEY_MENU, null);
+        this.fifthKeyRow.add(standardLength + 4, InputConstants.KEY_RIGHT_CONTROL, null);
+        this.fifthKeyRow.add(standardLength, InputConstants.KEY_LEFT, SimIcons.KEY_ARROW_LEFT);
+        this.fifthKeyRow.add(standardLength, InputConstants.KEY_DOWN, SimIcons.KEY_ARROW_DOWN);
+        this.fifthKeyRow.add(standardLength, InputConstants.KEY_RIGHT, SimIcons.KEY_ARROW_RIGHT);
 
         this.allKeys.clear();
         this.allKeys.add(this.firstKeyRow);
@@ -503,7 +503,7 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
             this.add(kWid);
         }
 
-        public void render(final GuiGraphics guiGraphics, final int x, final int y, final int mouseX, final int mouseY, final float pt, final boolean keyboardActive) {
+        public void render(final GuiGraphicsExtractor guiGraphics, final int x, final int y, final int mouseX, final int mouseY, final float pt, final boolean keyboardActive) {
             int length = 0;
             for (final KeyWidget key : this) {
                 key.render(guiGraphics, x + length, y, mouseX, mouseY, pt, keyboardActive);

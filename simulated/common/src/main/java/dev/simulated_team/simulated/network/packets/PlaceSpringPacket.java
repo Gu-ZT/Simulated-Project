@@ -8,7 +8,8 @@ import dev.simulated_team.simulated.content.blocks.spring.SpringBlockEntity;
 import dev.simulated_team.simulated.content.items.spring.SpringItem;
 import dev.simulated_team.simulated.content.items.spring.SpringItemHandler;
 import dev.simulated_team.simulated.index.SimBlocks;
-import foundry.veil.api.network.handler.ServerPacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IServerboundPacket;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -24,11 +25,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 public record PlaceSpringPacket(BlockPos parentPos, BlockPos childPos, Direction parentFacing, Direction childFacing,
-                                InteractionHand hand) implements CustomPacketPayload {
+                                InteractionHand hand) implements IServerboundPacket {
 
-    public static Type<PlaceSpringPacket> TYPE = new Type<>(Simulated.path("place_spring"));
+    public static final Type<PlaceSpringPacket> TYPE = new Type<>(Simulated.path("place_spring"));
 
-    public static StreamCodec<RegistryFriendlyByteBuf, PlaceSpringPacket> CODEC = StreamCodec.composite(
+    public static final StreamCodec<RegistryFriendlyByteBuf, PlaceSpringPacket> CODEC = StreamCodec.composite(
             ByteBufCodecs.INT, (packet) -> packet.hand().ordinal(),
             BlockPos.STREAM_CODEC, PlaceSpringPacket::parentPos,
             BlockPos.STREAM_CODEC, PlaceSpringPacket::childPos,
@@ -42,9 +43,10 @@ public record PlaceSpringPacket(BlockPos parentPos, BlockPos childPos, Direction
         return TYPE;
     }
 
-    public void handle(final ServerPacketContext ctx) {
-        final ServerPlayer player = ctx.player();
-        final Level level = ctx.level();
+    @Override
+    public void handleOnServer(final Player _rawPlayer) {
+        final ServerPlayer player = ((ServerPlayer) _rawPlayer);
+        final Level level = _rawPlayer.level();
 
         final BlockPos parentRelative = this.parentPos().relative(this.parentFacing);
         final BlockPos childRelative = this.childPos().relative(this.childFacing);

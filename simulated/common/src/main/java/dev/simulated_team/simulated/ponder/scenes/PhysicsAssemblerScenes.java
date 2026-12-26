@@ -657,7 +657,7 @@ public class PhysicsAssemblerScenes {
 
         final BlockPropertiesTooltip.Condition configValue;
         if (SimConfigService.INSTANCE.clientLoaded()) {
-            configValue = SimConfigService.INSTANCE.client().itemConfig.displayProperties.get();
+            configValue = SimConfigService.INSTANCE.client().itemConfig.displayProperties;
         } else {
             configValue = null;
         }

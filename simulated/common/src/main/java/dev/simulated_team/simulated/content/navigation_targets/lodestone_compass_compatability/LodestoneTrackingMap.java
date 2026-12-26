@@ -13,7 +13,7 @@ import dev.ryanhcode.sable.sublevel.storage.serialization.SubLevelData;
 import dev.ryanhcode.sable.sublevel.tracking_points.SubLevelTrackingPointSavedData;
 import dev.ryanhcode.sable.sublevel.tracking_points.TrackingPoint;
 import dev.simulated_team.simulated.network.packets.lodestone_compass.UpdateClientLodestonePositionPacket;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.core.BlockPos;
@@ -58,7 +58,7 @@ public class LodestoneTrackingMap extends SavedData {
 	private static final BlockPos.MutableBlockPos DUMMY_POS = new BlockPos.MutableBlockPos();
 
 	public static LodestoneTrackingMap getOrLoad(final Level level) {
-		if (level.isClientSide) {
+		if (level.isClientSide()) {
 			return null;
 		}
 
@@ -272,7 +272,7 @@ public class LodestoneTrackingMap extends SavedData {
 	public void sendUpdateForPlayer(final UUID trackerID, final ServerPlayer sp) {
 		for (final LodestoneInformation info : this.lodestoneInformationSet) {
 			if (info.id().equals(trackerID)) {
-				VeilPacketManager.player(sp).sendPacket(new UpdateClientLodestonePositionPacket(info.id(), info.projectedPos()));
+				SimPacketManager.player(sp).sendPacket(new UpdateClientLodestonePositionPacket(info.id(), info.projectedPos()));
 				break;
 			}
 		}

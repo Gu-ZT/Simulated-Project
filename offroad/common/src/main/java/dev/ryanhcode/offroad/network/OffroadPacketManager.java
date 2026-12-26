@@ -1,13 +1,15 @@
 package dev.ryanhcode.offroad.network;
 
+import dev.anvilcraft.lib.v2.network.register.NetworkRegistrar;
 import dev.ryanhcode.offroad.Offroad;
-import dev.ryanhcode.offroad.network.borehead_bearing.ClientboundMultiMiningSync;
-import foundry.veil.api.network.VeilPacketManager;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public class OffroadPacketManager {
-	public static VeilPacketManager INSTANCE = VeilPacketManager.create(Offroad.MOD_ID, "0.1");
+    public static void init() {
+        // Registration is performed automatically on RegisterPayloadHandlersEvent via AnvilLib NetworkRegistrar.
+    }
 
-	public static void init() {
-		INSTANCE.registerClientbound(ClientboundMultiMiningSync.TYPE, ClientboundMultiMiningSync.CODEC, ClientboundMultiMiningSync::handle);
-	}
+    public static void register(final RegisterPayloadHandlersEvent event) {
+        NetworkRegistrar.register(event.registrar("1"), Offroad.MOD_ID);
+    }
 }

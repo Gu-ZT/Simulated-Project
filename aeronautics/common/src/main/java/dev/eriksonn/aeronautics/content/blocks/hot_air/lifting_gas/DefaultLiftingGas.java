@@ -22,7 +22,7 @@ public class DefaultLiftingGas implements LiftingGasType {
 
     @Override
     public double getLiftStrength() {
-        return AeroConfig.server().physics.hotAirStrength.get();
+        return AeroConfig.server().physics.hotAirStrength;
     }
 
     @Override

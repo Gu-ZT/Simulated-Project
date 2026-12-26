@@ -1,7 +1,6 @@
 package dev.eriksonn.aeronautics.plugin;
 
-import foundry.veil.api.compat.IrisCompat;
-import foundry.veil.api.compat.SodiumCompat;
+import net.neoforged.fml.loading.FMLLoader;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -15,8 +14,8 @@ public class AeroMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void onLoad(final String mixinPackage) {
-        this.sodiumPresent = SodiumCompat.isLoaded();
-        this.irisPresent = IrisCompat.isLoaded();
+        this.sodiumPresent = FMLLoader.getCurrent().getLoadingModList().getModFileById("sodium") != null;
+        this.irisPresent = FMLLoader.getCurrent().getLoadingModList().getModFileById("iris") != null;
     }
 
     @Override

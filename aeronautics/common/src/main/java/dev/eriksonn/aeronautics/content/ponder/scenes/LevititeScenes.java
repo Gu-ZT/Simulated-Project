@@ -169,7 +169,7 @@ public class LevititeScenes {
         boolean pass;
 
         try {
-            pass = AeroConfig.server().blocks.breakBlocksOnCrystallize.get();
+            pass = AeroConfig.server().blocks.breakBlocksOnCrystallize;
         } catch (final Exception ignored) {
             pass = true;
         }

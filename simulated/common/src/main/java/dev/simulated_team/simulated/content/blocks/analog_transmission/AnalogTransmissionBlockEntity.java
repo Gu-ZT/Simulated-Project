@@ -60,7 +60,7 @@ public class AnalogTransmissionBlockEntity extends KineticBlockEntity implements
     public void tick() {
         final int bestNeighborSignal = this.getLevel().getBestNeighborSignal(this.getBlockPos());
 
-        if (!this.getLevel().isClientSide) {
+        if (!this.getLevel().isClientSide()) {
             if (bestNeighborSignal != this.signal) {
                 //detach our own network, and our ExtraKinetic's
                 this.detachKinetics();
@@ -147,7 +147,7 @@ public class AnalogTransmissionBlockEntity extends KineticBlockEntity implements
 
     @Override
     public boolean isOverStressed() {
-        if (this.level.isClientSide) {
+        if (this.level.isClientSide()) {
             return this.oversaturated || this.overStressed;
         }
 

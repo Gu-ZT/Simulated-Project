@@ -95,8 +95,8 @@ public class DockingConnectorPair extends MagnetPair<DockingConnectorBlockEntity
             }
 
             final SimPhysics config = SimConfigService.INSTANCE.server().physics;
-            final double angleTolerance = Math.toRadians(config.dockingConnectorAngleTolerance.get());
-            final double distanceTolerance = config.dockingConnectorDistanceTolerance.get();
+            final double angleTolerance = Math.toRadians(config.dockingConnectorAngleTolerance);
+            final double distanceTolerance = config.dockingConnectorDistanceTolerance;
             if (force || (t.lengthSquared() < angleTolerance * angleTolerance && r.lengthSquared() < distanceTolerance * distanceTolerance)) {
                 if (force) {
                     locked = true;
@@ -216,11 +216,11 @@ public class DockingConnectorPair extends MagnetPair<DockingConnectorBlockEntity
     }
 
     public double getAccelerationLimit() {
-        return SimConfigService.INSTANCE.server().physics.dockingConnectorLinearAccelerationClamping.get();
+        return SimConfigService.INSTANCE.server().physics.dockingConnectorLinearAccelerationClamping;
     }
 
     public double getAngularAccelerationLimit() {
-        return SimConfigService.INSTANCE.server().physics.dockingConnectorAngularAccelerationClamping.get();
+        return SimConfigService.INSTANCE.server().physics.dockingConnectorAngularAccelerationClamping;
     }
 
     @Override

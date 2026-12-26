@@ -1,5 +1,7 @@
 package dev.ryanhcode.offroad.content.blocks.rock_cutting_wheel;
 
+import net.minecraft.util.LightCoordsUtil;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.content.contraptions.behaviour.MovementContext;
 import com.simibubi.create.content.contraptions.render.ContraptionMatrices;
@@ -13,7 +15,7 @@ import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
@@ -49,7 +51,7 @@ public class RockCuttingWheelRenderer extends SafeBlockEntityRenderer<RockCuttin
         transformBuffer(facing, state.getValue(AbstractDirectionalAxisBlock.AXIS_ALONG_FIRST_COORDINATE), wheel);
         wheel.rotateYCenteredDegrees(((LerpedFloat) context.temporaryData).getValue(AnimationTickHolder.getPartialTicks(context.world)));
 
-        wheel.light(LevelRenderer.getLightColor(renderWorld, context.localPos))
+        wheel.light(LightCoordsUtil.getLightCoords(renderWorld, context.localPos))
                 .useLevelLight(context.world, matrices.getWorld())
                 .renderInto(matrices.getViewProjection(), buffer.getBuffer(RenderType.solid()));
     }

@@ -58,7 +58,7 @@ public class ThrottleLeverBlockEntity extends SmartBlockEntity implements IHaveG
                 this.updateOutput();
         }
 
-        if (this.level.isClientSide) {
+        if (this.level.isClientSide()) {
             this.clientAngle.tickChaser();
             final boolean pressed = SimClickInteractions.THROTTLE_LEVER_MANAGER.isBlockActive(this.getBlockPos());
             this.clientPressedLerp.updateChaseTarget(pressed ? 1 : 0);
@@ -86,7 +86,7 @@ public class ThrottleLeverBlockEntity extends SmartBlockEntity implements IHaveG
     public void changeState(final boolean back) {
         final int prevState = this.state;
         this.state += back ? -1 : 1;
-        this.state = Mth.clamp(this.state, 0, 15);
+        this.state = Math.clamp(this.state, 0, 15);
         if (prevState != this.state)
             this.lastChange = 15;
         this.sendData();

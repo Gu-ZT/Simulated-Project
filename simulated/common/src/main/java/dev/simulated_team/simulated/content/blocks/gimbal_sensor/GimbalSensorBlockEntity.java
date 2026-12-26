@@ -107,7 +107,7 @@ public class GimbalSensorBlockEntity extends SmartBlockEntity implements IHaveGo
         final SubLevel subLevel = Sable.HELPER.getContaining(this);
         final Pose3dc pose = subLevel != null ? subLevel.logicalPose() : IDENTITY_POSE;
 
-        if (this.level.isClientSide)
+        if (this.level.isClientSide())
             this.animateClientRotation(subLevel, pose);
         if (subLevel == null)
             return;
@@ -443,7 +443,7 @@ public class GimbalSensorBlockEntity extends SmartBlockEntity implements IHaveGo
         }
 
         public void setValue(int value) {
-            value = Mth.clamp(value, this.min, this.max);
+            value = Math.clamp(value, this.min, this.max);
             if (value == this.getValue())
                 return;
             if (this.isPrimaryAxis())

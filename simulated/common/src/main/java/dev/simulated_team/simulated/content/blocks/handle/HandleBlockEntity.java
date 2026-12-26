@@ -177,7 +177,7 @@ public class HandleBlockEntity extends SmartBlockEntity implements BlockEntitySu
                     new FreeConstraintConfiguration(constraintGoal, constraintPosition, new Quaterniond())
             );
 
-            final double maxForce = SimConfigService.INSTANCE.server().physics.handleMaxForce.getF();
+            final double maxForce = SimConfigService.INSTANCE.server().physics.handleMaxForce;
 
             // linear axes
             for (final ConstraintJointAxis axis : ConstraintJointAxis.LINEAR) {

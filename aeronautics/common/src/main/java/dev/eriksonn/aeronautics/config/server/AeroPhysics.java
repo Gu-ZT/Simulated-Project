@@ -1,37 +1,50 @@
 package dev.eriksonn.aeronautics.config.server;
 
-import net.createmod.catnip.config.ConfigBase;
+import dev.anvilcraft.lib.v2.config.BoundedDiscrete;
+import dev.anvilcraft.lib.v2.config.Comment;
 
-public class AeroPhysics extends ConfigBase {
+public class AeroPhysics {
+    @Comment("The recoil magnitude used whenever the Mounted Potato Cannon shoots")
+    @BoundedDiscrete(min = 0.0, max = Float.MAX_VALUE)
+    public float mountedPotatoCannonMagnitude = 0.2f;
 
-	public final ConfigFloat mountedPotatoCannonMagnitude = this.f(0.2f, 0, Float.MAX_VALUE, "recoil_magnitude", Comments.mountedPotatoCannonComment);
-	public final ConfigFloat propellerBearingThrust = this.f(0.2f, 0, Float.MAX_VALUE, "propellerBearingThrust", Comments.propellerBearingThrust);
-	public final ConfigFloat propellerBearingAirflowMult = this.f(0.05f, 0, Float.MAX_VALUE, "propellerBearingAirflow", Comments.propellerBearingAirflow);
-	public final ConfigFloat woodenPropellerThrust = this.f(1.0f, 0, Float.MAX_VALUE, "woodenPropellerThrust", Comments.woodenPropellerThrust);
-	public final ConfigFloat woodenPropellerAirflow = this.f(0.1f, 0, Float.MAX_VALUE, "woodenPropellerAirflow", Comments.woodenPropellerAirflow);
-	public final ConfigFloat andesitePropellerThrust = this.f(1.0f, 0, Float.MAX_VALUE, "andesitePropellerThrust", Comments.andesitePropellerThrust);
-	public final ConfigFloat andesitePropellerAirflow = this.f(0.1f, 0, Float.MAX_VALUE, "andesitePropellerAirflow", Comments.andesitePropellerAirflow);
-	public final ConfigFloat smartPropellerThrust = this.f(1.0f, 0, Float.MAX_VALUE, "smartPropellerThrust", Comments.smartPropellerThrust);
-	public final ConfigFloat smartPropellerAirflow = this.f(0.1f, 0, Float.MAX_VALUE, "smartPropellerAirflow", Comments.smartPropellerAirflow);
-	public final ConfigFloat hotAirStrength = this.f(1.5f, 0, Float.MAX_VALUE, "hotAirStrength", Comments.hotAirStrength);
-	public final ConfigFloat steamStrength = this.f(1.5f, 0, Float.MAX_VALUE, "steamStrength", Comments.steamStrength);
+    @Comment("Thrust scaling for Propeller Bearings")
+    @BoundedDiscrete(min = 0.0, max = Float.MAX_VALUE)
+    public float propellerBearingThrust = 0.2f;
 
-	@Override
-	public String getName() {
-		return "physics";
-	}
+    @Comment("Airflow scaling for Propeller Bearings")
+    @BoundedDiscrete(min = 0.0, max = Float.MAX_VALUE)
+    public float propellerBearingAirflowMult = 0.05f;
 
-	private static class Comments {
-		static String mountedPotatoCannonComment = "The recoil magnitude used whenever the Mounted Potato Cannon shoots";
-		static String propellerBearingThrust = "Thrust scaling for Propeller Bearings";
-		static String woodenPropellerThrust = "Thrust scaling for Wooden Propellers";
-		static String woodenPropellerAirflow = "Airflow scaling for Wooden Propellers";
-		static String andesitePropellerThrust = "Thrust scaling for Andesite Propellers";
-		static String andesitePropellerAirflow = "Airflow scaling for Andesite Propellers";
-		static String smartPropellerThrust = "Thrust scaling for Smart Propellers";
-		static String smartPropellerAirflow = "Airflow scaling for Smart Propellers";
-		static String propellerBearingAirflow = "Airflow scaling for Propeller Bearings";
-		static String hotAirStrength = "kpg lifted per cubic meter of Hot Air";
-		static String steamStrength = "kpg lifted per cubic meter of Steam";
-	}
+    @Comment("Thrust scaling for Wooden Propellers")
+    @BoundedDiscrete(min = 0.0, max = Float.MAX_VALUE)
+    public float woodenPropellerThrust = 1.0f;
+
+    @Comment("Airflow scaling for Wooden Propellers")
+    @BoundedDiscrete(min = 0.0, max = Float.MAX_VALUE)
+    public float woodenPropellerAirflow = 0.1f;
+
+    @Comment("Thrust scaling for Andesite Propellers")
+    @BoundedDiscrete(min = 0.0, max = Float.MAX_VALUE)
+    public float andesitePropellerThrust = 1.0f;
+
+    @Comment("Airflow scaling for Andesite Propellers")
+    @BoundedDiscrete(min = 0.0, max = Float.MAX_VALUE)
+    public float andesitePropellerAirflow = 0.1f;
+
+    @Comment("Thrust scaling for Smart Propellers")
+    @BoundedDiscrete(min = 0.0, max = Float.MAX_VALUE)
+    public float smartPropellerThrust = 1.0f;
+
+    @Comment("Airflow scaling for Smart Propellers")
+    @BoundedDiscrete(min = 0.0, max = Float.MAX_VALUE)
+    public float smartPropellerAirflow = 0.1f;
+
+    @Comment("kpg lifted per cubic meter of Hot Air")
+    @BoundedDiscrete(min = 0.0, max = Float.MAX_VALUE)
+    public float hotAirStrength = 1.5f;
+
+    @Comment("kpg lifted per cubic meter of Steam")
+    @BoundedDiscrete(min = 0.0, max = Float.MAX_VALUE)
+    public float steamStrength = 1.5f;
 }

@@ -3,18 +3,18 @@ package dev.simulated_team.simulated.data;
 import com.simibubi.create.content.kinetics.base.DirectionalAxisKineticBlock;
 import com.simibubi.create.content.redstone.DirectedDirectionalBlock;
 import com.simibubi.create.foundation.data.BlockStateGen;
-import com.tterrag.registrate.builders.ItemBuilder;
-import com.tterrag.registrate.providers.DataGenContext;
-import com.tterrag.registrate.providers.RegistrateBlockstateProvider;
-import com.tterrag.registrate.providers.RegistrateItemModelProvider;
-import com.tterrag.registrate.util.nullness.NonNullBiConsumer;
-import com.tterrag.registrate.util.nullness.NonNullFunction;
+import dev.anvilcraft.lib.v2.registrum.builders.ItemBuilder;
+import dev.anvilcraft.lib.v2.registrum.providers.DataGenContext;
+import dev.anvilcraft.lib.v2.registrum.providers.RegistrateBlockstateProvider;
+import dev.anvilcraft.lib.v2.registrum.providers.RegistrateItemModelProvider;
+import dev.anvilcraft.lib.v2.util.nullness.NonNullBiConsumer;
+import dev.anvilcraft.lib.v2.util.nullness.NonNullFunction;
 import dev.simulated_team.simulated.content.blocks.redstone.redstone_inductor.RedstoneInductorBlock;
 import dev.simulated_team.simulated.content.blocks.symmetric_sail.SymmetricSailBlock;
 import dev.simulated_team.simulated.content.blocks.util.AbstractDirectionalAxisBlock;
 import dev.simulated_team.simulated.service.SimBlockStateService;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
@@ -92,7 +92,7 @@ public class SimBlockStateGen {
         return new XYHolder(xRot, yRot);
     }
 
-    public static <I extends BlockItem, P> NonNullFunction<ItemBuilder<I, P>, P> customItemModel(final ResourceLocation path) {
+    public static <I extends BlockItem, P> NonNullFunction<ItemBuilder<I, P>, P> customItemModel(final Identifier path) {
         return b -> b.model(SimBlockStateGen.customBlockItemModel(path))
                 .build();
     }
@@ -103,7 +103,7 @@ public class SimBlockStateGen {
      * item name
      */
     public static <I extends BlockItem> NonNullBiConsumer<DataGenContext<Item, I>, RegistrateItemModelProvider> customBlockItemModel(
-            final ResourceLocation path) {
+            final Identifier path) {
         return (c, p) -> {
             p.withExistingParent(c.getName(), path);
         };

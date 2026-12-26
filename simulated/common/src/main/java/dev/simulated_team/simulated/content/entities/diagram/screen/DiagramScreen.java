@@ -22,27 +22,22 @@ import dev.simulated_team.simulated.network.packets.contraption_diagram.DiagramD
 import dev.simulated_team.simulated.network.packets.contraption_diagram.DiagramSaveConfigPacket;
 import dev.simulated_team.simulated.network.packets.contraption_diagram.RequestDiagramDataPacket;
 import dev.simulated_team.simulated.util.SimpleSubLevelGroupRenderer;
-import foundry.veil.api.client.render.VeilLevelPerspectiveRenderer;
-import foundry.veil.api.client.render.VeilRenderSystem;
-import foundry.veil.api.client.render.framebuffer.AdvancedFbo;
-import foundry.veil.api.client.render.post.PostPipeline;
-import foundry.veil.api.client.render.post.PostProcessingManager;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.createmod.catnip.gui.AbstractSimiScreen;
 import net.createmod.catnip.lang.LangBuilder;
 import net.createmod.catnip.theme.Color;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -96,10 +91,6 @@ public class DiagramScreen extends AbstractSimiScreen {
 
     private final List<DiagramForceGroupToggle> forceToggleWidgets = new ObjectArrayList<>();
 
-    private AdvancedFbo fbo;
-    private AdvancedFbo outlineFbo;
-    private AdvancedFbo finalFbo;
-
     private float renderTime = FPS;
 
     private boolean paperVisible = false;
@@ -137,7 +128,7 @@ public class DiagramScreen extends AbstractSimiScreen {
         screen.config = config;
         screen.updateViewportOrientation();
 
-        minecraft.setScreen(screen);
+        minecraft.gui.setScreen(screen);
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VILLAGER_WORK_CARTOGRAPHER, 1.0f));
     }
 
@@ -149,17 +140,6 @@ public class DiagramScreen extends AbstractSimiScreen {
     private void freeFramebuffers() {
         if (this.note != null) {
             this.note.free();
-        }
-
-        if (this.fbo != null) {
-            this.fbo.free();
-            this.fbo = null;
-
-            this.outlineFbo.free();
-            this.outlineFbo = null;
-
-            this.finalFbo.free();
-            this.finalFbo = null;
         }
     }
 
@@ -173,9 +153,6 @@ public class DiagramScreen extends AbstractSimiScreen {
     protected void init() {
         super.init();
         this.freeFramebuffers();
-        this.fbo = AdvancedFbo.withSize(DIAGRAM_TEXTURE.width, DIAGRAM_TEXTURE.height).addColorTextureBuffer().setDepthTextureBuffer().build(true);
-        this.outlineFbo = AdvancedFbo.withSize(DIAGRAM_TEXTURE.width, DIAGRAM_TEXTURE.height).addColorTextureBuffer().build(true);
-        this.finalFbo = AdvancedFbo.withSize(DIAGRAM_TEXTURE.width, DIAGRAM_TEXTURE.height).addColorTextureBuffer().build(true);
 
         final int diagramX = this.width / 2 - DIAGRAM_TEXTURE.width / 2;
         final int diagramY = this.height / 2 - DIAGRAM_TEXTURE.height / 2;
@@ -265,7 +242,7 @@ public class DiagramScreen extends AbstractSimiScreen {
         }
 
         this.config.setYaw(this.config.yaw() + yawSteps * 90.0f);
-        this.config.setPitch(Mth.clamp(this.config.pitch() + pitchSteps * 90.0f, -90.0f, 90.0f));
+        this.config.setPitch(Math.clamp(this.config.pitch() + pitchSteps * 90.0f, -90.0f, 90.0f));
         this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VILLAGER_WORK_CARTOGRAPHER, 1.0f));
 
         this.updateViewportOrientation();
@@ -290,17 +267,17 @@ public class DiagramScreen extends AbstractSimiScreen {
     }
 
     // this is horrid :(
-    private HashMap<ResourceLocation, Tuple<Greeble, ArrayList<Greeble.TextureSlice>>> genGreebleSet(final RandomSource random) {
-        final HashMap<ResourceLocation, Tuple<Greeble, ArrayList<Greeble.TextureSlice>>> greebleSet = new HashMap<>();
+    private HashMap<Identifier, Tuple<Greeble, ArrayList<Greeble.TextureSlice>>> genGreebleSet(final RandomSource random) {
+        final HashMap<Identifier, Tuple<Greeble, ArrayList<Greeble.TextureSlice>>> greebleSet = new HashMap<>();
 
-        for (final Map.Entry<ResourceLocation, Greeble> entry : SimResourceManagers.GREEBLE.entrySet()) {
+        for (final Map.Entry<Identifier, Greeble> entry : SimResourceManagers.GREEBLE.entrySet()) {
             greebleSet.put(entry.getKey(), new Tuple<>(entry.getValue(), entry.getValue().shuffled()));
         }
 
         return greebleSet;
     }
 
-    private ResourceLocation randomGreeble(final RandomSource random) {
+    private Identifier randomGreeble(final RandomSource random) {
         float weightSum = 0;
 
         for (final Greeble greeble : SimResourceManagers.GREEBLE.entries()) {
@@ -309,7 +286,7 @@ public class DiagramScreen extends AbstractSimiScreen {
 
         float weight = random.nextFloat() * weightSum;
 
-        for (final Map.Entry<ResourceLocation, Greeble> greeble : SimResourceManagers.GREEBLE.entrySet()) {
+        for (final Map.Entry<Identifier, Greeble> greeble : SimResourceManagers.GREEBLE.entrySet()) {
             weight -= greeble.getValue().weight();
 
             if (weight <= 0) {
@@ -322,7 +299,7 @@ public class DiagramScreen extends AbstractSimiScreen {
     private void addGreebles(final int diagramX, final int diagramY) {
         final RandomSource random = this.subLevel.getLevel().getRandom();
 
-        final HashMap<ResourceLocation, Tuple<Greeble, ArrayList<Greeble.TextureSlice>>> greebleSet = this.genGreebleSet(random);
+        final HashMap<Identifier, Tuple<Greeble, ArrayList<Greeble.TextureSlice>>> greebleSet = this.genGreebleSet(random);
         final List<AABB> placed = new ObjectArrayList<>();
 
         // Avoid top-left region (diagram buttons are placed there)
@@ -334,10 +311,8 @@ public class DiagramScreen extends AbstractSimiScreen {
         final int padding = 10;
         final int greebles = 8;
 
-        this.finalFbo.bindRead();
-
         for (int i = 0; i < greebles; i++) {
-            final ResourceLocation greebleID = this.randomGreeble(random);
+            final Identifier greebleID = this.randomGreeble(random);
             final Greeble greeble = SimResourceManagers.GREEBLE.get(greebleID);
             final ArrayList<Greeble.TextureSlice> slices = greebleSet.get(greebleID).getB();
             if (slices.isEmpty()) {
@@ -357,53 +332,23 @@ public class DiagramScreen extends AbstractSimiScreen {
                 }
             }
 
-            if (intersects || this.aabbInFramebuffer(box)) {
+            if (intersects) {
                 continue;
             }
 
             placed.add(box);
             this.addRenderableOnly(new GreebleRenderable(x + diagramX, y + diagramY, greeble.width(), greeble.height(), greeble.texture(), slice));
         }
-
-        AdvancedFbo.unbind();
-    }
-
-    private boolean aabbInFramebuffer(final AABB aabb) {
-        final int minX = (int) aabb.minX;
-        final int minY = (int) (DIAGRAM_TEXTURE.height - aabb.minY);
-        final int maxX = (int) aabb.maxX;
-        final int maxY = (int) (DIAGRAM_TEXTURE.height - aabb.maxY);
-
-        final int width = Math.abs(maxX - minX);
-        final int height = Math.abs(maxY - minY);
-
-        final int length = width * height;
-        final int[] buffer = new int[length];
-        glReadPixels(minX, minY - height, width, height, GL_RGBA, GL_UNSIGNED_BYTE, buffer);
-
-        for (int i = 0; i < length; i++) {
-            final int color = buffer[i] >> 24;
-            if (color != 0) return true;
-        }
-        return false;
     }
 
     private void renderContents(final SubLevel subLevel, final float partialTicks) {
-        if (VeilLevelPerspectiveRenderer.isRenderingPerspective()) {
-            return;
-        }
-
         final Minecraft minecraft = Minecraft.getInstance();
 
         // Only render at framerate
         if (this.renderTime >= 20.0f / FPS) {
             this.renderTime = 0.0f;
         } else {
-            this.renderTime += minecraft.getTimer().getRealtimeDeltaTicks();
-            return;
-        }
-
-        if (this.fbo == null) {
+            this.renderTime += minecraft.getDeltaTracker().getRealtimeDeltaTicks();
             return;
         }
 
@@ -422,49 +367,24 @@ public class DiagramScreen extends AbstractSimiScreen {
         final float aspect = (float) DIAGRAM_TEXTURE.width / DIAGRAM_TEXTURE.height;
         PROJECTION_MAT.identity().ortho(-radius * aspect, radius * aspect, -radius, radius, zNear, radius * 2.0f);
 
-        // account for the smaller screen size
         LOCAL_CAMERA_POSITION.set(plotBoundsCenter.add(LOCAL_ORIENTATION.transform(new Vector3d(0, 0, radius))));
 
         final Pose3dc renderPose = ((ClientSubLevel) subLevel).renderPose(partialTicks);
         renderPose.transformPosition(CAMERA_POSITION.set(LOCAL_CAMERA_POSITION));
 
-        draw(subLevel, partialTicks, LOCAL_ORIENTATION, PROJECTION_MAT, CAMERA_POSITION, DIAGRAM_TEXTURE.width, DIAGRAM_TEXTURE.height, this.fbo, this.outlineFbo, this.finalFbo, 0.25f, 1.0f, 0x2E3032, 0x696965);
+        draw(subLevel, partialTicks, LOCAL_ORIENTATION, PROJECTION_MAT, CAMERA_POSITION, DIAGRAM_TEXTURE.width, DIAGRAM_TEXTURE.height, 0.25f, 1.0f, 0x2E3032, 0x696965);
     }
 
-    public static void draw(final SubLevel subLevel, final float partialTicks, final Quaternionf localOrientation, final Matrix4f projMatrix, final Vector3d cameraPos, final float inWidth, final float inHeight, final AdvancedFbo fbo, final AdvancedFbo outlineFbo, final AdvancedFbo finalFbo, final float paletteOffset, final float fadeScale, final int lineColor, final int lineShadowColor) {
-        fbo.bind(true);
-        fbo.clear();
-
+    public static void draw(final SubLevel subLevel, final float partialTicks, final Quaternionf localOrientation, final Matrix4f projMatrix, final Vector3d cameraPos, final float inWidth, final float inHeight, final float paletteOffset, final float fadeScale, final int lineColor, final int lineShadowColor) {
         final Pose3dc renderPose = ((ClientSubLevel) subLevel).renderPose(partialTicks);
         final Quaternionf orientation = new Quaternionf(renderPose.orientation()).conjugate();
         orientation.premul(localOrientation.conjugate(new Quaternionf()));
 
-        SimpleSubLevelGroupRenderer.renderChain(subLevel, fbo, new Matrix4f(), projMatrix, cameraPos, orientation, partialTicks);
-
-        final PostProcessingManager manager = VeilRenderSystem.renderer().getPostProcessingManager();
-        final PostPipeline pipeline = manager.getPipeline(Simulated.path("diagram"));
-
-        if (pipeline != null) {
-            final Color LINE_SHADOW_COLOR = new Color(lineShadowColor);
-            final Color LINE_COLOR = new Color(lineColor);
-
-            pipeline.getUniformSafe("LineColor").setVector((LINE_COLOR.getRed()) / 255.0f, (LINE_COLOR.getGreen()) / 255.0f, (LINE_COLOR.getBlue()) / 255.0f, 1.0f);
-            pipeline.getUniformSafe("LineShadowColor").setVector((LINE_SHADOW_COLOR.getRed()) / 255.0f, (LINE_SHADOW_COLOR.getGreen()) / 255.0f, (LINE_SHADOW_COLOR.getBlue()) / 255.0f, 1.0f);
-            pipeline.getUniformSafe("InSize").setVector(inWidth, inHeight);
-            pipeline.getUniformSafe("PaletteOffset").setFloat(paletteOffset);
-            pipeline.getUniformSafe("FadeScale").setFloat(fadeScale);
-        }
-
-        final PostPipeline.Context context = manager.getPostPipelineContext();
-        context.setFramebuffer(Simulated.path("diagram"), fbo);
-        context.setFramebuffer(Simulated.path("diagram_outlined"), outlineFbo);
-        context.setFramebuffer(Simulated.path("diagram_final"), finalFbo);
-
-        manager.runPipeline(pipeline, false);
+        SimpleSubLevelGroupRenderer.renderChain(subLevel, new Matrix4f(), projMatrix, cameraPos, orientation, partialTicks);
     }
 
     @Override
-    protected void renderWindowBackground(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTicks) {
+    protected void renderWindowBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float partialTicks) {
         graphics.fill(0, 0, this.width, this.height, -10, 0x4fffffff);
     }
 
@@ -478,13 +398,13 @@ public class DiagramScreen extends AbstractSimiScreen {
         }
 
         if (this.configDirty) {
-            VeilPacketManager.server().sendPacket(new DiagramSaveConfigPacket(this.diagram.getId(), this.config));
+            SimPacketManager.server().sendPacket(new DiagramSaveConfigPacket(this.diagram.getId(), this.config));
             this.configDirty = false;
         }
 
         if (this.ticksWithoutUpdate++ > UPDATE_REQUEST_INTERVAL) {
             this.ticksWithoutUpdate = 0;
-            VeilPacketManager.server().sendPacket(new RequestDiagramDataPacket(this.subLevel.getUniqueId()));
+            SimPacketManager.server().sendPacket(new RequestDiagramDataPacket(this.subLevel.getUniqueId()));
         }
 
         this.lastPaperOffset = this.paperOffset;
@@ -579,7 +499,7 @@ public class DiagramScreen extends AbstractSimiScreen {
     }
 
     @Override
-    protected void renderWindow(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTicks) {
+    protected void renderWindow(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float partialTicks) {
         final PoseStack ps = graphics.pose();
 
         if (this.subLevel.isRemoved() || this.diagram.isRemoved()) {
@@ -624,8 +544,6 @@ public class DiagramScreen extends AbstractSimiScreen {
         // Main background
         DIAGRAM_TEXTURE.render(graphics, 0, 0);
 
-        renderFBO(graphics, this.finalFbo, DIAGRAM_TEXTURE.width, DIAGRAM_TEXTURE.height);
-
         final String text = this.subLevel.getName();
 
         ps.pushPose();
@@ -657,7 +575,7 @@ public class DiagramScreen extends AbstractSimiScreen {
     }
 
     @Override
-    protected void renderWindowForeground(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTicks) {
+    protected void renderWindowForeground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float partialTicks) {
         final PoseStack ps = graphics.pose();
 
         this.renderMagnificationHighlight(graphics, mouseX, mouseY, ps);
@@ -671,7 +589,7 @@ public class DiagramScreen extends AbstractSimiScreen {
         super.renderWindowForeground(graphics, mouseX, mouseY, partialTicks);
     }
 
-    private void renderMagnificationHighlight(final GuiGraphics graphics, final int mouseX, final int mouseY, final PoseStack ps) {
+    private void renderMagnificationHighlight(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final PoseStack ps) {
         final boolean initiallyWithinNote = this.note.contains(MAGNIFYING_CENTER.x, MAGNIFYING_CENTER.y);
 
         this.updateMagnificationBox(mouseX, mouseY);
@@ -739,26 +657,11 @@ public class DiagramScreen extends AbstractSimiScreen {
         return dest;
     }
 
-    public static void renderFBO(final GuiGraphics graphics, final AdvancedFbo fbo, final int width, final int height) {
-        final int id = fbo.getColorTextureAttachment(0).getId();
-
-        RenderSystem.setShaderTexture(0, id);
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.enableBlend();
-        final Matrix4f matrix4f = graphics.pose().last().pose();
-        final BufferBuilder bufferbuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-
-        final float x1 = 0.0f;
-        final float y1 = 0.0f;
-        bufferbuilder.addVertex(matrix4f, x1, y1, 0.0f).setUv(0.0f, 1.0f).setColor(0xFFFFFFFF);
-        bufferbuilder.addVertex(matrix4f, x1, height, 0.0f).setUv(0.0f, 0.0f).setColor(0xFFFFFFFF);
-        bufferbuilder.addVertex(matrix4f, width, height, 0.0f).setUv(1.0f, 0.0f).setColor(0xFFFFFFFF);
-        bufferbuilder.addVertex(matrix4f, width, y1, 0.0f).setUv(1.0f, 1.0f).setColor(0xFFFFFFFF);
-        BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
-        RenderSystem.disableBlend();
+    public static void renderFBO(final GuiGraphicsExtractor graphics, final int width, final int height) {
+        // Milestone 1 no-op until offscreen diagram rendering is ported to AnvilLib StructureGuiPreview
     }
 
-    public void renderArrows(final GuiGraphics graphics,
+    public void renderArrows(final GuiGraphicsExtractor graphics,
                              final int mouseX,
                              final int mouseY,
                              final int areaOriginX,
@@ -774,7 +677,7 @@ public class DiagramScreen extends AbstractSimiScreen {
 
             final Map<ForceGroup, List<ForceClusterFinder.Cluster>> clusters = new HashMap<>();
 
-            for (final ResourceLocation groupId : this.config.enabledForceGroups()) {
+            for (final Identifier groupId : this.config.enabledForceGroups()) {
                 final ForceGroup group = ForceGroups.REGISTRY.get(groupId);
                 assert group != null;
 
@@ -790,7 +693,7 @@ public class DiagramScreen extends AbstractSimiScreen {
                 }
             }
 
-            for (final ResourceLocation groupId : this.config.enabledForceGroups()) {
+            for (final Identifier groupId : this.config.enabledForceGroups()) {
                 final ForceGroup group = ForceGroups.REGISTRY.get(groupId);
                 assert group != null;
 
@@ -819,7 +722,7 @@ public class DiagramScreen extends AbstractSimiScreen {
     /**
      * Renders a force arrow for a given point force and force group
      */
-    private void renderForceArrow(final GuiGraphics graphics,
+    private void renderForceArrow(final GuiGraphicsExtractor graphics,
                                   final ForceGroup forceGroup,
                                   final ForceClusterFinder.Cluster pointForce,
                                   final double maxArrowLength,
@@ -904,7 +807,7 @@ public class DiagramScreen extends AbstractSimiScreen {
         final boolean drawArrow = originCoords.distanceSquared(resultCoords) > MIN_ARROW_SIZE_PX * MIN_ARROW_SIZE_PX;
 
         double distanceAlongLine = mousePos.sub(originCoords, new Vector2d()).dot(arrowDir);
-        distanceAlongLine = Mth.clamp(distanceAlongLine, 0.0, arrowLength);
+        distanceAlongLine = Math.clamp(distanceAlongLine, 0.0, arrowLength);
 
         final boolean displayTooltip = new Vector2d(originCoords).fma(distanceAlongLine, arrowDir).distance(mousePos) < 5.0;
         if (displayTooltip) {
@@ -995,7 +898,7 @@ public class DiagramScreen extends AbstractSimiScreen {
         return Mth.lerp(partialTicks, this.lastTabOffset, this.tabOffset);
     }
 
-    private void renderCenterOfMass(final GuiGraphics graphics) {
+    private void renderCenterOfMass(final GuiGraphicsExtractor graphics) {
         final Vector3d centerOfMass = new Vector3d(this.subLevel.logicalPose().rotationPoint());
         final Vector2d screenCoords = getScreenCoords(centerOfMass, LOCAL_ORIENTATION, LOCAL_CAMERA_POSITION, PROJECTION_MAT, DIAGRAM_TEXTURE.width, DIAGRAM_TEXTURE.height);
 
@@ -1050,7 +953,7 @@ public class DiagramScreen extends AbstractSimiScreen {
         this.serverData = data;
     }
 
-    public static void renderTooltip(final GuiGraphics guiGraphics, final int x, final int y, final List<FormattedText> lines) {
+    public static void renderTooltip(final GuiGraphicsExtractor guiGraphics, final int x, final int y, final List<FormattedText> lines) {
         final Font font = Minecraft.getInstance().font;
 
         final Color colorBackground = new Color(0xff3d322a);
@@ -1067,10 +970,10 @@ public class DiagramScreen extends AbstractSimiScreen {
 //        return true;
 //    }
 
-    public record GreebleRenderable(int x, int y, int width, int height, ResourceLocation texture,
+    public record GreebleRenderable(int x, int y, int width, int height, Identifier texture,
                                     Greeble.TextureSlice slice) implements Renderable {
         @Override
-        public void render(final GuiGraphics guiGraphics, final int i, final int i1, final float v) {
+        public void render(final GuiGraphicsExtractor guiGraphics, final int i, final int i1, final float v) {
             guiGraphics.blit(this.texture, this.x, this.y, this.slice.x(), this.slice.y(), this.slice.width(), this.slice.height(), this.width, this.height);
         }
     }

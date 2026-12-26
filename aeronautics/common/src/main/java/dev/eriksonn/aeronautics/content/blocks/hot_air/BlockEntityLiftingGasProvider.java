@@ -31,7 +31,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
-import javax.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import java.util.Iterator;
 import java.util.List;
 
@@ -197,7 +197,7 @@ public interface BlockEntityLiftingGasProvider {
             final int totalBar = 30;
             final int targetBar = (int) Math.ceil(totalBar * info.clientBalloonTarget / totalVolume);
             final double volumeInterp = getPredictedVolume(info, ticksSinceSync);
-            final int volumeBar = Mth.clamp((int) Math.ceil(totalBar * volumeInterp / totalVolume), 0, totalBar);
+            final int volumeBar = Math.clamp((int) Math.ceil(totalBar * volumeInterp / totalVolume), 0, totalBar);
 
             final MutableComponent base = barComponent(volumeBar, targetBar, totalBar);
             AeroLang.translate("lifting_gas.fill", base).style(ChatFormatting.GRAY)

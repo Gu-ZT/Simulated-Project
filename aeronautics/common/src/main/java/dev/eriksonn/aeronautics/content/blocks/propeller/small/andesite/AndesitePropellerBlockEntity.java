@@ -15,12 +15,12 @@ public class AndesitePropellerBlockEntity extends BasePropellerBlockEntity {
 
     @Override
     public double getConfigThrust() {
-        return AeroConfig.server().physics.andesitePropellerThrust.get();
+        return AeroConfig.server().physics.andesitePropellerThrust;
     }
 
     @Override
     public double getConfigAirflow() {
-        return AeroConfig.server().physics.andesitePropellerAirflow.get();
+        return AeroConfig.server().physics.andesitePropellerAirflow;
     }
 
     @Override

@@ -86,11 +86,11 @@ public class HotAirBurnerBlockEntity extends SmartBlockEntity
 
     @Override
     public void addBehaviours(final List<BlockEntityBehaviour> behaviours) {
-        this.setMaxCapacity(AeroConfig.server().blocks.hotAirBurnerMaxHotAir.get());
+        this.setMaxCapacity(AeroConfig.server().blocks.hotAirBurnerMaxHotAir);
 
         this.hotAirAmountBehaviour = new HotAirBurnerValueBehaviour(SCROLL_OPTION_TITLE, this,
                 new HotAirBurnerValueBoxTransform())
-                .between(() -> 5, () -> AeroConfig.server().blocks.hotAirBurnerMaxHotAir.get())
+                .between(() -> 5, () -> AeroConfig.server().blocks.hotAirBurnerMaxHotAir)
                 .withFormatter(VALUE_FORMAT::formatted);
         this.hotAirAmountBehaviour.value = this.maxCapacity;
 
@@ -125,7 +125,7 @@ public class HotAirBurnerBlockEntity extends SmartBlockEntity
             this.tickBalloonLogic();
         }
 
-        if (!this.level.isClientSide) {
+        if (!this.level.isClientSide()) {
             if (!this.isVirtual()) {
                 this.notifyUpdate();
             }
@@ -141,7 +141,7 @@ public class HotAirBurnerBlockEntity extends SmartBlockEntity
         super.tick();
 
         this.ticksSinceSync++;
-        if (!this.level.isClientSide) {
+        if (!this.level.isClientSide()) {
             return;
         }
 
@@ -206,7 +206,7 @@ public class HotAirBurnerBlockEntity extends SmartBlockEntity
     public void invalidate() {
         super.invalidate();
 
-        if (this.level.isClientSide) {
+        if (this.level.isClientSide()) {
             AeroSoundDistUtil.removePosHotAirBurnerSound(this.getBlockPos());
         } else {
             this.removeFromBalloon();
@@ -258,7 +258,7 @@ public class HotAirBurnerBlockEntity extends SmartBlockEntity
         final BlockPos pos = this.getBlockPos();
 
         final AeroBlockConfigs blocks = AeroConfig.server().blocks;
-        final int range = blocks.hotAirBurnerMaxRange.get();
+        final int range = blocks.hotAirBurnerMaxRange;
 
         this.castPosition = this.getRaycastedPosition(this.level,
                     Vec3.upFromBottomCenterOf(pos, 1.0),

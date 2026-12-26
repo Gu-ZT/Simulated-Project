@@ -7,7 +7,6 @@ import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData
 import dev.ryanhcode.sable.physics.floating_block.FloatingBlockMaterial;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import dev.ryanhcode.sable.util.SableMathUtils;
-import foundry.veil.api.client.render.VeilRenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.joml.Matrix3f;
@@ -140,7 +139,7 @@ public class LevititeShaderManager {
     }
 
     public void prepareShaderForSublevel(ClientSubLevel subLevel, ShaderInstance shader, double camX, double camY, double camZ) {
-        final float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        final float pt = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
 
         Pose3dc currentPose = subLevel.renderPose(pt);
         currentPos.set(currentPose.position());
@@ -166,6 +165,7 @@ public class LevititeShaderManager {
     }
 
     public static boolean isEnabled() {
-        return VeilRenderSystem.tessellationSupported() && enabled;
+        // Tessellation shaders disabled on MC 26.4.1 until ported to Blaze3D RenderPipeline
+        return false;
     }
 }

@@ -1,5 +1,7 @@
 package dev.eriksonn.aeronautics.content.particle;
 
+import net.minecraft.util.LightCoordsUtil;
+
 import com.simibubi.create.AllTags;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
@@ -55,7 +57,7 @@ public class PropellerAirParticle extends SimpleAnimatedParticle {
         if (this.age++ >= this.lifetime) {
             this.remove();
         } else {
-            this.selectSprite((int) Mth.clamp((this.age / (float) this.lifetime) * 8, 0, 7));
+            this.selectSprite((int) Math.clamp((this.age / (float) this.lifetime) * 8, 0, 7));
 
             double friction = frictionScale * new Vec3(this.xd, this.yd, this.zd).length();
             friction = Math.min(friction, 0.5f);
@@ -115,7 +117,7 @@ public class PropellerAirParticle extends SimpleAnimatedParticle {
 
     public int getLightColor(final float partialTick) {
         final BlockPos blockpos = new BlockPos((int) this.x, (int) this.y, (int) this.z);
-        return this.level.isLoaded(blockpos) ? LevelRenderer.getLightColor(this.level, blockpos) : 0;
+        return this.level.isLoaded(blockpos) ? LightCoordsUtil.getLightCoords(this.level, blockpos) : 0;
     }
 
     private void selectSprite(final int index) {

@@ -3,7 +3,8 @@ package dev.simulated_team.simulated.network.packets.physics_staff;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.SimulatedClient;
 import dev.simulated_team.simulated.util.SimCodecUtil;
-import foundry.veil.api.network.handler.PacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IClientboundPacket;
+import net.minecraft.world.entity.player.Player;
 import net.createmod.catnip.codecs.stream.CatnipStreamCodecBuilders;
 import net.createmod.catnip.data.Pair;
 import net.minecraft.core.UUIDUtil;
@@ -18,8 +19,8 @@ import org.joml.Vector3d;
 import java.util.List;
 import java.util.UUID;
 
-public record PhysicsStaffDragSessionsPacket(ResourceKey<Level> dimension, List<Pair<UUID, Vector3d>> sessions) implements CustomPacketPayload {
-    public static Type<PhysicsStaffDragSessionsPacket> TYPE = new Type<>(Simulated.path("physics_staff_drag_sessions"));
+public record PhysicsStaffDragSessionsPacket(ResourceKey<Level> dimension, List<Pair<UUID, Vector3d>> sessions) implements IClientboundPacket {
+    public static final Type<PhysicsStaffDragSessionsPacket> TYPE = new Type<>(Simulated.path("physics_staff_drag_sessions"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PhysicsStaffDragSessionsPacket> CODEC = StreamCodec.composite(
             ResourceKey.streamCodec(Registries.DIMENSION), i -> i.dimension,
@@ -32,7 +33,8 @@ public record PhysicsStaffDragSessionsPacket(ResourceKey<Level> dimension, List<
         return TYPE;
     }
 
-    public void handle(final PacketContext context) {
+    @Override
+    public void handleOnClient(final Player _rawPlayer) {
         SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER.setServerDragSessions(this.dimension, this.sessions);
     }
 }

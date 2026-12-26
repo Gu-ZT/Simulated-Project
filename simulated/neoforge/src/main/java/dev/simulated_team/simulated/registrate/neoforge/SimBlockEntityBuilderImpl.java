@@ -1,10 +1,10 @@
 package dev.simulated_team.simulated.registrate.neoforge;
 
-import com.tterrag.registrate.AbstractRegistrate;
-import com.tterrag.registrate.builders.BlockEntityBuilder;
-import com.tterrag.registrate.builders.BuilderCallback;
-import com.tterrag.registrate.util.OneTimeEventReceiver;
-import com.tterrag.registrate.util.nullness.NonNullSupplier;
+import dev.anvilcraft.lib.v2.registrum.AbstractRegistrum;
+import dev.anvilcraft.lib.v2.registrum.builders.BlockEntityBuilder;
+import dev.anvilcraft.lib.v2.registrum.builders.BuilderCallback;
+import dev.anvilcraft.lib.v2.registrum.util.OneTimeEventReceiver;
+import dev.anvilcraft.lib.v2.util.nullness.NonNullSupplier;
 import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.mixin.accessor.CreateBlockEntityBuilderAccessor;
@@ -17,11 +17,11 @@ import java.util.function.Predicate;
 
 @SuppressWarnings("unchecked")
 public class SimBlockEntityBuilderImpl<T extends BlockEntity, P> extends SimBlockEntityBuilder<T, P> {
-    protected SimBlockEntityBuilderImpl(final AbstractRegistrate<?> owner, final P parent, final String name, final BuilderCallback callback, final BlockEntityFactory<T> factory) {
+    protected SimBlockEntityBuilderImpl(final AbstractRegistrum<?> owner, final P parent, final String name, final BuilderCallback callback, final BlockEntityFactory<T> factory) {
         super(owner, parent, name, callback, factory);
     }
 
-    public static <T extends BlockEntity, P> BlockEntityBuilder<T, P> create(final AbstractRegistrate<?> owner, final P parent, final String name, final BuilderCallback callback, final BlockEntityBuilder.BlockEntityFactory<T> factory) {
+    public static <T extends BlockEntity, P> BlockEntityBuilder<T, P> create(final AbstractRegistrum<?> owner, final P parent, final String name, final BuilderCallback callback, final BlockEntityBuilder.BlockEntityFactory<T> factory) {
         return new SimBlockEntityBuilderImpl(owner, parent, name, callback, factory);
     }
 

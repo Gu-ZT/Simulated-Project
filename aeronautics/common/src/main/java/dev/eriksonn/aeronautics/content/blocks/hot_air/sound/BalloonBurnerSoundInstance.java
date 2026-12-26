@@ -52,7 +52,7 @@ public class BalloonBurnerSoundInstance extends AbstractTickableSoundInstance {
     }
 
     public void addPos(final BlockPos pos) {
-        final Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        final Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
 
         if (distSquared(camera, pos) < MAX_DISTANCE * MAX_DISTANCE) {
             if (NEARBY_BLOCKS.add(pos.immutable())) {
@@ -93,7 +93,7 @@ public class BalloonBurnerSoundInstance extends AbstractTickableSoundInstance {
         }
 
         final ClientLevel level = Minecraft.getInstance().level;
-        final Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        final Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
 
         this.meanVolume = 0.001f;
         int volumeChangers = 0;
@@ -110,9 +110,9 @@ public class BalloonBurnerSoundInstance extends AbstractTickableSoundInstance {
                 final BlockEntity be = level.getBlockEntity(next);
                 float intensityScaling;
                 if (be instanceof HotAirBurnerBlockEntity hbe) {
-                    intensityScaling = Mth.clamp(hbe.getClientIntensity().getValue(), 0.0f, 1.0f);
+                    intensityScaling = Math.clamp(hbe.getClientIntensity().getValue(), 0.0f, 1.0f);
                 } else if (be instanceof final SteamVentBlockEntity sbe) {
-                    intensityScaling = Mth.clamp(sbe.getClientIntensity().getValue(), 0.0f, 1.0f);
+                    intensityScaling = Math.clamp(sbe.getClientIntensity().getValue(), 0.0f, 1.0f);
                 } else {
                     iter.remove();
                     updateMeanPos();

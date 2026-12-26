@@ -9,10 +9,8 @@ import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
 import dev.simulated_team.simulated.content.entities.diagram.DiagramConfig;
 import dev.simulated_team.simulated.index.SimGUITextures;
 import dev.simulated_team.simulated.index.SimSoundEvents;
-import foundry.veil.api.client.render.VeilLevelPerspectiveRenderer;
-import foundry.veil.api.client.render.framebuffer.AdvancedFbo;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
@@ -46,10 +44,6 @@ public class DiagramStickyNote extends DiagramButton {
 
     private float lastOffset = MIN_OFFSET;
     private float currentOffset = MIN_OFFSET;
-
-    private AdvancedFbo fbo;
-    private AdvancedFbo outlineFbo;
-    private AdvancedFbo finalFbo;
 
     private float renderTime = 0;
     private final int renderXStart;
@@ -92,10 +86,6 @@ public class DiagramStickyNote extends DiagramButton {
     }
 
     public void create(final DiagramConfig.NoteConfigs noteConfigs) {
-        this.fbo = AdvancedFbo.withSize(SUBLEVEL_RENDER_WIDTH_PIXELS, SUBLEVEL_RENDER_HEIGHT_PIXELS).addColorTextureBuffer().setDepthTextureBuffer().build(true);
-        this.outlineFbo = AdvancedFbo.withSize(SUBLEVEL_RENDER_WIDTH_PIXELS, SUBLEVEL_RENDER_HEIGHT_PIXELS).addColorTextureBuffer().build(true);
-        this.finalFbo = AdvancedFbo.withSize(SUBLEVEL_RENDER_WIDTH_PIXELS, SUBLEVEL_RENDER_HEIGHT_PIXELS).addColorTextureBuffer().build(true);
-
         this.active = noteConfigs.isActive();
         this.updateOrientation();
 
@@ -109,19 +99,7 @@ public class DiagramStickyNote extends DiagramButton {
 
     public void free() {
         this.deactivate();
-
         NOTE_ORIENTATION.set(0, 0, 0, 0);
-        if (this.fbo != null) {
-            this.fbo.free();
-            this.fbo = null;
-
-            this.outlineFbo.free();
-            this.outlineFbo = null;
-
-            this.finalFbo.free();
-            this.finalFbo = null;
-        }
-
         this.parent = null;
     }
 
@@ -180,7 +158,7 @@ public class DiagramStickyNote extends DiagramButton {
     }
 
     @Override
-    protected void renderWidget(final GuiGraphics guiGraphics, final int mouseX, final int mouseY, final float partialTicks) {
+    protected void renderWidget(final GuiGraphicsExtractor guiGraphics, final int mouseX, final int mouseY, final float partialTicks) {
         final PoseStack ps = guiGraphics.pose();
         ps.pushPose();
 
@@ -192,10 +170,7 @@ public class DiagramStickyNote extends DiagramButton {
         if (this.active) {
             ps.pushPose();
             ps.translate(SUBLEVEL_RENDER_X_OFFSET, SUBLEVEL_RENDER_Y_OFFSET, 0);
-            if (!VeilLevelPerspectiveRenderer.isRenderingPerspective() && this.fbo != null) {
-                this.populateFBO(partialTicks);
-                DiagramScreen.renderFBO(guiGraphics, this.finalFbo, SUBLEVEL_RENDER_WIDTH_PIXELS, SUBLEVEL_RENDER_HEIGHT_PIXELS);
-            }
+            this.populateFBO(partialTicks);
 
             this.parent.renderArrows(guiGraphics,
                     mouseX,
@@ -224,7 +199,7 @@ public class DiagramStickyNote extends DiagramButton {
         if (this.renderTime >= 20.0f / DiagramScreen.FPS) {
             this.renderTime = 0.0f;
         } else {
-            this.renderTime += Minecraft.getInstance().getTimer().getRealtimeDeltaTicks();
+            this.renderTime += Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks();
             return;
         }
 
@@ -249,7 +224,7 @@ public class DiagramStickyNote extends DiagramButton {
         final Pose3dc renderPose = this.parent.subLevel.renderPose(partialTicks);
         renderPose.transformPosition(NOTE_CAMERA_POS.set(NOTE_LOCAL_CAM_POS));
 
-        DiagramScreen.draw(this.parent.subLevel, partialTicks, NOTE_ORIENTATION, NOTE_PROJ_MAT, NOTE_CAMERA_POS, SUBLEVEL_RENDER_WIDTH_PIXELS, SUBLEVEL_RENDER_HEIGHT_PIXELS, this.fbo, this.outlineFbo, this.finalFbo, 0.75f, 1.15f, 0x6e684d, 0x59543e);
+        DiagramScreen.draw(this.parent.subLevel, partialTicks, NOTE_ORIENTATION, NOTE_PROJ_MAT, NOTE_CAMERA_POS, SUBLEVEL_RENDER_WIDTH_PIXELS, SUBLEVEL_RENDER_HEIGHT_PIXELS, 0.75f, 1.15f, 0x6e684d, 0x59543e);
     }
 
     @Override
@@ -257,7 +232,7 @@ public class DiagramStickyNote extends DiagramButton {
 
     }
 
-    private void renderCustomCOM(final GuiGraphics guiGraphics, final PoseStack stack) {
+    private void renderCustomCOM(final GuiGraphicsExtractor guiGraphics, final PoseStack stack) {
         if (this.parent.config.displayCenterOfMass()) {
             stack.pushPose();
             final Vector3d centerOfMass = new Vector3d(this.parent.subLevel.logicalPose().rotationPoint());

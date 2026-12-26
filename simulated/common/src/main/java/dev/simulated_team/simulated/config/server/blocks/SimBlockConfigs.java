@@ -1,38 +1,38 @@
 package dev.simulated_team.simulated.config.server.blocks;
 
-import net.createmod.catnip.config.ConfigBase;
+import dev.anvilcraft.lib.v2.config.BoundedDiscrete;
+import dev.anvilcraft.lib.v2.config.Comment;
 
-public class SimBlockConfigs extends ConfigBase {
+public class SimBlockConfigs {
+    @Comment("Maximum range for the Optical Sensor")
+    @BoundedDiscrete(min = 0, max = Integer.MAX_VALUE)
+    public int opticalSensorRange = 15;
 
-    public final ConfigInt opticalSensorRange = this.i(15, 0, Integer.MAX_VALUE, "optical_sensor_max_range", Comments.opticalSensorRange);
-    public final ConfigInt laserPointerRange = this.i(100, 0, Integer.MAX_VALUE, "laser_pointer_max_range", Comments.laserPointerRange);
+    @Comment("Maximum range for the Laser Pointer")
+    @BoundedDiscrete(min = 0, max = Integer.MAX_VALUE)
+    public int laserPointerRange = 100;
 
-    public final ConfigFloat maxRopeRange = this.f(40f, 0f, 1000f, "max_rope_range", Comments.maxRopeRange);
-    public final ConfigFloat maxRopeStretchAllowed = this.f(25f, 0f, 100f, "max_rope_winch_stretch_allowed", Comments.maxRopeWinchStretch);
-    public final ConfigFloat maxRopeZiplineAngle = this.f(85f, 0f, 90f, "max_rope_zipline_angle", Comments.maxRopeZiplineAngle);
+    @Comment("Maximum range for rope connections")
+    @BoundedDiscrete(min = 0.0, max = 1000.0)
+    public float maxRopeRange = 40f;
 
-    public final ConfigFloat maxSwivelBearingSpeed = this.f(96f, 0f, 256f, "max_swivel_bearing_speed", Comments.maxSwivelBearingSpeed);
+    @Comment("Maximum percent the rope mounted on a Rope Winch is allowed to stretch before not accepting input")
+    @BoundedDiscrete(min = 0.0, max = 100.0)
+    public float maxRopeStretchAllowed = 25f;
 
-    public final ConfigInt dockingConnectorFECapacity = this.i(10000, 0, Integer.MAX_VALUE, "docking_connector_fe_capacity", Comments.dockingConnectorFECapacity);
-    public final ConfigInt dockingConnectorFEThroughput = this.i(10000, 0, Integer.MAX_VALUE, "docking_connector_fe_throughput", Comments.dockingConnectorFEThroughput);
+    @Comment("Steepest angle at which a rope can be grabbed onto using a wrench in degrees")
+    @BoundedDiscrete(min = 0.0, max = 90.0)
+    public float maxRopeZiplineAngle = 85f;
 
-    @Override
-    public String getName() {
-        return "blocks";
-    }
+    @Comment("The maximum RPM a Swivel Bearing is allowed to rotate at")
+    @BoundedDiscrete(min = 0.0, max = 256.0)
+    public float maxSwivelBearingSpeed = 96f;
 
-    private static class Comments {
-        private static final String opticalSensorRange = "Maximum range for the Optical Sensor";
+    @Comment("The maximum FE capacity of Docking Connectors")
+    @BoundedDiscrete(min = 0, max = Integer.MAX_VALUE)
+    public int dockingConnectorFECapacity = 10000;
 
-        private static final String laserPointerRange = "Maximum range for the Laser Pointer";
-
-        private static final String maxRopeRange = "Maximum range for rope connections";
-        private static final String maxRopeWinchStretch = "Maximum percent the rope mounted on a Rope Winch is allowed to stretch before not accepting input";
-        private static final String maxRopeZiplineAngle = "Steepest angle at which a rope can be grabbed onto using a wrench in degrees";
-
-        private static final String maxSwivelBearingSpeed = "The maximum RPM a Swivel Bearing is allowed to rotate at";
-
-        public static final String dockingConnectorFECapacity = "The maximum FE capacity of Docking Connectors";
-        public static final String dockingConnectorFEThroughput = "The maximum FE/t throughput of Docking Connectors";
-    }
+    @Comment("The maximum FE/t throughput of Docking Connectors")
+    @BoundedDiscrete(min = 0, max = Integer.MAX_VALUE)
+    public int dockingConnectorFEThroughput = 10000;
 }

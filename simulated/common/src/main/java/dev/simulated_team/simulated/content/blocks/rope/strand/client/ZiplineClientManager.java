@@ -13,7 +13,7 @@ import dev.simulated_team.simulated.service.SimConfigService;
 import dev.simulated_team.simulated.util.SimColors;
 import dev.simulated_team.simulated.util.SimMathUtils;
 import dev.simulated_team.simulated.util.click_interactions.InteractCallback;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.createmod.catnip.animation.AnimationTickHolder;
 import net.minecraft.client.KeyMapping;
@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -228,7 +228,7 @@ public class ZiplineClientManager implements InteractCallback {
         mc.player.fallDistance = 0.0f;
 
         if (AnimationTickHolder.getTicks() % 10 == 0)
-            VeilPacketManager.server().sendPacket(new RopeRidingPacket(ridingRope, false));
+            SimPacketManager.server().sendPacket(new RopeRidingPacket(ridingRope, false));
     }
 
     public static boolean canStartRidingDistance(final ClosestQuery query, final Player player) {
@@ -238,7 +238,7 @@ public class ZiplineClientManager implements InteractCallback {
 
     public static boolean canStartRidingSteepness(final ClosestQuery query, final Player player) {
         final double verticalDot = query.normal.dot(new Vector3d(0.0, 1.0, 0.0));
-        return Math.abs(verticalDot) <= Math.sin(Math.toRadians(SimConfigService.INSTANCE.server().blocks.maxRopeZiplineAngle.getF()));
+        return Math.abs(verticalDot) <= Math.sin(Math.toRadians(SimConfigService.INSTANCE.server().blocks.maxRopeZiplineAngle));
     }
 
     public static boolean canStartRiding(final ClosestQuery query, final Player player, final boolean sendMessage) {
@@ -279,7 +279,7 @@ public class ZiplineClientManager implements InteractCallback {
                     .sub(pointA);
 
             double along = point.dot(normalizedDiff);
-            along = Mth.clamp(along, 0, diff.length());
+            along = Math.clamp(along, 0, diff.length());
 
             point.set(pointA).fma(along, normalizedDiff);
 
@@ -315,12 +315,12 @@ public class ZiplineClientManager implements InteractCallback {
         ridingRope = rope;
         mc.player.getAbilities().flying = false;
         mc.player.stopFallFlying();
-        VeilPacketManager.server().sendPacket(new RopeRidingPacket(ridingRope, false));
+        SimPacketManager.server().sendPacket(new RopeRidingPacket(ridingRope, false));
     }
 
     public static void disembark() {
         if (ridingRope != null)
-            VeilPacketManager.server().sendPacket(new RopeRidingPacket(ridingRope, true));
+            SimPacketManager.server().sendPacket(new RopeRidingPacket(ridingRope, true));
 
         ridingRope = null;
         Minecraft.getInstance()
@@ -330,7 +330,7 @@ public class ZiplineClientManager implements InteractCallback {
 
     @Override
     public Result onUse(final int modifiers, final int action, final KeyMapping rightKey) {
-        if (action == GLFW.GLFW_RELEASE || hoveringRope == null || ridingRope == hoveringRope)
+        if (action == InputConstants.RELEASE || hoveringRope == null || ridingRope == hoveringRope)
             return Result.empty();
 
         final Minecraft mc = Minecraft.getInstance();
@@ -358,7 +358,7 @@ public class ZiplineClientManager implements InteractCallback {
         }
 
         if (isDestroyer || (isWrench && mc.player.isShiftKeyDown())) {
-            VeilPacketManager.server().sendPacket(new RopeBreakPacket(hoveringRope));
+            SimPacketManager.server().sendPacket(new RopeBreakPacket(hoveringRope));
             mc.player.swing(InteractionHand.MAIN_HAND);
             return new Result(true);
         }

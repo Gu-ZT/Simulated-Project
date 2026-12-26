@@ -18,7 +18,7 @@ import dev.simulated_team.simulated.service.SimConfigService;
 import dev.simulated_team.simulated.util.SimColors;
 import dev.simulated_team.simulated.util.SimDistUtil;
 import dev.simulated_team.simulated.util.click_interactions.InteractCallback;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import net.createmod.catnip.data.Pair;
 import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.client.KeyMapping;
@@ -42,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.List;
 import java.util.Optional;
@@ -68,7 +68,7 @@ public class HoneyGlueClientHandler implements InteractCallback {
             if (!this.checkBBValidity(player, honeyGlueStack, pos, false)) {
                 return false;
             }
-            VeilPacketManager.server().sendPacket(new HoneyGlueSpawnPacket(this.selectedPos, pos));
+            SimPacketManager.server().sendPacket(new HoneyGlueSpawnPacket(this.selectedPos, pos));
             SimSoundEvents.HONEY_ADDED.playAt(player.level(), pos, 0.5F, 0.95F, false);
             player.level().playSound(player, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.75f, 1);
             this.selectedPos = null;
@@ -80,7 +80,7 @@ public class HoneyGlueClientHandler implements InteractCallback {
 
     @Override
     public Result onUse(final int modifiers, final int action, final KeyMapping rightKey) {
-        if (action == GLFW.GLFW_PRESS) {
+        if (action == InputConstants.PRESS) {
             final Player player = SimDistUtil.getClientPlayer();
             final InteractionHand hand = this.getHoneyGlueHand(player);
             if (hand == null) {
@@ -109,14 +109,14 @@ public class HoneyGlueClientHandler implements InteractCallback {
 
     @Override
     public Result onAttack(final int modifiers, final int action, final KeyMapping leftKey) {
-        if (action == GLFW.GLFW_PRESS) {
+        if (action == InputConstants.PRESS) {
             final Player player = SimDistUtil.getClientPlayer();
             if (this.getHoneyGlueHand(player) == null) {
                 return Result.empty();
             }
 
             if (this.hoveredGlue != null) {
-                VeilPacketManager.server().sendPacket(new HoneyGlueChangeBoundsPacket(new AABB(0, 0, 0, 0, 0, 0), this.hoveredGlue.getUUID()));
+                SimPacketManager.server().sendPacket(new HoneyGlueChangeBoundsPacket(new AABB(0, 0, 0, 0, 0, 0), this.hoveredGlue.getUUID()));
                 this.clearAndSwing(player);
                 return new Result(true);
             }
@@ -155,7 +155,7 @@ public class HoneyGlueClientHandler implements InteractCallback {
 
             if (pair.getFirst()) {
                 this.hoveredGlue.setBounds(newBounds);
-                VeilPacketManager.server().sendPacket(new HoneyGlueChangeBoundsPacket(newBounds, this.hoveredGlue.getUUID()));
+                SimPacketManager.server().sendPacket(new HoneyGlueChangeBoundsPacket(newBounds, this.hoveredGlue.getUUID()));
             } else {
                 SimLang.text(pair.getSecond() + getDimensionalText(bb))
                         .color(SimColors.NUH_UH_RED)
@@ -359,7 +359,7 @@ public class HoneyGlueClientHandler implements InteractCallback {
     }
 
     private static @NotNull List<HoneyGlueEntity> getHoneyGlue(final Player player) {
-        return player.level().getEntities(SimEntityTypes.HONEY_GLUE.get(), player.getBoundingBox().inflate(SimConfigService.INSTANCE.server().assembly.honeyGlueRange.get()), e -> true);
+        return player.level().getEntities(SimEntityTypes.HONEY_GLUE.get(), player.getBoundingBox().inflate(SimConfigService.INSTANCE.server().assembly.honeyGlueRange), e -> true);
     }
 
     @Nullable

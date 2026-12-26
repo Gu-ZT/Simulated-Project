@@ -18,14 +18,14 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.text.DecimalFormat;
 import java.util.List;
@@ -54,7 +54,7 @@ public class BlockPropertiesTooltip {
     }
 
     public static boolean shouldShowTooltip(final Condition condition, final TooltipFlag iTooltipFlag, final @Nullable Player player) {
-        if (Minecraft.getInstance().screen instanceof PonderUI) {
+        if (Minecraft.getInstance().gui.screen() instanceof PonderUI) {
             return true;
         }
 
@@ -62,7 +62,7 @@ public class BlockPropertiesTooltip {
             return condition.allows();
         }
 
-        return condition.test(AllKeys.isKeyDown(GLFW.GLFW_KEY_LEFT_SHIFT), GogglesItem.isWearingGoggles(player));
+        return condition.test(AllKeys.isKeyDown(InputConstants.KEY_LEFT_SHIFT), GogglesItem.isWearingGoggles(player));
     }
 
     public static void register(final SimulatedRegistrate registrate, final String name, final TooltipFunction tooltipFunction, final float priority) {
@@ -179,7 +179,7 @@ public class BlockPropertiesTooltip {
     }
 
     public static @Nullable Component getFloatingComponent(final BlockStateExtension properties, final BlockItem item, final boolean showNumbers) {
-        final ResourceLocation materialID = properties.sable$getProperty(PhysicsBlockPropertyTypes.FLOATING_MATERIAL.get());
+        final Identifier materialID = properties.sable$getProperty(PhysicsBlockPropertyTypes.FLOATING_MATERIAL.get());
         if (materialID == null) {
             return null;
         }

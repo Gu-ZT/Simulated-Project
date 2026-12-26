@@ -2,7 +2,9 @@ package dev.simulated_team.simulated.network.packets.name_plate;
 
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.blocks.nameplate.NameplateBlockEntity;
-import foundry.veil.api.network.handler.ServerPacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IServerboundPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -13,11 +15,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
-public record NameplateChangeNamePacket(BlockPos controllerPos, @Nullable String name) implements CustomPacketPayload {
+public record NameplateChangeNamePacket(BlockPos controllerPos, @Nullable String name) implements IServerboundPacket {
 
-    public static Type<NameplateChangeNamePacket> TYPE = new Type<>(Simulated.path("nameplate_change_name"));
+    public static final Type<NameplateChangeNamePacket> TYPE = new Type<>(Simulated.path("nameplate_change_name"));
 
-    public static StreamCodec<RegistryFriendlyByteBuf, NameplateChangeNamePacket> CODEC = StreamCodec.composite(
+    public static final StreamCodec<RegistryFriendlyByteBuf, NameplateChangeNamePacket> CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, NameplateChangeNamePacket::controllerPos,
             ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8), (packet) -> Optional.ofNullable(packet.name()),
             NameplateChangeNamePacket::fromCodec);
@@ -26,12 +28,13 @@ public record NameplateChangeNamePacket(BlockPos controllerPos, @Nullable String
         return new NameplateChangeNamePacket(controllerPos, name.orElse(null));
     }
 
-    public void handle(final ServerPacketContext context) {
-        final Level level = context.level();
+    @Override
+    public void handleOnServer(final Player _rawPlayer) {
+        final Level level = _rawPlayer.level();
         if (level.isLoaded(this.controllerPos()) &&
                 level.getBlockEntity(this.controllerPos()) instanceof final NameplateBlockEntity nbe &&
                 nbe.allowsEditing()) {
-            nbe.setName(this.name, true, context.player());
+            nbe.setName(this.name, true, ((ServerPlayer) _rawPlayer));
         }
     }
 

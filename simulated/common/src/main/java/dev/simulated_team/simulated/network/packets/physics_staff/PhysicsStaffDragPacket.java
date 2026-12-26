@@ -3,7 +3,8 @@ package dev.simulated_team.simulated.network.packets.physics_staff;
 import dev.ryanhcode.sable.util.SableBufferUtils;
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.physics_staff.PhysicsStaffServerHandler;
-import foundry.veil.api.network.handler.ServerPacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IServerboundPacket;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -18,9 +19,9 @@ import org.joml.Vector3dc;
 import java.util.UUID;
 
 public record PhysicsStaffDragPacket(UUID subLevel, Vector3dc playerRelativeGoal,
-                                     Vector3dc localAnchor, Quaterniondc orientation) implements CustomPacketPayload {
+                                     Vector3dc localAnchor, Quaterniondc orientation) implements IServerboundPacket {
     public static final StreamCodec<RegistryFriendlyByteBuf, PhysicsStaffDragPacket> CODEC = StreamCodec.of((buf, value) -> value.write(buf), PhysicsStaffDragPacket::read);
-    public static Type<PhysicsStaffDragPacket> TYPE = new Type<>(Simulated.path("physics_staff_drag"));
+    public static final Type<PhysicsStaffDragPacket> TYPE = new Type<>(Simulated.path("physics_staff_drag"));
 
     private static PhysicsStaffDragPacket read(final RegistryFriendlyByteBuf buf) {
         return new PhysicsStaffDragPacket(buf.readUUID(), SableBufferUtils.read(buf, new Vector3d()), SableBufferUtils.read(buf, new Vector3d()), SableBufferUtils.read(buf, new Quaterniond()));
@@ -33,11 +34,12 @@ public record PhysicsStaffDragPacket(UUID subLevel, Vector3dc playerRelativeGoal
         SableBufferUtils.write(buf, this.orientation);
     }
 
-    public void handle(final ServerPacketContext context) {
-        final ServerPlayer player = context.player();
+    @Override
+    public void handleOnServer(final Player _rawPlayer) {
+        final ServerPlayer player = ((ServerPlayer) _rawPlayer);
         final Level level = player.level();
 
-        if (!PhysicsStaffActionPacket.validateWorthyness(context, player)) {
+        if (!PhysicsStaffActionPacket.validateWorthyness(player)) {
             return;
         }
 

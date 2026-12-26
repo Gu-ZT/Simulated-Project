@@ -76,7 +76,7 @@ public class SimAssemblyContraption {
         }
 
         if (containedByAnyHoneyGlue) {
-            final int honeyGlueRange = SimConfigService.INSTANCE.server().assembly.honeyGlueRange.get();
+            final int honeyGlueRange = SimConfigService.INSTANCE.server().assembly.honeyGlueRange;
             for (final HoneyGlueEntity honeyGlueEntity : level.getEntitiesOfClass(HoneyGlueEntity.class,
                     SuperGlueEntity.span(blockPos, targetPos).inflate(honeyGlueRange))) {
                 if (this.anchor != null && this.ignoreEnclosingGlue && honeyGlueEntity.contains(this.anchor)) {
@@ -120,7 +120,7 @@ public class SimAssemblyContraption {
         if (!BlockMovementChecks.isBrittle(level.getBlockState(pos)))
             frontier.add(pos);
 
-        final int maxBlocksMoved = SimConfigService.INSTANCE.server().assembly.maxBlocksMoved.get();
+        final int maxBlocksMoved = SimConfigService.INSTANCE.server().assembly.maxBlocksMoved;
         for (int limit = maxBlocksMoved; limit > 0; limit--) {
             if (frontier.isEmpty())
                 return true;
@@ -131,7 +131,7 @@ public class SimAssemblyContraption {
     }
 
     protected static void addInitialHoneyGlue(final Level level, final SimAssemblyContraption contraption, final BlockPos anchor, final BlockPos pos, final boolean ignoreEnclosingGlue) {
-        final int honeyGlueRange = SimConfigService.INSTANCE.server().assembly.honeyGlueRange.get();
+        final int honeyGlueRange = SimConfigService.INSTANCE.server().assembly.honeyGlueRange;
         for (final HoneyGlueEntity honeyGlueEntity : level.getEntitiesOfClass(HoneyGlueEntity.class,
                 SuperGlueEntity.span(pos, pos).inflate(honeyGlueRange))) {
 
@@ -278,7 +278,7 @@ public class SimAssemblyContraption {
         }
 
         this.blocks.add(pos);
-        if (this.blocks.size() <= SimConfigService.INSTANCE.server().assembly.maxBlocksMoved.get()) {
+        if (this.blocks.size() <= SimConfigService.INSTANCE.server().assembly.maxBlocksMoved) {
             return true;
         } else {
             throw SimAssemblyException.structureTooLarge();

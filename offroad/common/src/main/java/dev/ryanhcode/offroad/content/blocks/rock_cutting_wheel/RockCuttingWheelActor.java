@@ -2,10 +2,8 @@ package dev.ryanhcode.offroad.content.blocks.rock_cutting_wheel;
 
 import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
 import com.simibubi.create.content.contraptions.behaviour.MovementContext;
-import com.simibubi.create.content.contraptions.render.ActorVisual;
 import com.simibubi.create.content.contraptions.render.ContraptionMatrices;
 import com.simibubi.create.foundation.virtualWorld.VirtualRenderWorld;
-import dev.engine_room.flywheel.api.visualization.VisualizationContext;
 import dev.ryanhcode.offroad.content.blocks.borehead_bearing.BoreheadBearingBlockEntity;
 import dev.ryanhcode.offroad.content.entities.BoreheadContraptionEntity;
 import dev.ryanhcode.sable.Sable;
@@ -91,7 +89,7 @@ public class RockCuttingWheelActor implements MovementBehaviour {
 
     @Override
     public void tick(final MovementContext context) {
-        if (context.world.isClientSide && context.temporaryData == null) {
+        if (context.world.isClientSide() && context.temporaryData == null) {
             context.temporaryData = LerpedFloat.angular();
         }
 
@@ -99,7 +97,7 @@ public class RockCuttingWheelActor implements MovementBehaviour {
         final BlockEntity be = context.world.getBlockEntity(controllerPos);
         if (be instanceof final BoreheadBearingBlockEntity bhbe) {
             final boolean meetsSpeed = Math.abs(bhbe.getSpeed()) > 0.1;
-            if (!context.world.isClientSide) {
+            if (!context.world.isClientSide()) {
                 //apparently context.data.contraption.entity does not exist when we start moving...
                 if (!context.data.contains("Initialized")) {
                     final int newIndex = bhbe.requestNewIndexAndIncrement(context);
@@ -168,15 +166,6 @@ public class RockCuttingWheelActor implements MovementBehaviour {
         }
 
         RockCuttingWheelRenderer.renderInContraption(context, renderWorld, matrices, buffer);
-    }
-
-    @Override
-    public @Nullable ActorVisual createVisual(final VisualizationContext visualizationContext, final VirtualRenderWorld simulationWorld, final MovementContext context) {
-        if (context.temporaryData == null) {
-            context.temporaryData = LerpedFloat.angular();
-        }
-
-        return new RockCuttingWheelActorVisual(visualizationContext, simulationWorld, context);
     }
 
     @Override

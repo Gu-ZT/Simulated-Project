@@ -85,7 +85,7 @@ public class OpticalSensorBlockEntity extends AbstractLaserBlockEntity implement
     @Override
     public void addBehaviours(final List<BlockEntityBehaviour> behaviours) {
         behaviours.add(this.filter = new FilteringBehaviour(this, new FilterValueBoxTransform()));
-        final int maxRange = SimConfigService.INSTANCE.server().blocks.opticalSensorRange.get();
+        final int maxRange = SimConfigService.INSTANCE.server().blocks.opticalSensorRange;
         behaviours.add(this.range = new RangeScrollValueBehaviour(
                 SimLang.translate("optical_sensor.max_length").component(), this, new RangeValueBoxTransform()
             ).between(1, maxRange));
@@ -167,7 +167,7 @@ public class OpticalSensorBlockEntity extends AbstractLaserBlockEntity implement
     }
 
     public void setRange(final int blocks) {
-        final int max = SimConfigService.INSTANCE.server().blocks.opticalSensorRange.get();
+        final int max = SimConfigService.INSTANCE.server().blocks.opticalSensorRange;
         this.range.setValue(Math.clamp(blocks, 1, max));
     }
 

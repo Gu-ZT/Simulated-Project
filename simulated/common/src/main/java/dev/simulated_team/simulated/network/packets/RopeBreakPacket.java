@@ -7,7 +7,8 @@ import dev.simulated_team.simulated.content.blocks.rope.strand.server.RopeAttach
 import dev.simulated_team.simulated.content.blocks.rope.strand.server.RopeAttachmentPoint;
 import dev.simulated_team.simulated.content.blocks.rope.strand.server.ServerLevelRopeManager;
 import dev.simulated_team.simulated.content.blocks.rope.strand.server.ServerRopeStrand;
-import foundry.veil.api.network.handler.ServerPacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IServerboundPacket;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -19,10 +20,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 
 import java.util.UUID;
 
-public record RopeBreakPacket(UUID uuid) implements CustomPacketPayload {
-    public static Type<RopeBreakPacket> TYPE = new Type<>(Simulated.path("break_rope"));
+public record RopeBreakPacket(UUID uuid) implements IServerboundPacket {
+    public static final Type<RopeBreakPacket> TYPE = new Type<>(Simulated.path("break_rope"));
 
-    public static StreamCodec<RegistryFriendlyByteBuf, RopeBreakPacket> CODEC = StreamCodec.composite(
+    public static final StreamCodec<RegistryFriendlyByteBuf, RopeBreakPacket> CODEC = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, RopeBreakPacket::uuid,
             RopeBreakPacket::new
     );
@@ -32,8 +33,9 @@ public record RopeBreakPacket(UUID uuid) implements CustomPacketPayload {
         return TYPE;
     }
 
-    public void handle(final ServerPacketContext ctx) {
-        final ServerPlayer player = ctx.player();
+    @Override
+    public void handleOnServer(final Player _rawPlayer) {
+        final ServerPlayer player = ((ServerPlayer) _rawPlayer);
 
         final Level level = player.level();
 

@@ -10,10 +10,10 @@ import dev.simulated_team.simulated.index.SimGUITextures;
 import dev.simulated_team.simulated.index.SimSoundEvents;
 import dev.simulated_team.simulated.network.packets.AssemblePacket;
 import dev.simulated_team.simulated.util.hold_interaction.BlockHoldInteraction;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import net.createmod.catnip.animation.AnimationTickHolder;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -52,7 +52,7 @@ public class PhysicsAssemblerGUIHandler extends BlockHoldInteraction {
 
             if ((inPlot && animatedValue < PULLED_THRESHOLD && lastAnimatedValue < PULLED_THRESHOLD) ||
                     (!inPlot && lastAnimatedValue > 1.0 - PULLED_THRESHOLD && animatedValue > 1.0 - PULLED_THRESHOLD)) {
-                VeilPacketManager.server().sendPacket(new AssemblePacket(this.getInteractionPos()));
+                SimPacketManager.server().sendPacket(new AssemblePacket(this.getInteractionPos()));
                 inPlot = !inPlot;
                 be.setClientHoldLeverInPlace(true);
             }
@@ -122,7 +122,7 @@ public class PhysicsAssemblerGUIHandler extends BlockHoldInteraction {
     }
 
     @Override
-    public void renderOverlay(final GuiGraphics graphics, final int width1, final int height1, final boolean hideGui) {
+    public void renderOverlay(final GuiGraphicsExtractor graphics, final int width1, final int height1, final boolean hideGui) {
         if (hideGui)
             return;
         final PoseStack ps = graphics.pose();

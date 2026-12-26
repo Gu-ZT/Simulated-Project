@@ -5,8 +5,8 @@ import com.simibubi.create.foundation.item.KineticStats;
 import com.simibubi.create.foundation.item.TooltipHelper;
 import com.simibubi.create.foundation.item.TooltipModifier;
 import dev.simulated_team.simulated.util.SimColors;
-import com.tterrag.registrate.providers.ProviderType;
-import com.tterrag.registrate.util.nullness.NonNullSupplier;
+import dev.anvilcraft.lib.v2.registrum.providers.ProviderType;
+import dev.anvilcraft.lib.v2.util.nullness.NonNullSupplier;
 import dev.eriksonn.aeronautics.data.AeroLang;
 import dev.eriksonn.aeronautics.events.AeronauticsCommonEvents;
 import dev.eriksonn.aeronautics.index.*;
@@ -15,7 +15,7 @@ import dev.eriksonn.aeronautics.registry.AeroRegistrate;
 import dev.ryanhcode.sable.platform.SableEventPlatform;
 import net.createmod.catnip.lang.FontHelper;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Rarity;
 import org.slf4j.Logger;
@@ -70,7 +70,7 @@ public class Aeronautics {
 		return REGISTRATE.get();
 	}
 
-	public static ResourceLocation path(final String path) {
-		return ResourceLocation.tryBuild(MOD_ID, path);
+	public static Identifier path(final String path) {
+		return Identifier.tryBuild(MOD_ID, path);
 	}
 }

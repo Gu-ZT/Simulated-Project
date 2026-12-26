@@ -1,30 +1,33 @@
 package dev.simulated_team.simulated.config.server;
 
+import dev.anvilcraft.lib.v2.config.CollapsibleObject;
+import dev.anvilcraft.lib.v2.config.Comment;
+import dev.anvilcraft.lib.v2.config.Config;
+import dev.anvilcraft.lib.v2.config.ConfigScreenStyle;
 import dev.simulated_team.simulated.config.server.blocks.SimAssembly;
 import dev.simulated_team.simulated.config.server.blocks.SimBlockConfigs;
 import dev.simulated_team.simulated.config.server.blocks.SimKinetics;
 import dev.simulated_team.simulated.config.server.items.SimEquipment;
 import dev.simulated_team.simulated.config.server.physics.SimPhysics;
-import net.createmod.catnip.config.ConfigBase;
+import net.neoforged.fml.config.ModConfig;
 
-public class SimServer extends ConfigBase {
-    public final SimKinetics kinetics = this.nested(0, SimKinetics::new, Comments.kinetics);
-    public final SimAssembly assembly = this.nested(0, SimAssembly::new, Comments.assembly);
-    public final SimPhysics physics = this.nested(0, SimPhysics::new, Comments.physics);
-    public final SimBlockConfigs blocks = this.nested(0, SimBlockConfigs::new, Comments.blockConfig);
-    public final SimEquipment equipment = this.nested(0, SimEquipment::new, Comments.equipmentConfig);
+@Config(name = "simulated-server", type = ModConfig.Type.SERVER, screenStyle = ConfigScreenStyle.SIDEBAR)
+public class SimServer {
+    public static final SimKinetics KINETICS = new SimKinetics();
 
-    @Override
-    public String getName() {
-        return "server";
-    }
+    @Comment("Settings for sub-level assembly")
+    @CollapsibleObject
+    public SimAssembly assembly = new SimAssembly();
 
-    private static class Comments {
-        static String kinetics = "Parameters and abilities of Simulated's kinetic mechanisms";
-        static String assembly = "Settings for sub-level assembly";
-        static String physics = "Parameters related to the physics of Simulated Contraptions";
-        static String blockConfig = "Parameters and abilities of Simulated Blocks";
-        static String equipmentConfig = "Equipment and gadgets added by Simulated";
-    }
+    @Comment("Parameters related to the physics of Simulated Contraptions")
+    @CollapsibleObject
+    public SimPhysics physics = new SimPhysics();
 
+    @Comment("Parameters and abilities of Simulated Blocks")
+    @CollapsibleObject
+    public SimBlockConfigs blocks = new SimBlockConfigs();
+
+    @Comment("Equipment and gadgets added by Simulated")
+    @CollapsibleObject
+    public SimEquipment equipment = new SimEquipment();
 }

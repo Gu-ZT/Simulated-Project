@@ -1,13 +1,15 @@
 package dev.eriksonn.aeronautics.network;
 
+import dev.anvilcraft.lib.v2.network.register.NetworkRegistrar;
 import dev.eriksonn.aeronautics.Aeronautics;
-import dev.eriksonn.aeronautics.network.packets.LevititeCatalystCrystallizationPacket;
-import foundry.veil.api.network.VeilPacketManager;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public class AeroPacketManager {
-	public static VeilPacketManager INSTANCE = VeilPacketManager.create(Aeronautics.MOD_ID, "0.1");
+    public static void init() {
+        // Registration is performed automatically on RegisterPayloadHandlersEvent via AnvilLib NetworkRegistrar.
+    }
 
-	public static void init() {
-		INSTANCE.registerServerbound(LevititeCatalystCrystallizationPacket.TYPE, LevititeCatalystCrystallizationPacket.STREAM_CODEC, LevititeCatalystCrystallizationPacket::handle);
-	}
+    public static void register(final RegisterPayloadHandlersEvent event) {
+        NetworkRegistrar.register(event.registrar("1"), Aeronautics.MOD_ID);
+    }
 }

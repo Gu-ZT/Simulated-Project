@@ -47,7 +47,7 @@ public class LaserPointerBlockEntity extends AbstractLaserBlockEntity implements
 
     @Override
     public void addBehaviours(final List<BlockEntityBehaviour> behaviours) {
-        final int rangeMax = SimConfigService.INSTANCE.server().blocks.laserPointerRange.get();
+        final int rangeMax = SimConfigService.INSTANCE.server().blocks.laserPointerRange;
         this.range = new ScrollValueBehaviour(
                 SimLang.translate("laser_pointer.max_length").component(), this, new RangeValueBoxTransform()
         ).between(1, rangeMax);
@@ -66,7 +66,7 @@ public class LaserPointerBlockEntity extends AbstractLaserBlockEntity implements
             return;
         }
 
-        if (!this.level.isClientSide || this.isVirtual()) {
+        if (!this.level.isClientSide() || this.isVirtual()) {
             final int currentPower = this.level.getBestNeighborSignal(this.worldPosition);
             if (currentPower != this.bestPower) {
                 this.bestPower = currentPower;
@@ -190,7 +190,7 @@ public class LaserPointerBlockEntity extends AbstractLaserBlockEntity implements
     public void setRainbow(final boolean rainbow) {
         this.rainbow = rainbow;
 
-        if (!this.getLevel().isClientSide) {
+        if (!this.getLevel().isClientSide()) {
             this.notifyUpdate();
         }
     }

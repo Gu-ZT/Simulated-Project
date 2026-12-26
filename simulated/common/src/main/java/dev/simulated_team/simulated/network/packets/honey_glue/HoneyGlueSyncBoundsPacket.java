@@ -2,7 +2,8 @@ package dev.simulated_team.simulated.network.packets.honey_glue;
 
 import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.content.entities.honey_glue.HoneyGlueEntity;
-import foundry.veil.api.network.handler.ClientPacketContext;
+import dev.anvilcraft.lib.v2.network.packet.IClientboundPacket;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -12,9 +13,9 @@ import net.minecraft.world.phys.AABB;
 
 import java.util.UUID;
 
-public record HoneyGlueSyncBoundsPacket(AABB bounds, int honeyGlueId, UUID uuid) implements CustomPacketPayload {
-    public static Type<HoneyGlueSyncBoundsPacket> TYPE = new Type<>(Simulated.path("honey_glue_sync"));
-    public static StreamCodec<RegistryFriendlyByteBuf, HoneyGlueSyncBoundsPacket> CODEC = StreamCodec.of(HoneyGlueSyncBoundsPacket::writeToBuf, HoneyGlueSyncBoundsPacket::readFromBuf);
+public record HoneyGlueSyncBoundsPacket(AABB bounds, int honeyGlueId, UUID uuid) implements IClientboundPacket {
+    public static final Type<HoneyGlueSyncBoundsPacket> TYPE = new Type<>(Simulated.path("honey_glue_sync"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, HoneyGlueSyncBoundsPacket> CODEC = StreamCodec.of(HoneyGlueSyncBoundsPacket::writeToBuf, HoneyGlueSyncBoundsPacket::readFromBuf);
 
     public static void writeToBuf(final RegistryFriendlyByteBuf buf, final HoneyGlueSyncBoundsPacket packet) {
         writeAABB(buf, packet.bounds);
@@ -52,12 +53,13 @@ public record HoneyGlueSyncBoundsPacket(AABB bounds, int honeyGlueId, UUID uuid)
         return TYPE;
     }
 
-    public void handle(final ClientPacketContext context) {
+    @Override
+    public void handleOnClient(final Player _rawPlayer) {
         // don't care about updates that came from us changing the glue
-        if (this.uuid != null && this.uuid.equals(context.player().getUUID()))
+        if (this.uuid != null && this.uuid.equals(_rawPlayer.getUUID()))
             return;
 
-        final Level level = context.level();
+        final Level level = (_rawPlayer != null ? _rawPlayer.level() : null);
         final Entity entity = level.getEntity(this.honeyGlueId);
 
         if (entity instanceof final HoneyGlueEntity honeyGlue) {

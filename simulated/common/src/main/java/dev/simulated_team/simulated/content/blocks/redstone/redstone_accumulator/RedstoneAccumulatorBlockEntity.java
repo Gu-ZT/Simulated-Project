@@ -89,7 +89,7 @@ public class RedstoneAccumulatorBlockEntity extends SmartBlockEntity implements 
             this.level.updateNeighborsAt(this.worldPosition, this.getBlockState().getBlock());
             this.level.updateNeighborsAt(this.worldPosition.relative(facing), this.getBlockState().getBlock());
         }
-        if(this.level.isClientSide) this.lerpedState.tickChaser();
+        if(this.level.isClientSide()) this.lerpedState.tickChaser();
         this.lerpedState.chase(this.outputSignal, 0.4, LerpedFloat.Chaser.EXP);
     }
 
@@ -118,7 +118,7 @@ public class RedstoneAccumulatorBlockEntity extends SmartBlockEntity implements 
 
     public void setOutputSignal(final int output){
         boolean update = output != this.outputSignal;
-        this.outputSignal = Mth.clamp(output, 0, 15);
+        this.outputSignal = Math.clamp(output, 0, 15);
         if (update) {
             this.updateFacingBlock(this.getBlockState().getBlock(), this.level);
         }

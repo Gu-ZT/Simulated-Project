@@ -7,7 +7,7 @@ import dev.simulated_team.simulated.service.SimConfigService;
 public class SimAssemblyException {
 
     public static AssemblyException structureTooLarge() {
-        return new AssemblyException("structureTooLarge", SimConfigService.INSTANCE.server().assembly.maxBlocksMoved.get());
+        return new AssemblyException("structureTooLarge", SimConfigService.INSTANCE.server().assembly.maxBlocksMoved);
     }
 
     public static AssemblyException couldNotAlign() {

@@ -63,7 +63,7 @@ public class RedstoneInductorBlock extends AbstractDiodeBlock implements IBE<Red
         if (AllItems.WRENCH.isIn(player.getItemInHand(pHand)))
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
-        if (pLevel.isClientSide) {
+        if (pLevel.isClientSide()) {
             addParticles(pState, pLevel, pPos, 1f);
             return ItemInteractionResult.SUCCESS;
         }

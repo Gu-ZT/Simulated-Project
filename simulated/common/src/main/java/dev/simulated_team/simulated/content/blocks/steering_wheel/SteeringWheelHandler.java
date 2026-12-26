@@ -7,12 +7,12 @@ import dev.simulated_team.simulated.network.packets.SteeringWheelPacket;
 import dev.simulated_team.simulated.service.SimConfigService;
 import dev.simulated_team.simulated.util.hold_interaction.BlockHoldInteraction;
 import dev.simulated_team.simulated.util.hold_interaction.HoldInteractionManager;
-import foundry.veil.api.network.VeilPacketManager;
+import dev.simulated_team.simulated.network.SimPacketManager;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -31,7 +31,7 @@ public class SteeringWheelHandler extends BlockHoldInteraction {
     public void startHold(final Level level, final Player player, final BlockPos blockPos) {
         super.startHold(level, player, blockPos);
         blockEntity = level.getBlockEntity(blockPos, SimBlockEntityTypes.STEERING_WHEEL.get()).orElseThrow();
-        rawAngle = blockEntity.getInteractionAngle(Minecraft.getInstance().getTimer().getGameTimeDeltaTicks());
+        rawAngle = blockEntity.getInteractionAngle(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaTicks());
         angleSgn = (int) blockEntity.directionConvert(1);
         updated = true;
         angleLimit = blockEntity.angleInput.getValue();
@@ -39,7 +39,7 @@ public class SteeringWheelHandler extends BlockHoldInteraction {
 
 
     @Override
-    public void renderOverlay(final GuiGraphics guiGraphics, final int width1, final int height1, final boolean hideGui) {
+    public void renderOverlay(final GuiGraphicsExtractor guiGraphics, final int width1, final int height1, final boolean hideGui) {
         final Minecraft mc = Minecraft.getInstance();
         if (hideGui) {
             return;
@@ -49,11 +49,11 @@ public class SteeringWheelHandler extends BlockHoldInteraction {
             return;
         }
 
-        final ResourceLocation tex = Simulated.path("textures/gui/steering_wheel.png");
+        final Identifier tex = Simulated.path("textures/gui/steering_wheel.png");
         final float magicOffset = 0.56f;
 
-        final int x = ((width1 - 223) / 2) + SimConfigService.INSTANCE.client().blockConfig.steeringWheelXOffset.get();
-        final int y = 10 + SimConfigService.INSTANCE.client().blockConfig.steeringWheelYOffset.get();
+        final int x = ((width1 - 223) / 2) + SimConfigService.INSTANCE.client().blockConfig.steeringWheelXOffset;
+        final int y = 10 + SimConfigService.INSTANCE.client().blockConfig.steeringWheelYOffset;
 
         guiGraphics.blit(tex, x, y, 0, 0, 223, 31, 256, 256);
 
@@ -103,7 +103,7 @@ public class SteeringWheelHandler extends BlockHoldInteraction {
             guiGraphics.blit(tex, (int)(centerX - offset) + 2, y + 10, 239, 0, 6, 20, 256, 256);
         }
 
-        final float degrees = Math.abs(angleLimit) <= 180 ? Mth.clamp(realDegrees, -180f, 180f) : wrapDegrees(realDegrees);
+        final float degrees = Math.abs(angleLimit) <= 180 ? Math.clamp(realDegrees, -180f, 180f) : wrapDegrees(realDegrees);
         final int markerX = (int) (centerX - degrees * magicOffset) + 1;
         guiGraphics.blit(tex, markerX, y + 11, 224, 0, 9, 18, 256, 256);
 
@@ -142,7 +142,7 @@ public class SteeringWheelHandler extends BlockHoldInteraction {
             blockEntity = null;
         }
 
-        VeilPacketManager.server().sendPacket(new SteeringWheelPacket(true, effectiveAngle, this.getInteractionPos()));
+        SimPacketManager.server().sendPacket(new SteeringWheelPacket(true, effectiveAngle, this.getInteractionPos()));
         super.stop();
     }
 
@@ -151,7 +151,7 @@ public class SteeringWheelHandler extends BlockHoldInteraction {
         if (yaw != 0) {
             final float oldAngle = rawAngle;
             rawAngle += (float) (yaw / 10 * angleSgn);
-            rawAngle = Mth.clamp(rawAngle, -blockEntity.angleInput.getValue(), blockEntity.angleInput.getValue());
+            rawAngle = Math.clamp(rawAngle, -blockEntity.angleInput.getValue(), blockEntity.angleInput.getValue());
             updated |= oldAngle != rawAngle;
         }
 
@@ -162,7 +162,7 @@ public class SteeringWheelHandler extends BlockHoldInteraction {
     public boolean activeTick(final Level level, final LocalPlayer player) {
         effectiveAngle = rawAngle;
         if (HoldInteractionManager.unblockedShift()) {
-            effectiveAngle = Mth.clamp(Math.round(effectiveAngle / 45) * 45, -blockEntity.angleInput.getValue(), blockEntity.angleInput.getValue());
+            effectiveAngle = Math.clamp(Math.round(effectiveAngle / 45) * 45, -blockEntity.angleInput.getValue(), blockEntity.angleInput.getValue());
             if (!wasShiftKeyDown) {
                 updated = true;
             }
@@ -185,7 +185,7 @@ public class SteeringWheelHandler extends BlockHoldInteraction {
 
     public void setTargetAngle(final float targetAngle) {
         if (updated) {
-            VeilPacketManager.server().sendPacket(new SteeringWheelPacket(false, targetAngle, this.getInteractionPos()));
+            SimPacketManager.server().sendPacket(new SteeringWheelPacket(false, targetAngle, this.getInteractionPos()));
 
             updated = false;
             blockEntity.targetAngleToUpdate = targetAngle;
