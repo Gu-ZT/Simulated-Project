@@ -116,7 +116,6 @@ public class NameplateScreen extends Screen {
 
    @Override
    public void extractRenderState(final GuiGraphicsExtractor gui) {
-      this.extractBackground(gui);
       gui.centeredText(this.font, this.title, this.width / 2, 40, 0xFFFFFFFF);
       this.renderSign(gui);
       super.extractRenderState(gui);
