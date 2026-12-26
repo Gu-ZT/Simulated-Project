@@ -38,7 +38,7 @@ public class OffroadAdvancements extends SimAdvancements {
 	}
 
 	private static SimulatedAdvancement create(final String id, final UnaryOperator<SimulatedAdvancement.Builder> b) {
-		final SimulatedAdvancement advancement = new SimulatedAdvancement(id, b, Offroad.path("textures/gui/advancement.png"), Offroad.MOD_ID, OffroadAdvancementTriggers::addSimple);
+		final SimulatedAdvancement advancement = new SimulatedAdvancement(id, b, Offroad.path("gui/advancement"), Offroad.MOD_ID, OffroadAdvancementTriggers::addSimple);
 		OFFROAD_ADVANCEMENTS.add(advancement);
 		return advancement;
 	}

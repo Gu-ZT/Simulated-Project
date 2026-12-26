@@ -109,7 +109,7 @@ public class AeroAdvancements extends SimAdvancements {
 	}
 
 	private static SimulatedAdvancement create(final String id, final UnaryOperator<SimulatedAdvancement.Builder> b) {
-		final SimulatedAdvancement advancement = new SimulatedAdvancement(id, b, Aeronautics.path("textures/gui/advancement.png"), "aeronautics", AeroAdvancementTriggers::addSimple);
+		final SimulatedAdvancement advancement = new SimulatedAdvancement(id, b, Aeronautics.path("gui/advancement"), "aeronautics", AeroAdvancementTriggers::addSimple);
 		AERO_ADVANCEMENTS.add(advancement);
 		return advancement;
 	}

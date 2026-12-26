@@ -257,7 +257,7 @@ public class SimAdvancements implements DataProvider {
     }
 
     private static SimulatedAdvancement create(final String id, final UnaryOperator<SimulatedAdvancement.Builder> b) {
-        final SimulatedAdvancement advancement = new SimulatedAdvancement(id, b, Simulated.path("textures/gui/advancement.png"), Simulated.MOD_ID, SimAdvancementTriggers::addSimple);
+        final SimulatedAdvancement advancement = new SimulatedAdvancement(id, b, Simulated.path("gui/advancement"), Simulated.MOD_ID, SimAdvancementTriggers::addSimple);
         SIM_ADVANCEMENTS.add(advancement);
         return advancement;
     }
