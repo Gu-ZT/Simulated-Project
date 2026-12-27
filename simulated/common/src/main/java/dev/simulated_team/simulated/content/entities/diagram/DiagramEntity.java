@@ -209,15 +209,17 @@ public class DiagramEntity extends HangingEntity implements ISyncPersistentData,
     @Override
     public void readAdditionalSaveData(final ValueInput input) {
         final byte facing = input.getByteOr("Facing", (byte) -1);
+        final Direction resolvedFacing;
         if (facing >= 0) {
-            this.setDirectionRaw(Direction.from3DDataValue(facing));
+            resolvedFacing = Direction.from3DDataValue(facing);
             this.verticalOrientation = Direction.from3DDataValue(input.getByteOr("Orientation", (byte) Direction.DOWN.get3DDataValue()));
             this.size = input.getIntOr("Size", 1);
         } else {
-            this.setDirectionRaw(Direction.SOUTH);
+            resolvedFacing = Direction.SOUTH;
             this.verticalOrientation = Direction.DOWN;
             this.size = 1;
         }
+        this.setDirectionRaw(resolvedFacing);
 
         this.config = input.read("Config", DiagramConfig.CODEC).orElseGet(() -> DiagramConfig.makeDefault(this));
 
@@ -225,24 +227,31 @@ public class DiagramEntity extends HangingEntity implements ISyncPersistentData,
         this.updateFacingWithBoundingBox(this.getDirection(), this.verticalOrientation);
     }
 
-    protected void updateFacingWithBoundingBox(final Direction facing, final Direction verticalOrientation) {
+    @Override
+    protected void setDirection(final Direction facing) {
         Objects.requireNonNull(facing);
-        this.setDirectionRaw(facing);
-        this.verticalOrientation = verticalOrientation;
-        if (facing.getAxis()
-                .isHorizontal()) {
+        if (this.getDirection() != facing) {
+            this.setDirectionRaw(facing);
+        }
+        if (facing.getAxis().isHorizontal()) {
             this.setXRot(0.0F);
-            this.setYRot(this.getDirection().get2DDataValue() * 90);
+            this.setYRot(facing.get2DDataValue() * 90);
         } else {
-            this.setXRot(-90 * facing.getAxisDirection()
-                    .getStep());
-            this.setYRot(verticalOrientation.getAxis()
-                    .isHorizontal() ? 180 + verticalOrientation.toYRot() : 0);
+            this.setXRot(-90 * facing.getAxisDirection().getStep());
+            this.setYRot(this.verticalOrientation != null && this.verticalOrientation.getAxis().isHorizontal()
+                    ? 180 + this.verticalOrientation.toYRot()
+                    : 0);
         }
 
         this.xRotO = this.getXRot();
         this.yRotO = this.getYRot();
         this.recalculateBoundingBox();
+    }
+
+    protected void updateFacingWithBoundingBox(final Direction facing, final Direction verticalOrientation) {
+        Objects.requireNonNull(facing);
+        this.verticalOrientation = verticalOrientation;
+        this.setDirection(facing);
     }
 
     @Override
