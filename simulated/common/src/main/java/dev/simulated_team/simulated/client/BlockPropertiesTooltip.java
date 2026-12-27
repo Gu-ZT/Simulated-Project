@@ -23,6 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.neoforged.neoforge.common.TranslatableEnum;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -206,7 +207,7 @@ public class BlockPropertiesTooltip {
         return Component.literal(" (").append(Component.translatable(key, valueString)).append(")");
     }
 
-    public enum Condition {
+    public enum Condition implements TranslatableEnum {
         ALWAYS(true, false, false),
         SHIFT(true, true, false),
         GOGGLES(true, false, true),
@@ -229,6 +230,11 @@ public class BlockPropertiesTooltip {
 
         public boolean allows() {
             return this.allow;
+        }
+
+        @Override
+        public @NotNull Component getTranslatedName() {
+            return Component.translatable("simulated.configuration.display_properties." + this.name().toLowerCase(java.util.Locale.ROOT));
         }
     }
 

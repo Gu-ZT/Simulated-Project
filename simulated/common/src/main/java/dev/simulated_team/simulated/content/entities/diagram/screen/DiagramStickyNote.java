@@ -6,6 +6,8 @@ import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.plot.LevelPlot;
 import dev.simulated_team.simulated.content.entities.diagram.DiagramConfig;
 import dev.simulated_team.simulated.index.SimGUITextures;
+import dev.simulated_team.simulated.util.SimpleSubLevelGroupRenderer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
@@ -42,6 +44,8 @@ public class DiagramStickyNote extends DiagramButton {
     private float currentOffset = MIN_OFFSET;
 
     private float renderTime = 0;
+    private float noteRadius = 0;
+    private final Vector3d noteBoundsCenter = new Vector3d();
     private final int renderXStart;
 
     public DiagramStickyNote(final DiagramScreen parent, final int diagramX, final int diagramY, final Component message, final Runnable onClick) {
@@ -171,6 +175,26 @@ public class DiagramStickyNote extends DiagramButton {
             ps.translate(SUBLEVEL_RENDER_X_OFFSET, SUBLEVEL_RENDER_Y_OFFSET);
             this.populateFBO(partialTicks);
 
+            final BlockPos[] bounds = this.parent.getCachedTightBounds();
+            if (bounds != null && this.noteRadius > 0.0f) {
+                final int pipX = (int) currentX + SUBLEVEL_RENDER_X_OFFSET;
+                final int pipY = currentY + SUBLEVEL_RENDER_Y_OFFSET;
+                SimpleSubLevelGroupRenderer.submitPip(
+                        guiGraphics,
+                        this.parent.subLevel,
+                        bounds[0],
+                        bounds[1],
+                        pipX,
+                        pipY,
+                        pipX + SUBLEVEL_RENDER_WIDTH_PIXELS,
+                        pipY + SUBLEVEL_RENDER_HEIGHT_PIXELS,
+                        this.noteBoundsCenter,
+                        NOTE_ORIENTATION,
+                        this.noteRadius
+                );
+                guiGraphics.nextStratum();
+            }
+
             this.parent.renderArrows(guiGraphics,
                     mouseX,
                     mouseY,
@@ -209,13 +233,14 @@ public class DiagramStickyNote extends DiagramButton {
         radius *= 0.55F;
 
         radius = Math.max(radius, 1.0f);
+        this.noteRadius = radius;
 
-        final Vector3d plotBoundsCenter = new Vector3d((scopeBounds.minX() + scopeBounds.maxX() + 1) / 2.0, (scopeBounds.minY() + scopeBounds.maxY() + 1) / 2.0, (scopeBounds.minZ() + scopeBounds.maxZ() + 1) / 2.0);
+        this.noteBoundsCenter.set((scopeBounds.minX() + scopeBounds.maxX() + 1) / 2.0, (scopeBounds.minY() + scopeBounds.maxY() + 1) / 2.0, (scopeBounds.minZ() + scopeBounds.maxZ() + 1) / 2.0);
         final float aspect = (float) SUBLEVEL_RENDER_WIDTH_PIXELS / SUBLEVEL_RENDER_HEIGHT_PIXELS;
         NOTE_PROJ_MAT.identity().ortho(-radius * aspect, radius * aspect, -radius, radius, zNear, maxDistance * 2.0f);
 
         // account for the smaller screen size
-        NOTE_LOCAL_CAM_POS.set(plotBoundsCenter.add(NOTE_ORIENTATION.transform(new Vector3d(0, 0, maxDistance))));
+        NOTE_LOCAL_CAM_POS.set(this.noteBoundsCenter).add(NOTE_ORIENTATION.transform(new Vector3d(0, 0, maxDistance)));
 
         final Pose3dc renderPose = this.parent.subLevel.renderPose(partialTicks);
         renderPose.transformPosition(NOTE_CAMERA_POS.set(NOTE_LOCAL_CAM_POS));

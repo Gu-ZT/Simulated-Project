@@ -123,6 +123,6 @@ public class KeyWidget extends AbstractSimiWidget {
 
     private void renderBackground(@NotNull final GuiGraphicsExtractor pGuiGraphics, final int x, final int y, final int w, final int h) {
         final SimGUITextures bg = SimGUITextures.LINKED_TYPEWRITER_TOOLTIP_BACKGROUND;
-        pGuiGraphics.blit(GuiPipeline.TEXTURED, bg.location, x, y, (float) bg.startX, (float) bg.startY, w, h, bg.texWidth, bg.texHeight);
+        pGuiGraphics.blitSprite(GuiPipeline.TEXTURED, bg.location, x, y, w, h);
     }
 }

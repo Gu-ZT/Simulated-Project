@@ -143,20 +143,22 @@ public class LinkedTypewriterScreen extends AbstractSimiContainerScreen<LinkedTy
     }
 
     public void rescaleWindow() {
-        this.leftPos = (this.width - this.imageWidth) / 2;
-        this.topPos = (this.height - this.imageHeight) / 2;
-
         this.backgroundMain = SimGUITextures.LINKED_TYPEWRITER_MAIN;
         this.backgroundBind = SimGUITextures.LINKED_TYPEWRITER_BIND;
         this.setWindowSize(this.backgroundMain.width, this.backgroundMain.height);
+
+        this.leftPos = (this.width - this.imageWidth) / 2;
+        this.topPos = (this.height - this.imageHeight) / 2;
 
         this.rebuildExtraAreas();
 
         final int widgetHeight = this.getTopPos() + this.backgroundMain.height - 24;
 
+        this.mainScreenResetAll.setX(this.getLeftPos() + 8);
+        this.mainScreenResetAll.setY(widgetHeight);
+
         this.mainScreenConfirm.setX(this.getLeftPos() + this.backgroundMain.width - 33);
         this.mainScreenConfirm.setY(widgetHeight);
-
 
         this.mainScreenEditBinding.setX(this.getLeftPos() + this.backgroundMain.width - 62);
         this.mainScreenEditBinding.setY(widgetHeight);

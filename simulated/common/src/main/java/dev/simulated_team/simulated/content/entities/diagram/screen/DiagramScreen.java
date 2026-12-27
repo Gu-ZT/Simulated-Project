@@ -104,6 +104,8 @@ public class DiagramScreen extends AbstractSimiScreen {
     @Nullable
     private DiagramDataPacket serverData = null;
     private float viewportRadius;
+    private final Vector3d plotBoundsCenter = new Vector3d();
+    private net.minecraft.core.BlockPos @Nullable [] cachedTightBounds;
 
     private int ticksWithoutUpdate = 0;
 
@@ -362,17 +364,22 @@ public class DiagramScreen extends AbstractSimiScreen {
         radius = Math.max(radius, 2.0f);
 
         this.viewportRadius = radius;
-        final Vector3d plotBoundsCenter = new Vector3d((plotBounds.minX() + plotBounds.maxX() + 1) / 2.0, (plotBounds.minY() + plotBounds.maxY() + 1) / 2.0, (plotBounds.minZ() + plotBounds.maxZ() + 1) / 2.0);
+        this.plotBoundsCenter.set((plotBounds.minX() + plotBounds.maxX() + 1) / 2.0, (plotBounds.minY() + plotBounds.maxY() + 1) / 2.0, (plotBounds.minZ() + plotBounds.maxZ() + 1) / 2.0);
+        this.cachedTightBounds = SimpleSubLevelGroupRenderer.findTightBounds(subLevel);
 
         final float aspect = (float) DIAGRAM_TEXTURE.width / DIAGRAM_TEXTURE.height;
         PROJECTION_MAT.identity().ortho(-radius * aspect, radius * aspect, -radius, radius, zNear, radius * 2.0f);
 
-        LOCAL_CAMERA_POSITION.set(plotBoundsCenter.add(LOCAL_ORIENTATION.transform(new Vector3d(0, 0, radius))));
+        LOCAL_CAMERA_POSITION.set(this.plotBoundsCenter).add(LOCAL_ORIENTATION.transform(new Vector3d(0, 0, radius)));
 
         final Pose3dc renderPose = ((ClientSubLevel) subLevel).renderPose(partialTicks);
         renderPose.transformPosition(CAMERA_POSITION.set(LOCAL_CAMERA_POSITION));
 
         draw(subLevel, partialTicks, LOCAL_ORIENTATION, PROJECTION_MAT, CAMERA_POSITION, DIAGRAM_TEXTURE.width, DIAGRAM_TEXTURE.height, 0.25f, 1.0f, 0x2E3032, 0x696965);
+    }
+
+    public net.minecraft.core.BlockPos @Nullable [] getCachedTightBounds() {
+        return this.cachedTightBounds;
     }
 
     public static void draw(final SubLevel subLevel, final float partialTicks, final Quaternionf localOrientation, final Matrix4f projMatrix, final Vector3d cameraPos, final float inWidth, final float inHeight, final float paletteOffset, final float fadeScale, final int lineColor, final int lineShadowColor) {
@@ -547,6 +554,24 @@ public class DiagramScreen extends AbstractSimiScreen {
 
         // Main background
         DIAGRAM_TEXTURE.render(graphics, 0, 0);
+
+        // 3D Contraption PiP preview (Vulkan/OpenGL safe via AnvilLib StructurePipRenderer)
+        if (this.cachedTightBounds != null && this.viewportRadius > 0.0f) {
+            SimpleSubLevelGroupRenderer.submitPip(
+                    graphics,
+                    this.subLevel,
+                    this.cachedTightBounds[0],
+                    this.cachedTightBounds[1],
+                    diagramX + 4,
+                    diagramY + 4,
+                    diagramX + DIAGRAM_TEXTURE.width - 4,
+                    diagramY + DIAGRAM_TEXTURE.height - 4,
+                    this.plotBoundsCenter,
+                    LOCAL_ORIENTATION,
+                    this.viewportRadius
+            );
+            graphics.nextStratum();
+        }
 
         final String text = this.subLevel.getName();
 
