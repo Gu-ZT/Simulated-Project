@@ -1,12 +1,11 @@
 package dev.simulated_team.simulated.util;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import dev.anvilcraft.lib.v2.rendering.gui.GuiRenderExtras;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.simulated_team.simulated.content.entities.diagram.screen.DiagramPipRenderState;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -21,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -153,31 +153,27 @@ public class SimpleSubLevelGroupRenderer {
         }
 
         final float pipScale = (y1 - y0) / (2.0f * radius);
-        final PoseStack pose3D = new PoseStack();
-        pose3D.rotate(new Quaternionf(orientation).conjugate());
-        pose3D.translate(
-                -(float) (focusCenter.x() - 0.5),
-                -(float) (focusCenter.y() - 0.5),
-                -(float) (focusCenter.z() - 0.5)
-        );
+        final Quaternionf viewRotation = new Quaternionf(orientation).conjugate();
 
         final Matrix3x2fStack guiPose = graphics.pose();
         guiPose.pushMatrix();
         guiPose.identity();
-        GuiRenderExtras.submitStructure(
-                graphics,
+        graphics.submitPictureInPictureRenderState(new DiagramPipRenderState(
                 new FullBrightLevelView(tintLevel),
                 minPos,
                 maxPos,
+                focusCenter.x(),
+                focusCenter.y(),
+                focusCenter.z(),
+                viewRotation,
                 x0,
                 y0,
                 x1,
                 y1,
                 pipScale,
-                false,
-                false,
-                pose3D
-        );
+                new Matrix3x2f(),
+                graphics.peekScissorStack()
+        ));
         guiPose.popMatrix();
     }
 
