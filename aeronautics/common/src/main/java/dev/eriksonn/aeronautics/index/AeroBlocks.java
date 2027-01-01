@@ -64,6 +64,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ConstantValue;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.neoforged.neoforge.common.Tags;
 
 import static com.simibubi.create.foundation.data.CreateRegistrate.connectedTextures;
@@ -112,6 +113,7 @@ public class AeroBlocks {
             .tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE)
             .transform(flammable(30, 60))
             .item()
+            .properties(p -> p.cookingFuel(ContextIntProviders.COOKING_TIME_WOOL))
             .tag(AeroTags.ItemTags.ENVELOPE)
             .tag(AeroTags.ItemTags.SHAFTLESS_ENVELOPE)
             .build()
@@ -156,6 +158,7 @@ public class AeroBlocks {
                     .transform(CreativeTabItemTransforms.VisibilityType.SEARCH_ONLY.applyBlock())
                     .transform(flammable(30, 60))
                     .item()
+                    .properties(p -> p.cookingFuel(ContextIntProviders.COOKING_TIME_WOOL))
                     .tag(AeroTags.ItemTags.ENVELOPE)
                     .tag(AeroTags.ItemTags.SHAFTLESS_ENVELOPE)
                     .build()
@@ -187,6 +190,7 @@ public class AeroBlocks {
                 .transform(EncasingRegistry.addVariantTo(AllBlocks.SHAFT))
                 .transform(CreativeTabItemTransforms.VisibilityType.INVISIBLE.applyBlock())
                 .item()
+                .properties(p -> p.cookingFuel(ContextIntProviders.COOKING_TIME_WOOL))
                 .tag(AeroTags.ItemTags.ENVELOPE)
                 .model(AeroBlockStateGen.coloredBlockItemModel("envelope_block/envelope_" + colorName, "envelope_encased_shaft/item"))
                 .build()

@@ -26,17 +26,25 @@ public class InventoryLoaderWrapperImpl extends InventoryLoaderWrapper {
             if (resource.isEmpty()) {
                 continue;
             }
+            final int extracted;
+            boolean committed = false;
             try (final Transaction tx = Transaction.openRoot()) {
-                final int extracted = this.attachedInventory.extract(resource, maxAmount, tx);
-                if (extracted > 0 && (!exact || extracted == maxAmount)) {
+                final int amount = this.attachedInventory.extract(resource, maxAmount, tx);
+                if (amount > 0 && (!exact || amount == maxAmount)) {
+                    extracted = amount;
                     if (!simulate) {
                         tx.commit();
-                        if (this.callback != null) {
-                            this.callback.accept(true);
-                        }
+                        committed = true;
                     }
-                    return resource.toStack(extracted);
+                } else {
+                    extracted = 0;
                 }
+            }
+            if (extracted > 0) {
+                if (committed && this.callback != null) {
+                    this.callback.accept(true);
+                }
+                return resource.toStack(extracted);
             }
         }
         return ItemStack.EMPTY;
@@ -49,16 +57,19 @@ public class InventoryLoaderWrapperImpl extends InventoryLoaderWrapper {
             return 0;
         }
         final ItemResource resource = ItemResource.of(is);
+        final int inserted;
+        boolean committed = false;
         try (final Transaction tx = Transaction.openRoot()) {
-            final int inserted = this.attachedInventory.insert(resource, amountToInsert, tx);
+            inserted = this.attachedInventory.insert(resource, amountToInsert, tx);
             if (!simulate && inserted > 0) {
                 tx.commit();
-                if (this.callback != null) {
-                    this.callback.accept(false);
-                }
+                committed = true;
             }
-            return inserted;
         }
+        if (committed && this.callback != null) {
+            this.callback.accept(false);
+        }
+        return inserted;
     }
 
     @Override
@@ -67,17 +78,20 @@ public class InventoryLoaderWrapperImpl extends InventoryLoaderWrapper {
             return ItemStack.EMPTY;
         }
         final ItemResource resource = ItemResource.of(stack);
+        final int inserted;
+        boolean committed = false;
         try (final Transaction tx = Transaction.openRoot()) {
-            final int inserted = this.attachedInventory.insert(slot, resource, stack.getCount(), tx);
+            inserted = this.attachedInventory.insert(slot, resource, stack.getCount(), tx);
             if (!simulate && inserted > 0) {
                 tx.commit();
-                if (this.callback != null) {
-                    this.callback.accept(false);
-                }
+                committed = true;
             }
-            final int remaining = stack.getCount() - inserted;
-            return remaining <= 0 ? ItemStack.EMPTY : stack.copyWithCount(remaining);
         }
+        if (committed && this.callback != null) {
+            this.callback.accept(false);
+        }
+        final int remaining = stack.getCount() - inserted;
+        return remaining <= 0 ? ItemStack.EMPTY : stack.copyWithCount(remaining);
     }
 
     @Override
@@ -86,6 +100,7 @@ public class InventoryLoaderWrapperImpl extends InventoryLoaderWrapper {
             return 0;
         }
         int totalExtracted = 0;
+        boolean committed = false;
         try (final Transaction tx = Transaction.openRoot()) {
             for (int i = 0; i < this.attachedInventory.size() && totalExtracted < amountToExtract; i++) {
                 final ItemResource resource = this.attachedInventory.getResource(i);
@@ -95,10 +110,11 @@ public class InventoryLoaderWrapperImpl extends InventoryLoaderWrapper {
             }
             if (!simulate && totalExtracted > 0) {
                 tx.commit();
-                if (this.callback != null) {
-                    this.callback.accept(true);
-                }
+                committed = true;
             }
+        }
+        if (committed && this.callback != null) {
+            this.callback.accept(true);
         }
         return totalExtracted;
     }
@@ -112,16 +128,19 @@ public class InventoryLoaderWrapperImpl extends InventoryLoaderWrapper {
         if (resource.isEmpty()) {
             return ItemStack.EMPTY;
         }
+        final int extracted;
+        boolean committed = false;
         try (final Transaction tx = Transaction.openRoot()) {
-            final int extracted = this.attachedInventory.extract(index, resource, amountToExtract, tx);
+            extracted = this.attachedInventory.extract(index, resource, amountToExtract, tx);
             if (!simulate && extracted > 0) {
                 tx.commit();
-                if (this.callback != null) {
-                    this.callback.accept(true);
-                }
+                committed = true;
             }
-            return extracted > 0 ? resource.toStack(extracted) : ItemStack.EMPTY;
         }
+        if (committed && this.callback != null) {
+            this.callback.accept(true);
+        }
+        return extracted > 0 ? resource.toStack(extracted) : ItemStack.EMPTY;
     }
 
     @Override
