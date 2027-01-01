@@ -1,14 +1,14 @@
 package dev.simulated_team.simulated.index;
 
 import dev.simulated_team.simulated.Simulated;
+import net.createmod.ponder.enums.PonderSpecialTextures;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 
 /**
  * RenderTypes for Simulated.
- * Veil pinwheel shaders were removed for MC 26.4.1 Vulkan+OpenGL compatibility;
- * standard RenderTypes are used as Milestone 1 fallbacks until custom RenderPipelines are added.
+ * Uses Vulkan+OpenGL-safe MC 26.4.1 RenderTypes instead of removed Veil pinwheel shaders.
  */
 public final class SimRenderTypes {
 
@@ -23,7 +23,7 @@ public final class SimRenderTypes {
     }
 
     public static RenderType laser() {
-        return RenderTypes.entityTranslucent(ROPE_TEXTURE);
+        return RenderTypes.entityTranslucentEmissive(PonderSpecialTextures.BLANK.getLocation());
     }
 
     public static RenderType lens() {
@@ -31,19 +31,12 @@ public final class SimRenderTypes {
     }
 
     public static RenderType lock() {
-        return RenderTypes.entityTranslucent(LOCK_TEXTURE);
+        // 锁标记位于物体质心，需穿过自身的方块显示。
+        return RenderTypes.textSeeThrough(LOCK_TEXTURE);
     }
 
     public static RenderType rope() {
         return RenderTypes.entityCutout(ROPE_TEXTURE);
-    }
-
-    public static RenderType itemGlowingSolid(boolean shadersActive) {
-        return shadersActive ? RenderTypes.solidMovingBlock() : com.simibubi.create.foundation.render.RenderTypes.itemGlowingSolid();
-    }
-
-    public static RenderType itemGlowingTranslucent(boolean shadersActive) {
-        return shadersActive ? RenderTypes.translucentMovingBlock() : com.simibubi.create.foundation.render.RenderTypes.itemGlowingTranslucent();
     }
 
     public static RenderType spring(final Identifier texture) {

@@ -17,7 +17,6 @@ import dev.simulated_team.simulated.index.SimSoundEvents;
 import dev.simulated_team.simulated.mixin_interface.PlayerLaunchedPlungerExtension;
 import dev.simulated_team.simulated.service.SimConfigService;
 import net.createmod.catnip.math.VecHelper;
-import net.createmod.catnip.nbt.NBTHelper;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,13 +39,12 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
-import java.util.Optional;
 import java.util.UUID;
 
 public class LaunchedPlungerEntity extends ThrowableProjectile {
@@ -61,6 +59,7 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
     public static final EntityDataAccessor<Boolean> IS_FIRST = SynchedEntityData.defineId(LaunchedPlungerEntity.class, EntityDataSerializers.BOOLEAN);
 
     public static final EntityDataAccessor<Vec3> TARGET_POS = SynchedEntityData.defineId(LaunchedPlungerEntity.class, SimEntityDataSerializers.VEC3);
+    private static final int PAIR_RESTORE_TICKS = 100;
     private static final double CLIENT_VELOCITY_SMOOTHING_ALPHA = 0.7;
     private final float animationOffset = (float) (Math.random() * 50);
     private final ForceTotal forceTotal = new ForceTotal();
@@ -69,10 +68,11 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
     private Vec3 previousClientSmoothedVelocity = Vec3.ZERO;
     private Vec3 clientSmoothedVelocity = Vec3.ZERO;
     private Vec3 prevTargetPos = Vec3.ZERO;
-    private LaunchedPlungerEntity cachedOtherPlunger;
+    private @Nullable LaunchedPlungerEntity cachedOtherPlunger;
     private int plungedTime = 0;
+    private int missingPairTicks;
     private boolean addedToPlungerHandler = false;
-    private PhysicsConstraintHandle constraint;
+    private @Nullable PhysicsConstraintHandle constraint;
 
     private static final ProjectileDeflection DEFLECTION = (projectile, entity, randomSource, hitPos) -> {
         Vec3 target = Vec3.ZERO;
@@ -109,70 +109,78 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
     @Override
     public void tick() {
         final Level level = this.level();
-
-
         if (!level.isClientSide() && !this.addedToPlungerHandler) {
             LaunchedPlungerServerHandler.addLaunchedPlunger(level, this);
             this.addedToPlungerHandler = true;
         }
 
+        this.noPhysics = this.isPlunged();
         super.tick();
-
-        final Entity owner = this.getOwner();
-
-        if (owner == null) {
-            this.discard();
+        if (this.isRemoved()) {
             return;
         }
 
-        final LaunchedPlungerEntity other = this.getOther();
-        if (!level.isClientSide() && other != null) {
-            this.setData(TARGET_POS, other.position());
-            final double distance = Math.sqrt(Sable.HELPER.distanceSquaredWithSubLevels(level, this.position(), other.position()));
-            if (distance > SimConfigService.INSTANCE.server().equipment.maxPlungerLauncherRange) {
-                this.discard();
+        final @Nullable Entity owner = this.getOwner();
+        if (level.isClientSide()) {
+            if (owner instanceof final Player player) {
+                this.updateLauncher(player, this.getData(IS_FIRST) && this.getData(OTHER_PLUNGER).isEmpty());
             }
         } else {
-            this.setData(TARGET_POS, Vec3.ZERO);
-            if (!level.isClientSide()) {
-                if (!this.getEntityData().get(OTHER_PLUNGER).isEmpty() || (this.getEntityData().get(OTHER_PLUNGER).isEmpty() && owner instanceof final Player player && !player.isHolding(SimItems.PLUNGER_LAUNCHER.get()))) {
+            final @Nullable LaunchedPlungerEntity other = this.getOther();
+            final boolean paired = !this.getData(OTHER_PLUNGER).isEmpty();
+            if (paired && (other == null || owner == null)) {
+                // 主世界、子世界和玩家可能分批加载，按原版拴绳的恢复时限等待，期间保留连接点。
+                if (++this.missingPairTicks > PAIR_RESTORE_TICKS) {
                     this.discard();
-                } else if (this.getEntityData().get(OTHER_PLUNGER).isEmpty() && owner instanceof final Player player && player.isHolding(SimItems.PLUNGER_LAUNCHER.get())) {
-                    final double distance = Math.sqrt(Sable.HELPER.distanceSquaredWithSubLevels(this.level(), this.position(), player.position()));
-                    if (distance > SimConfigService.INSTANCE.server().equipment.maxPlungerLauncherRange) {
-                        this.discard();
-                    }
+                    return;
                 }
-            } else if (owner instanceof final Player player) {
-                final PlayerLaunchedPlungerExtension duck = (PlayerLaunchedPlungerExtension) player;
-                duck.simulated$setLaunchedPlunger(this);
+            } else {
+                this.missingPairTicks = 0;
+                final boolean putAway = !paired && owner instanceof final Player player && !player.isHolding(SimItems.PLUNGER_LAUNCHER.get());
+                if (owner == null || putAway) {
+                    this.discard();
+                    return;
+                }
+
+                final Vec3 target = other != null ? other.position() : owner.position();
+                final double range = SimConfigService.INSTANCE.server().equipment.maxPlungerLauncherRange;
+                if (Sable.HELPER.distanceSquaredWithSubLevels(level, this.position(), target) > range * range) {
+                    this.discard();
+                    return;
+                }
+                this.setData(TARGET_POS, other != null ? other.getAttachmentPos() : Vec3.ZERO);
             }
         }
 
-        if (this.getData(IS_PLUNGED)) {
+        if (this.isPlunged()) {
             this.setDeltaMovement(Vec3.ZERO);
-            this.lookAt(EntityAnchorArgument.Anchor.FEET, this.position().add(Vec3.atLowerCornerOf(this.getData(PLUNGED_DIRECTION).getUnitVec3i()).scale(0.05f)));
-
-            if (this.firstTick) {
-                this.plungedTime = 20;
-            } else if (this.plungedTime < 20) {
-                this.plungedTime++;
-            }
+            this.lookAt(EntityAnchorArgument.Anchor.FEET, this.position().relative(this.getData(PLUNGED_DIRECTION), 0.05));
+            this.plungedTime = Math.min(20, this.plungedTime + 1);
 
             final BlockPos plungedPos = this.getData(PLUNGED_BLOCK_POS);
-            if ((level.isLoaded(plungedPos) && level.getBlockState(plungedPos).isAir())) {
-                final SubLevel containing = Sable.HELPER.getContaining(this);
+            if (!level.isClientSide() && level.isLoaded(plungedPos) && level.getBlockState(plungedPos).isAir()) {
+                final @Nullable SubLevel containing = Sable.HELPER.getContaining(this);
                 if (containing != null) {
                     EntitySubLevelUtil.kickEntity(containing, this);
                 }
-
                 this.resetPlunged();
-                level.playSound(null, this.getX(), this.getY(), this.getZ(), SimSoundEvents.PLUNGER_RELEASE.event(), SoundSource.PLAYERS, 1.0f, 1.0f);
+                level.playSound(null, this.getX(), this.getY(), this.getZ(), SimSoundEvents.PLUNGER_RELEASE.event(), SoundSource.PLAYERS, 1, 1);
             }
+        } else {
+            this.plungedTime = 0;
         }
 
         if (level.isClientSide()) {
             this.tickSmoothing();
+        }
+    }
+
+    private void updateLauncher(final Player player, final boolean pending) {
+        final PlayerLaunchedPlungerExtension launcher = (PlayerLaunchedPlungerExtension) player;
+        if (pending) {
+            launcher.simulated$setLaunchedPlunger(this);
+        } else if (launcher.simulated$getLaunchedPlunger() == this) {
+            launcher.simulated$setLaunchedPlunger(null);
         }
     }
 
@@ -211,86 +219,67 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
     }
 
     public void physicsTick(final ServerSubLevel subLevel, final RigidBodyHandle handle, final double timeStep) {
-        final LaunchedPlungerEntity otherPlunger = this.getOther();
-        if (otherPlunger != null) {
-            if (this.isPlunged() && otherPlunger.isPlunged()) {
-                final ServerSubLevel otherSubLevel = (ServerSubLevel) Sable.HELPER.getContaining(otherPlunger);
-                if (subLevel == otherSubLevel) return;
+        final @Nullable LaunchedPlungerEntity other = this.getOther();
+        if (!this.isPlunged() || other == null || !other.isPlunged()) {
+            return;
+        }
 
-                final RigidBodyHandle otherHandle = otherSubLevel != null ? RigidBodyHandle.of(otherSubLevel) : null;
+        // 两端都在物理结构上时，两个端点都会收到回调，每对绳索只施力和建立约束一次。
+        final @Nullable ServerSubLevel otherSubLevel = (ServerSubLevel) Sable.HELPER.getContaining(other);
+        if (subLevel == otherSubLevel || (otherSubLevel != null && this.getId() < other.getId())) {
+            return;
+        }
+        final @Nullable SubLevelPhysicsSystem physics = SubLevelPhysicsSystem.get(subLevel.getLevel());
+        if (physics == null || subLevel.getMassTracker().isInvalid()
+                || (otherSubLevel != null && otherSubLevel.getMassTracker().isInvalid())) {
+            return;
+        }
 
-                if (otherSubLevel == null || this.getId() > otherPlunger.getId()) {
-                    final Vec3 attachmentPos = subLevel.logicalPose().transformPosition(this.getAttachmentPos());
-                    Vec3 otherAttachmentPos = otherPlunger.getAttachmentPos();
-
-                    if (otherSubLevel != null)
-                        otherAttachmentPos = otherSubLevel.logicalPose().transformPosition(otherAttachmentPos);
-
-                    final Vector3d force = JOMLConversion.toJOML(otherAttachmentPos.subtract(attachmentPos));
-
-                    final double maxLength = 12.0;
-                    if (force.lengthSquared() > maxLength * maxLength) {
-                        force.normalize(maxLength);
-                    }
-
-                    force.mul(40.0);
-
-                    if (force.lengthSquared() < 0.001 * 0.001) {
-                        return;
-                    }
-
-                    final Vector3dc localAttachmentPos1 = JOMLConversion.toJOML(this.getAttachmentPos());
-                    final Vector3d velocity = Sable.HELPER.getVelocity(this.level(), subLevel, localAttachmentPos1, new Vector3d());
-                    if (otherHandle != null) {
-                        final Vector3d localAttachmentPos2 = JOMLConversion.toJOML(otherPlunger.getAttachmentPos());
-                        velocity.add(Sable.HELPER.getVelocity(this.level(), otherSubLevel, localAttachmentPos2));
-                    }
-
-                    final Vector3d localForce1 = subLevel.logicalPose().transformNormalInverse(force, new Vector3d());
-                    double inverseNormalMass = subLevel.getMassTracker().getInverseNormalMass(localAttachmentPos1, localForce1);
-
-                    if (otherHandle != null) {
-                        final Vector3d localAttachmentPos2 = JOMLConversion.toJOML(otherPlunger.getAttachmentPos());
-                        final Vector3d localForce2 = otherSubLevel.logicalPose().transformNormalInverse(force, new Vector3d());
-                        inverseNormalMass = Math.max(inverseNormalMass, otherSubLevel.getMassTracker().getInverseNormalMass(localAttachmentPos2, localForce2));
-                    }
-
-                    final double scaleFactor = 1.0 / inverseNormalMass * 0.07 * timeStep;
-                    this.forceTotal.applyImpulseAtPoint(subLevel, localAttachmentPos1, localForce1.mul(scaleFactor));
-                    handle.applyForcesAndReset(this.forceTotal);
-
-                    if (otherHandle != null) {
-                        final Vector3d localForce2 = otherSubLevel.logicalPose().transformNormalInverse(force, new Vector3d())
-                                .mul(-scaleFactor);
-                        this.otherForceTotal.applyImpulseAtPoint(otherSubLevel, JOMLConversion.toJOML(otherPlunger.getAttachmentPos()), localForce2);
-                        otherHandle.applyForcesAndReset(this.otherForceTotal);
-                    }
+        final Vec3 start = this.getAttachmentPos();
+        final Vec3 end = other.getAttachmentPos();
+        final Vector3dc localStart = JOMLConversion.toJOML(start);
+        final Vector3dc localEnd = JOMLConversion.toJOML(end);
+        if (this.constraint == null || !this.constraint.isValid()) {
+            final FreeConstraintConfiguration config = new FreeConstraintConfiguration(localStart, localEnd, new Quaterniond());
+            this.constraint = physics.getPipeline().addConstraint(subLevel, otherSubLevel, config);
+            if (this.constraint != null) {
+                for (final ConstraintJointAxis axis : ConstraintJointAxis.LINEAR) {
+                    this.constraint.setMotor(axis, 0, 0, 1, false, 50);
                 }
-
-                if (this.constraint == null && otherPlunger.constraint == null) {
-                    final FreeConstraintConfiguration constraintConfig = new FreeConstraintConfiguration(
-                            JOMLConversion.toJOML(this.getAttachmentPos()),
-                            JOMLConversion.toJOML(otherPlunger.getAttachmentPos()),
-                            new Quaterniond()
-                    );
-
-                    final SubLevelPhysicsSystem physicsSystem = SubLevelPhysicsSystem.get(subLevel.getLevel());
-                    this.constraint = physicsSystem.getPipeline().addConstraint(subLevel, (ServerSubLevel) Sable.HELPER.getContaining(otherPlunger), constraintConfig);
-
-
-                    for (final ConstraintJointAxis axis : ConstraintJointAxis.LINEAR) {
-                        this.constraint.setMotor(axis, 0.0, 0.0, 1.0, false, 50.0);
-                    }
-
-                    // angular axes
-                    for (final ConstraintJointAxis axis : ConstraintJointAxis.ANGULAR) {
-                        this.constraint.setMotor(axis, 0.0, 0.0, 0.25, false, 50.0);
-                    }
+                for (final ConstraintJointAxis axis : ConstraintJointAxis.ANGULAR) {
+                    this.constraint.setMotor(axis, 0, 0, 0.25, false, 50);
                 }
             }
         }
-    }
 
+        final Vec3 worldStart = subLevel.logicalPose().transformPosition(start);
+        final Vec3 worldEnd = otherSubLevel != null ? otherSubLevel.logicalPose().transformPosition(end) : end;
+        final Vector3d force = JOMLConversion.toJOML(worldEnd.subtract(worldStart));
+        final double maxLength = 12;
+        if (force.lengthSquared() > maxLength * maxLength) {
+            force.normalize(maxLength);
+        }
+        force.mul(40);
+        if (force.lengthSquared() < 0.001 * 0.001) {
+            return;
+        }
+
+        final Vector3d localForce = subLevel.logicalPose().transformNormalInverse(force, new Vector3d());
+        double inverseNormalMass = subLevel.getMassTracker().getInverseNormalMass(localStart, localForce);
+        final Vector3d otherForce = new Vector3d();
+        if (otherSubLevel != null) {
+            otherSubLevel.logicalPose().transformNormalInverse(force, otherForce);
+            inverseNormalMass = Math.max(inverseNormalMass, otherSubLevel.getMassTracker().getInverseNormalMass(localEnd, otherForce));
+        }
+
+        final double scale = 0.07 * timeStep / inverseNormalMass;
+        this.forceTotal.applyImpulseAtPoint(subLevel, localStart, localForce.mul(scale));
+        handle.applyForcesAndReset(this.forceTotal);
+        if (otherSubLevel != null) {
+            this.otherForceTotal.applyImpulseAtPoint(otherSubLevel, localEnd, otherForce.mul(-scale));
+            physics.getPhysicsHandle(otherSubLevel).applyForcesAndReset(this.otherForceTotal);
+        }
+    }
 
     @Override
     public Vec3 getLightProbePosition(final float partialTicks) {
@@ -304,9 +293,10 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
     }
 
     private void removeConstraint() {
-        if (this.constraint != null) {
+        if (this.constraint != null && this.constraint.isValid()) {
             this.constraint.remove();
         }
+        this.constraint = null;
     }
 
     public int getPlungedTime() {
@@ -323,45 +313,45 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
     }
 
     @Override
-    protected void onHitBlock(final @NotNull BlockHitResult blockHitResult) {
-        super.onHitBlock(blockHitResult);
-        this.removeConstraint();
-        this.noPhysics = true;
+    protected double getDefaultGravity() {
+        return this.isPlunged() ? 0 : super.getDefaultGravity();
+    }
 
-        final SubLevel subLevel = Sable.HELPER.getContaining(this.level(), blockHitResult.getLocation());
-
-        Vec3 selfPos = this.position();
-        Vec3 diff = blockHitResult.getLocation().subtract(this.position());
-        if (subLevel != null) { // add us to the sublevel
-            selfPos = subLevel.logicalPose().transformPositionInverse(selfPos);
-            diff = blockHitResult.getLocation().subtract(selfPos);
+    @Override
+    protected void onHitBlock(final BlockHitResult blockHitResult) {
+        if (this.isPlunged()) {
+            return;
         }
-
-        this.setDeltaMovement(diff);
-        final Vec3 nudge = diff.normalize().scale(0.05F);
-        this.setPosRaw(selfPos.x() - nudge.x(), selfPos.y() - nudge.y(), selfPos.z() - nudge.z());
-
+        super.onHitBlock(blockHitResult);
+        this.noPhysics = true;
+        this.setDeltaMovement(Vec3.ZERO);
+        // 命中点已在方块所在的坐标系内，跨坐标系插值会把吸盘拉到结构外。
+        this.snapTo(blockHitResult.getLocation().relative(blockHitResult.getDirection(), 0.05));
         this.setData(IS_PLUNGED, true);
         this.setData(PLUNGED_DIRECTION, blockHitResult.getDirection());
-        this.setData(PLUNGED_BLOCK_POS, blockHitResult.getBlockPos());
+        this.setData(PLUNGED_BLOCK_POS, blockHitResult.getBlockPos().immutable());
 
         this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SimSoundEvents.PLUNGER_PLACE.event(), SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
     @Override
-    public void remove(final RemovalReason removalReason) {
-        this.removeConstraint();
-
-        if (!this.level().isClientSide()) {
-            this.playSound(SimSoundEvents.PLUNGER_RELEASE.event(), 1.0f, 0.9f + 0.2f * this.level().getRandom().nextFloat());
-            LaunchedPlungerServerHandler.removeLaunchedPlunger(this.level(), this);
+    public void onRemoval(final RemovalReason reason) {
+        super.onRemoval(reason);
+        if (this.getOwner() instanceof final Player player) {
+            this.updateLauncher(player, false);
+        }
+        if (this.level().isClientSide()) {
+            return;
         }
 
-        super.remove(removalReason);
-        final LaunchedPlungerEntity other = this.getOther();
-        if (other != null && !other.isRemoved()) {
-            other.discard();
-            this.setOther(null);
+        final @Nullable LaunchedPlungerEntity other = this.releasePairConstraint();
+        LaunchedPlungerServerHandler.removeLaunchedPlunger(this.level(), this);
+        this.addedToPlungerHandler = false;
+        if (reason.shouldDestroy()) {
+            this.playSound(SimSoundEvents.PLUNGER_RELEASE.event(), 1, 0.9f + 0.2f * this.level().getRandom().nextFloat());
+            if (other != null) {
+                other.discard();
+            }
         }
     }
 
@@ -395,7 +385,18 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
         super.readAdditionalSaveData(input);
     }
 
+    private @Nullable LaunchedPlungerEntity releasePairConstraint() {
+        // 约束只存放在其中一端，拆掉任一吸附点都要释放原连接。
+        this.removeConstraint();
+        final @Nullable LaunchedPlungerEntity other = this.getOther();
+        if (other != null) {
+            other.removeConstraint();
+        }
+        return other;
+    }
+
     public void resetPlunged() {
+        this.releasePairConstraint();
         this.setData(IS_PLUNGED, false);
         this.setData(PLUNGED_DIRECTION, Direction.UP);
         this.setData(PLUNGED_BLOCK_POS, BlockPos.ZERO);
@@ -438,47 +439,39 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
         return true;
     }
 
-    public LaunchedPlungerEntity getOther() {
-        if (this.cachedOtherPlunger != null && this.cachedOtherPlunger.isAlive()) {
+    public @Nullable LaunchedPlungerEntity getOther() {
+        final int id = this.getData(OTHER_PLUNGER_ID);
+        if (this.cachedOtherPlunger != null && this.cachedOtherPlunger.getId() == id && this.cachedOtherPlunger.isAlive()) {
             return this.cachedOtherPlunger;
         }
 
-        if (!this.level().isClientSide()) {
-            final String otherID = this.getData(OTHER_PLUNGER);
-            if (!otherID.isEmpty()) {
-                final Entity entity = ((ServerLevel) this.level()).getEntity(UUID.fromString(otherID));
-                if (entity instanceof LaunchedPlungerEntity) {
-                    this.setData(OTHER_PLUNGER_ID, entity.getId());
-                    this.cachedOtherPlunger = (LaunchedPlungerEntity) entity;
-                } else {
-                    this.setData(OTHER_PLUNGER_ID, -1);
-                }
-            }
+        final @Nullable Entity other;
+        if (this.level() instanceof final ServerLevel serverLevel) {
+            final String uuid = this.getData(OTHER_PLUNGER);
+            other = uuid.isEmpty() ? null : serverLevel.getEntity(UUID.fromString(uuid));
         } else {
-            final int otherID = this.getData(OTHER_PLUNGER_ID);
-            if (otherID != -1) {
-                final Entity entity = this.level().getEntity(otherID);
-                if (entity instanceof LaunchedPlungerEntity) {
-                    this.cachedOtherPlunger = (LaunchedPlungerEntity) entity;
-                }
-            }
+            other = id == -1 ? null : this.level().getEntity(id);
         }
-
+        this.cachedOtherPlunger = other instanceof final LaunchedPlungerEntity plunger && plunger.isAlive() ? plunger : null;
+        if (!this.level().isClientSide()) {
+            this.setData(OTHER_PLUNGER_ID, this.cachedOtherPlunger == null ? -1 : this.cachedOtherPlunger.getId());
+        }
         return this.cachedOtherPlunger;
     }
 
-    public void setOther(final LaunchedPlungerEntity other) {
+    public void setOther(final @Nullable LaunchedPlungerEntity other) {
         this.cachedOtherPlunger = other;
 
         this.setData(OTHER_PLUNGER, other == null ? "" : other.getUUID().toString());
         this.setData(OTHER_PLUNGER_ID, other == null ? -1 : other.getId());
+        this.setData(TARGET_POS, other == null ? Vec3.ZERO : other.getAttachmentPos());
     }
 
-    public @NotNull Vec3 getTarget() {
+    public @NonNull Vec3 getTarget() {
         return this.getClientTarget(1);
     }
 
-    public @NotNull Vec3 getClientTarget(final float pt) {
+    public @NonNull Vec3 getClientTarget(final float pt) {
         if (this.level().isClientSide()) {
             if (this.firstTick) {
                 this.prevTargetPos = this.getData(TARGET_POS);
@@ -493,7 +486,10 @@ public class LaunchedPlungerEntity extends ThrowableProjectile {
     @Override
     public void load(final ValueInput input) {
         super.load(input);
-        this.setOwner((Entity) null); // Sets the owner to null so that plungers without a pair will be removed when loaded
+        // 未配对的首发依赖玩家手中的发射器，已配对的绳索则需要保留所有者以便收回。
+        if (this.getData(OTHER_PLUNGER).isEmpty()) {
+            this.setOwner((Entity) null);
+        }
     }
 
     public boolean isPlunged() {

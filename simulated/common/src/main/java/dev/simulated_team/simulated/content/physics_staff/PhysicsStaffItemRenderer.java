@@ -1,179 +1,135 @@
 package dev.simulated_team.simulated.content.physics_staff;
 
-import net.minecraft.util.LightCoordsUtil;
-
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.simibubi.create.foundation.item.render.CustomRenderedItemModel;
-import com.simibubi.create.foundation.item.render.CustomRenderedItemModelRenderer;
-import com.simibubi.create.foundation.item.render.PartialItemModelRenderer;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
+import dev.simulated_team.simulated.Simulated;
 import dev.simulated_team.simulated.SimulatedClient;
-import dev.simulated_team.simulated.index.SimPartialModels;
-import dev.simulated_team.simulated.index.SimRenderTypes;
-import dev.simulated_team.simulated.util.SimDistUtil;
-import dev.anvilcraft.lib.v2.rendering.integration.IrisSupport;
+import dev.simulated_team.simulated.client.AnimatedItemModel;
 import dev.simulated_team.simulated.util.SimMathUtils;
 import net.createmod.catnip.animation.AnimationTickHolder;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.geometry.ItemQuads;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import org.joml.*;
-import java.lang.Math;
-import java.util.UUID;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3d;
+import org.jspecify.annotations.Nullable;
 
-public class PhysicsStaffItemRenderer extends CustomRenderedItemModelRenderer {
-    private static final Vector3d focusPos = new Vector3d();
-    private static final Matrix4f itemProjMat = new Matrix4f();
+public final class PhysicsStaffItemRenderer extends AnimatedItemModel<PhysicsStaffItemRenderer.State> {
+    private static final Identifier ITEM = Simulated.path("creative_physics_staff");
+    private static final Identifier BASE = ITEM.withPrefix("item/");
+    private static final Identifier CORE = BASE.withSuffix("/core");
+    private static final Identifier GLOW = BASE.withSuffix("/core_glow");
+    private static final Identifier RING = BASE.withSuffix("/ring");
+    private static final Identifier SIGMA = BASE.withSuffix("/sigma");
+    private static final Identifier INNER = BASE.withSuffix("/inner_cube");
+    private static final Identifier OUTER = BASE.withSuffix("/outer_cube");
+    public static final Definition<PhysicsStaffItemRenderer> MODEL = new Definition<>(ITEM, PhysicsStaffItemRenderer::new, CORE, GLOW, RING, SIGMA, INNER, OUTER);
 
-    public static Vec3 getFirstPersonFocusPos(final float pt) {
-        final GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
-        final Camera camera = gameRenderer.mainCamera();
+    private static final HandFocus FOCUS = new HandFocus();
+    private final ItemQuads core, glow, ring, sigma, inner, outer;
 
-        final Vector3d focusPoint = new Vector3d(PhysicsStaffItemRenderer.focusPos);
-        final Quaternionf orientation = camera.rotation();
+    private PhysicsStaffItemRenderer(final ModelBaker baker) {
+        super(baker, BASE);
+        this.core = bakePart(baker, CORE);
+        this.glow = bakePart(baker, GLOW);
+        this.ring = bakePart(baker, RING);
+        this.sigma = bakePart(baker, SIGMA);
+        this.inner = bakePart(baker, INNER);
+        this.outer = bakePart(baker, OUTER);
+    }
 
-        final boolean shadersActive = IrisSupport.isShaderEnabled();
-        if (!shadersActive) {
-            orientation.transformInverse(focusPoint);
-        }
+    static Vec3 getFirstPersonFocusPos(final boolean leftHand) {
+        return FOCUS.offset(leftHand);
+    }
 
-        final Vector4f v4 = new Vector4f((float) focusPoint.x, (float) focusPoint.y, (float) focusPoint.z, 1.0f);
-
-        final Matrix4f projMat = gameRenderer.gameRenderState().levelRenderState.cameraRenderState.projectionMatrix;
-        final Matrix4f actualProjMat = projMat != null ? new Matrix4f(projMat) : new Matrix4f();
-        actualProjMat.invert(new Matrix4f()).transform(v4);
-
-        Matrix4f mat = itemProjMat;
-        if (shadersActive) {
-            mat = mat.scaleLocal(1f, 1f, 1.0f / 0.125f, new Matrix4f());
-        }
-
-        mat.transform(v4);
-        focusPoint.set(v4.x, v4.y, v4.z);
-        orientation.transform(focusPoint);
-
-        final double fov = Math.max(1.0, camera.getFov());
-        focusPoint.mul(100 / fov);
-
-        return JOMLConversion.toMojang(focusPoint);
+    record State(ItemDisplayContext context, float extension, float cubeScale, @Nullable Quaternionf rotation, @Nullable Quaternionf cubeOrientation) {
     }
 
     @Override
-    protected void render(final ItemStack stack, final CustomRenderedItemModel model, final PartialItemModelRenderer renderer, final ItemDisplayContext context, final PoseStack ms,
-                          final SubmitNodeCollector collector, final int light, final int overlay) {
-        float openAmount = 0;
+    protected State extractState(final ItemStack stack, final ItemDisplayContext context, final @Nullable Player holder) {
+        final PhysicsStaffClientHandler handler = SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER;
+        final float pt = AnimationTickHolder.getPartialTicks();
+        float extension = 0;
         float cubeScale = 0;
-        final PhysicsStaffClientHandler clientHandler = SimulatedClient.PHYSICS_STAFF_CLIENT_HANDLER;
-        final Minecraft minecraft = Minecraft.getInstance();
-
-        final float partialTicks = AnimationTickHolder.getPartialTicks();
-
-        // only staffs held in a players hand should attempt to render opened
-        final Player player = SimDistUtil.getClientPlayer();
-
-        if (player != null && (context.firstPerson() || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND || context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND)) {
-            if (player.getMainHandItem() == stack || player.getOffhandItem() == stack) {
-                // smooth lerping for your own staff you're holding
-                openAmount = Mth.lerp(partialTicks, clientHandler.previousExtension, clientHandler.extension);
-                cubeScale = Mth.lerp(partialTicks, clientHandler.previousCubeScale, clientHandler.cubeScale);
-            } else {
-                // look up existing beams for their associated player
-                for (final UUID playerUUID : clientHandler.beams.keySet()) {
-                    final Player otherPlayer = minecraft.level.getPlayerByUUID(playerUUID);
-                    if (otherPlayer != null && (otherPlayer.getMainHandItem() == stack || otherPlayer.getOffhandItem() == stack)) {
-                        openAmount = Mth.lerp(partialTicks, clientHandler.beams.get(playerUUID).previousExtension, clientHandler.beams.get(playerUUID).extension);
-                        cubeScale = Mth.lerp(partialTicks, clientHandler.beams.get(playerUUID).previousCubeScale, clientHandler.beams.get(playerUUID).cubeScale);
-                        break;
-                    }
-                }
+        if (holder != null && holder.isLocalPlayer()) {
+            extension = Mth.lerp(pt, handler.previousExtension, handler.extension);
+            cubeScale = Mth.lerp(pt, handler.previousCubeScale, handler.cubeScale);
+        } else if (holder != null) {
+            final PhysicsStaffClientHandler.@Nullable PhysicsBeam beam = handler.beams.get(holder.getUUID());
+            if (beam != null) {
+                extension = Mth.lerp(pt, beam.previousExtension, beam.extension);
+                cubeScale = Mth.lerp(pt, beam.previousCubeScale, beam.cubeScale);
             }
         }
 
-        final float tiltAmount = Mth.lerp(partialTicks, clientHandler.previousTilt, clientHandler.tilt);
-        final Quaternionf utilQuat = new Quaternionf();
-
-        final boolean shadersActive = IrisSupport.isShaderEnabled();
-
+        @Nullable Quaternionf rotation = null;
+        @Nullable Quaternionf cubeOrientation = null;
         if (context.firstPerson()) {
-            if (clientHandler.getDragSession() != null) {
-                final PhysicsStaffClientHandler.ClientDragSession dragSession = clientHandler.getDragSession();
-
-                final Quaternionf rotation = minecraft.gameRenderer.mainCamera().rotation();
-                final Vector3d globalAnchor = ((ClientSubLevel) dragSession.dragSubLevel()).renderPose().transformPosition(new Vector3d(dragSession.dragLocalAnchor()));
-                final Vector3d dirToAnchor = globalAnchor.sub(JOMLConversion.toJOML(player.getEyePosition(partialTicks))).normalize();
-                rotation.transformInverse(dirToAnchor);
-
-                final Quaternionf quat = SimMathUtils.getQuaternionfFromVectorRotation(new Vector3d(0.0, 0.0, -1.0), dirToAnchor);
-                ms.rotate(utilQuat.identity().rotateY(-Mth.HALF_PI));
-                ms.rotate(quat.slerp(utilQuat.identity(), 0.6f));
-                ms.rotate(utilQuat.identity().rotateY(Mth.HALF_PI));
+            rotation = new Quaternionf();
+            final PhysicsStaffClientHandler.@Nullable ClientDragSession session = handler.getDragSession();
+            if (holder != null && session != null && session.dragSubLevel() instanceof ClientSubLevel subLevel) {
+                final Vector3d anchor = subLevel.renderPose().transformPosition(new Vector3d(session.dragLocalAnchor()));
+                final Vector3d direction = anchor.sub(JOMLConversion.toJOML(holder.getEyePosition(pt))).normalize();
+                Minecraft.getInstance().gameRenderer.mainCamera().rotation().transformInverse(direction);
+                final Quaternionf aim = SimMathUtils.getQuaternionfFromVectorRotation(new Vector3d(0, 0, -1), direction);
+                rotation.rotateY(-Mth.HALF_PI).mul(aim.slerp(new Quaternionf(), 0.6f)).rotateY(Mth.HALF_PI);
+                handler.lastCubeOrientation.set(session.dragOrientation());
             }
-            final float tiltMultiplier = context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND ? -1.0f : 1.0f;
-
-            ms.rotate(utilQuat.identity().rotateZ((float) Math.toRadians((tiltAmount * 0.5 + 0.5) * -61.0f) * tiltMultiplier));
+            final float tilt = Mth.lerp(pt, handler.previousTilt, handler.tilt);
+            rotation.rotateZ((float) Math.toRadians((tilt + 1) * (context.leftHand() ? 30.5f : -30.5f)));
+            cubeOrientation = new Quaternionf(handler.lastCubeOrientation);
         }
+        return new State(context, extension, Math.clamp(Mth.lerp(cubeScale, -0.05f, 1f), 0, 1) * 0.8f, rotation, cubeOrientation);
+    }
 
+    @Override
+    protected void render(final State state, final Draw draw) {
+        final PoseStack pose = draw.pose();
+        if (state.rotation != null) {
+            pose.rotate(state.rotation);
+        }
+        draw.centered(this.base, state.context, false);
+        draw.centered(this.core, state.context, true);
+        draw.centered(this.glow, state.context, true);
 
-        renderer.render(model.getOriginalModel(), RenderTypes.cutoutMovingBlock(), light);
+        pose.pushPose();
+        pose.translate(0, 6.5f / 16, 0);
+        draw.centered(this.ring, state.context, false);
+        pose.popPose();
 
-        renderer.render(SimPartialModels.PHYSICS_STAFF_CORE.get(), SimRenderTypes.itemGlowingSolid(shadersActive), LightCoordsUtil.FULL_BRIGHT);
-        renderer.render(SimPartialModels.PHYSICS_STAFF_CORE_GLOW.get(), SimRenderTypes.itemGlowingTranslucent(shadersActive), LightCoordsUtil.FULL_BRIGHT);
-
-        ms.pushPose();
-        ms.translate(0, 6.5 / 16.0, 0);
-        renderer.render(SimPartialModels.PHYSICS_STAFF_RING.get(), RenderTypes.cutoutMovingBlock(), light);
-        ms.popPose();
-
-        ms.translate(0, 9 / 16.0, 0);
+        pose.translate(0, 9 / 16f, 0);
         for (int i = 0; i < 2; i++) {
-            ms.pushPose();
-            ms.rotate(Axis.YP.rotationDegrees(i * 180));
-            ms.translate(-3 / 16.0, 0, 0);
-            ms.rotate(Axis.ZP.rotationDegrees(openAmount * 20));
-            renderer.render(SimPartialModels.PHYSICS_STAFF_SIGMA.get(), RenderTypes.cutoutMovingBlock(), light);
-            ms.popPose();
+            pose.pushPose();
+            pose.rotate(Axis.YP.rotationDegrees(i * 180));
+            pose.translate(-3 / 16f, 0, 0);
+            pose.rotate(Axis.ZP.rotationDegrees(state.extension * 20));
+            draw.centered(this.sigma, state.context, false);
+            pose.popPose();
         }
-        ms.translate(0, 6 / 16.0, 0);
-
-        if (context.firstPerson()) {
-            if (clientHandler.getDragSession() != null) {
-                clientHandler.lastCubeOrientation.set(clientHandler.getDragSession().dragOrientation());
-            }
-
-            final Matrix4f m = new Matrix4f(ms.last().pose());
-            m.m30(0).m31(0).m32(0);
-            m.invert();
-            m.rotate(clientHandler.lastCubeOrientation);
-            ms.mulPose(m);
+        pose.translate(0, 6 / 16f, 0);
+        if (state.context.firstPerson()) {
+            FOCUS.capture(pose, state.context);
         }
-
-        cubeScale = Mth.lerp(cubeScale, -0.05f, 1f);
-        cubeScale = Math.clamp(cubeScale, 0, 1);
-        cubeScale *= 0.8f;
-        ms.scale(cubeScale, cubeScale, cubeScale);
-        renderer.render(SimPartialModels.PHYSICS_STAFF_INNER_CUBE.get(), SimRenderTypes.itemGlowingSolid(shadersActive), LightCoordsUtil.FULL_BRIGHT);
-
-        if (context.firstPerson()) {
-            final Vector3f focusPoint = new Vector3f();
-            ms.last().pose().transformPosition(focusPoint);
-
-            final Matrix4f projMat = minecraft.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.projectionMatrix;
-            if (projMat != null) {
-                itemProjMat.set(projMat);
-            }
-            focusPos.set(focusPoint.x, focusPoint.y, focusPoint.z);
+        if (state.cubeScale <= 0) {
+            return;
         }
-
-        ms.scale(1.2f, 1.2f, 1.2f);
-        renderer.render(SimPartialModels.PHYSICS_STAFF_OUTER_CUBE.get(), SimRenderTypes.itemGlowingTranslucent(shadersActive), LightCoordsUtil.FULL_BRIGHT);
+        if (state.cubeOrientation != null) {
+            // 立方体跟随拖拽物体的朝向，不随杖身一起倾斜。
+            final Matrix4f rotation = new Matrix4f(pose.last().pose()).m30(0).m31(0).m32(0);
+            pose.mulPose(rotation.invert().rotate(state.cubeOrientation));
+        }
+        pose.scale(state.cubeScale, state.cubeScale, state.cubeScale);
+        draw.centered(this.inner, state.context, true);
+        pose.scale(1.2f, 1.2f, 1.2f);
+        draw.centered(this.outer, state.context, true);
     }
 }

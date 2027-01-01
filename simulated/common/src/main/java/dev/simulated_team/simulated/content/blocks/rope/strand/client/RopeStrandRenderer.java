@@ -153,11 +153,13 @@ public class RopeStrandRenderer {
 
                     linesVB.addVertex(pose, (float) previousCorner.x, (float) previousCorner.y, (float) previousCorner.z)
                             .setColor(0f, 0f, 0f, .4f)
-                            .setNormal(msPose, (float) cornerDiff.x, (float) cornerDiff.y, (float) cornerDiff.z);
+                            .setNormal(msPose, (float) cornerDiff.x, (float) cornerDiff.y, (float) cornerDiff.z)
+                            .setLineWidth(2.0f);
 
                     linesVB.addVertex(pose, (float) currentCorner.x, (float) currentCorner.y, (float) currentCorner.z)
                             .setColor(0f, 0f, 0f, .4f)
-                            .setNormal(msPose, (float) cornerDiff.x, (float) cornerDiff.y, (float) cornerDiff.z);
+                            .setNormal(msPose, (float) cornerDiff.x, (float) cornerDiff.y, (float) cornerDiff.z)
+                            .setLineWidth(2.0f);
                 }
             }
         });

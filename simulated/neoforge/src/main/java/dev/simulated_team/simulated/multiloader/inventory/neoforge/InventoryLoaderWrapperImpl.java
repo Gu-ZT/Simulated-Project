@@ -21,13 +21,13 @@ public class InventoryLoaderWrapperImpl extends InventoryLoaderWrapper {
         if (maxAmount <= 0) {
             return ItemStack.EMPTY;
         }
-        try (final Transaction tx = Transaction.openRoot()) {
-            for (int i = 0; i < this.attachedInventory.size(); i++) {
-                final ItemResource resource = this.attachedInventory.getResource(i);
-                if (resource.isEmpty()) {
-                    continue;
-                }
-                final int extracted = this.attachedInventory.extract(i, resource, maxAmount, tx);
+        for (int i = 0; i < this.attachedInventory.size(); i++) {
+            final ItemResource resource = this.attachedInventory.getResource(i);
+            if (resource.isEmpty()) {
+                continue;
+            }
+            try (final Transaction tx = Transaction.openRoot()) {
+                final int extracted = this.attachedInventory.extract(resource, maxAmount, tx);
                 if (extracted > 0 && (!exact || extracted == maxAmount)) {
                     if (!simulate) {
                         tx.commit();

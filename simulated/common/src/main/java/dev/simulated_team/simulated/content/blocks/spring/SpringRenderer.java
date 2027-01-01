@@ -20,6 +20,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -61,8 +62,16 @@ public class SpringRenderer extends SmartBlockEntityRenderer<SpringBlockEntity> 
             stressAlpha = Math.clamp((float) ((distance - flashingStartExtension) / (snapDistance - flashingStartExtension)), 0.0f, 1.0f) * 0.3f;
             stressAlpha = stressAlpha * Mth.lerp(0.25f, (float) Math.sin(renderTime / 3.0f) * 0.5f + 0.5f, 1.0f);
         }
-        final int color = SimColors.STRESSED_RED & 0xFFFFFF | ((int) (stressAlpha * 255) << 24);
-        return color;
+        if (stressAlpha <= 0.0f) {
+            return 0xFFFFFFFF;
+        }
+        final int targetR = (SimColors.STRESSED_RED >> 16) & 0xFF;
+        final int targetG = (SimColors.STRESSED_RED >> 8) & 0xFF;
+        final int targetB = SimColors.STRESSED_RED & 0xFF;
+        final int r = Math.round(Mth.lerp(stressAlpha, 255.0f, targetR));
+        final int g = Math.round(Mth.lerp(stressAlpha, 255.0f, targetG));
+        final int b = Math.round(Mth.lerp(stressAlpha, 255.0f, targetB));
+        return (0xFF << 24) | (r << 16) | (g << 8) | b;
     }
 
     @Override
@@ -368,6 +377,7 @@ public class SpringRenderer extends SmartBlockEntityRenderer<SpringBlockEntity> 
         a.addVertex(ms.pose(), (float) pos.x(), (float) pos.y(), (float) pos.z())
                 .setColor(color)
                 .setUv(u1, v1)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(light)
                 .setNormal(ms, (float) this.normalizedNormal.x(), (float) this.normalizedNormal.y(), (float) this.normalizedNormal.z());
     }

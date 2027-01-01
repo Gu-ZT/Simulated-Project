@@ -48,12 +48,6 @@ public class SimPartialModels {
             LINKED_TYPEWRITER_KEY_SPACEBAR = block("linked_typewriter/key_spacebar"),
             LASER_POINTER_LENS_OFF = block("laser_pointer/lens_off"),
             LASER_POINTER_LENS_ON = block("laser_pointer/lens_on"),
-            PHYSICS_STAFF_CORE_GLOW = item("creative_physics_staff/core_glow"),
-            PHYSICS_STAFF_CORE = item("creative_physics_staff/core"),
-            PHYSICS_STAFF_RING = item("creative_physics_staff/ring"),
-            PHYSICS_STAFF_SIGMA = item("creative_physics_staff/sigma"),
-            PHYSICS_STAFF_INNER_CUBE = item("creative_physics_staff/inner_cube"),
-            PHYSICS_STAFF_OUTER_CUBE = item("creative_physics_staff/outer_cube"),
             DOCKING_CONNECTOR_MAIN_PISTON_BOTTOM = block("docking_connector/main_piston_1"),
             DOCKING_CONNECTOR_MAIN_PISTON_TOP = block("docking_connector/main_piston_2"),
             DOCKING_CONNECTOR_SIDE_PISTON_BOTTOM = block("docking_connector/side_piston_1"),
@@ -65,12 +59,7 @@ public class SimPartialModels {
             ABSORBER_SPONGE_DRY = block("absorber/sponge_dry"),
             ABSORBER_SPONGE_WET = block("absorber/sponge_wet"),
             DIRECTIONAL_GEARSHIFT_CENTER = block("directional_gearshift/barrel"),
-            DIRECTIONAL_GEARSHIFT_BARREL_SHAFT = block("directional_gearshift/barrel_shaft"),
-
-            //launch.... plunge....
-            LAUNCHED_PLUNGER_SPOOL = item("plunger_launcher/tether_spool"),
-            LAUNCHED_PLUNGER_JOINT = item("plunger_launcher/spool_joint"),
-            LAUNCHED_PLUNGER_BODY = item("plunger_launcher/plunger_tether");
+            DIRECTIONAL_GEARSHIFT_BARREL_SHAFT = block("directional_gearshift/barrel_shaft");
 
     public static final EngineParts
             ENGINE_PARTS = new EngineParts(""),
@@ -83,10 +72,6 @@ public class SimPartialModels {
 
     private static PartialModel entity(final String path) {
         return PartialModel.of(Simulated.path("entity/" + path));
-    }
-
-    private static PartialModel item(final String path) {
-        return PartialModel.of(Simulated.path("item/" + path));
     }
 
     public static class EngineParts {

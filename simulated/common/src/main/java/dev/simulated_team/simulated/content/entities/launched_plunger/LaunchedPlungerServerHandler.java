@@ -1,7 +1,6 @@
 package dev.simulated_team.simulated.content.entities.launched_plunger;
 
 import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.api.SubLevelHelper;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.system.SubLevelPhysicsSystem;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
@@ -36,7 +35,7 @@ private static final WorldAttached<Collection<LaunchedPlungerEntity>> LEVEL_PLUN
         launchedPlungers.remove(toRemove);
     }
 
-    public static void removePlayerPlungers(final Player player){
+    public static void removePlayerPlungers(final Player player) {
         final List<LaunchedPlungerEntity> plungersForRemoval = new ArrayList<>();
         for (final LaunchedPlungerEntity launchedPlungerEntity : LEVEL_PLUNGERS.get(player.level())) {
             if (launchedPlungerEntity.getOwner() == player) {
@@ -44,10 +43,8 @@ private static final WorldAttached<Collection<LaunchedPlungerEntity>> LEVEL_PLUN
             }
         }
         for (final LaunchedPlungerEntity launchedPlungerEntity : plungersForRemoval) {
-            launchedPlungerEntity.discard();
-            final LaunchedPlungerEntity other = launchedPlungerEntity.getOther();
-            if (other != null) {
-                other.discard();
+            if (!launchedPlungerEntity.isRemoved()) {
+                launchedPlungerEntity.discard();
             }
         }
     }

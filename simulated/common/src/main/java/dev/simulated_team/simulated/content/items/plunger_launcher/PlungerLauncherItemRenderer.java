@@ -2,108 +2,99 @@ package dev.simulated_team.simulated.content.items.plunger_launcher;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.content.equipment.zapper.ShootableGadgetRenderHandler;
-import com.simibubi.create.foundation.item.render.CustomRenderedItemModel;
-import com.simibubi.create.foundation.item.render.CustomRenderedItemModelRenderer;
-import com.simibubi.create.foundation.item.render.PartialItemModelRenderer;
 import com.simibubi.create.foundation.particle.AirParticleData;
 import dev.engine_room.flywheel.lib.transform.TransformStack;
+import dev.simulated_team.simulated.Simulated;
+import dev.simulated_team.simulated.client.AnimatedItemModel;
 import dev.simulated_team.simulated.content.entities.launched_plunger.LaunchedPlungerEntity;
-import dev.simulated_team.simulated.content.entities.launched_plunger.LaunchedPlungerEntityRenderer;
 import dev.simulated_team.simulated.index.SimItems;
-import dev.simulated_team.simulated.index.SimPartialModels;
 import dev.simulated_team.simulated.mixin_interface.PlayerLaunchedPlungerExtension;
 import net.createmod.catnip.math.VecHelper;
-import net.createmod.catnip.render.CachedBuffers;
-import net.createmod.catnip.render.SuperByteBuffer;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.geometry.ItemQuads;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.item.ItemCooldowns;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
-import org.joml.Vector3d;
-import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
-public class PlungerLauncherItemRenderer extends CustomRenderedItemModelRenderer {
+public final class PlungerLauncherItemRenderer extends AnimatedItemModel<PlungerLauncherItemRenderer.State> {
+    private static final Identifier ITEM = Simulated.path("plunger_launcher");
+    private static final Identifier BASE = ITEM.withPrefix("item/");
+    private static final Identifier BODY = BASE.withSuffix("/plunger_tether");
+    private static final Identifier JOINT = BASE.withSuffix("/spool_joint");
+    private static final Identifier SPOOL = BASE.withSuffix("/tether_spool");
+    public static final Definition<PlungerLauncherItemRenderer> MODEL = new Definition<>(ITEM, PlungerLauncherItemRenderer::new, BODY, JOINT, SPOOL);
 
-    public static final Vector3d focusPos = new Vector3d();
-    public static final Matrix4f itemProjMat = new Matrix4f();
+    private static final HandFocus FOCUS = new HandFocus();
+    private static boolean firedLeftHand;
+    public final ItemQuads body, joint, spool;
+
+    private PlungerLauncherItemRenderer(final ModelBaker baker) {
+        super(baker, BASE);
+        this.body = bakePart(baker, BODY);
+        this.joint = bakePart(baker, JOINT);
+        this.spool = bakePart(baker, SPOOL);
+    }
+
+    public static Vec3 getFirstPersonFocusPos() {
+        return Minecraft.getInstance().gameRenderer.mainCamera().position().add(FOCUS.offset(firedLeftHand));
+    }
+
+    record State(ItemDisplayContext context, float cooldown, boolean tethered, boolean reloading) {
+    }
 
     @Override
-    protected void render(final ItemStack stack, final CustomRenderedItemModel model, final PartialItemModelRenderer renderer, final ItemDisplayContext transformType, final PoseStack ms, final SubmitNodeCollector collector, final int light, final int overlay) {
-        ms.scale(0.8f, 0.8f, 0.8f);
-        ms.translate(0, 0, 0.15f);
-        renderer.render(model.getOriginalModel(), light);
-
-        final LocalPlayer player = Minecraft.getInstance().player;
-        final DeltaTracker timer = Minecraft.getInstance().getDeltaTracker();
-        final float partialTicks = timer.getGameTimeDeltaPartialTick(false);
-
-        final PlayerLaunchedPlungerExtension duck = (PlayerLaunchedPlungerExtension) player;
-
-        final LaunchedPlungerEntity plunger = duck.simulated$getLaunchedPlunger();
-        if (player.getCooldowns().getCooldownPercent(stack, partialTicks) <= 0.6f || (plunger != null && plunger.getOther() == null)) {
-            if ((plunger == null || plunger.isRemoved() || plunger.getOther() != null) && player.getCooldowns().getCooldownPercent(stack, partialTicks) <= 0.4f) {
-                this.renderPlunger(ms, collector, light, true);
-            }
-
-            this.renderPlunger(ms, collector, light, false);
+    protected State extractState(final ItemStack stack, final ItemDisplayContext context, final @Nullable Player holder) {
+        if (holder == null) {
+            return new State(context, 0, false, false);
         }
+        final float pt = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        final float cooldown = holder.getCooldowns().getCooldownPercent(stack, pt);
+        final @Nullable LaunchedPlungerEntity plunger = ((PlayerLaunchedPlungerExtension) holder).simulated$getLaunchedPlunger();
+        final boolean tethered = plunger != null && !plunger.isRemoved() && plunger.getOther() == null;
+        return new State(context, cooldown, tethered, PlungerLauncherItem.reloadCooldown);
+    }
 
-        ms.translate(2 / 16f, -1 / 16f, -5 / 16f);
-        ms.translate(0, 0, 1 / 16f);
-
-        if (transformType.firstPerson()) {
-            final Vector3f focusPoint = new Vector3f();
-            ms.last().pose().transformPosition(focusPoint);
-
-            final Matrix4f projMat = Minecraft.getInstance().gameRenderer.gameRenderState().levelRenderState.cameraRenderState.projectionMatrix;
-            if (projMat != null) {
-                itemProjMat.set(projMat);
-            }
-            focusPos.set(focusPoint.x, focusPoint.y, focusPoint.z);
+    @Override
+    protected void render(final State state, final Draw draw) {
+        final PoseStack pose = draw.pose();
+        pose.scale(0.8f, 0.8f, 0.8f);
+        pose.translate(0, 0, 0.15f);
+        draw.centered(this.base, state.context, false);
+        if (!state.tethered && state.cooldown <= 0.4f) {
+            this.renderPlunger(draw, state, true);
+        }
+        if (state.tethered || state.cooldown <= 0.6f) {
+            this.renderPlunger(draw, state, false);
+        }
+        if (state.context.firstPerson()) {
+            pose.translate(2 / 16f, -1 / 16f, -4 / 16f);
+            FOCUS.capture(pose, state.context);
         }
     }
 
-    private void renderPlunger(final PoseStack ms, final SubmitNodeCollector collector, final int light, final boolean first) {
-        ms.pushPose();
-        final SuperByteBuffer body = CachedBuffers.partial(SimPartialModels.LAUNCHED_PLUNGER_BODY, Blocks.AIR.defaultBlockState());
-        final SuperByteBuffer spool = CachedBuffers.partial(SimPartialModels.LAUNCHED_PLUNGER_SPOOL, Blocks.AIR.defaultBlockState());
-        final SuperByteBuffer joint = CachedBuffers.partial(SimPartialModels.LAUNCHED_PLUNGER_JOINT, Blocks.AIR.defaultBlockState());
-
-        ms.translate(2 / 16f * (first ? -1 : 1), -1 / 16f, -5 / 16f);
-
-        final DeltaTracker timer = Minecraft.getInstance().getDeltaTracker();
-        final float partialTicks = timer.getGameTimeDeltaPartialTick(false);
-
-        final ItemCooldowns cooldowns = Minecraft.getInstance().player.getCooldowns();
-        final float cooldown = cooldowns.getCooldownPercent(SimItems.PLUNGER_LAUNCHER.asStack(), partialTicks);
-        if (cooldown > 0 && PlungerLauncherItem.reloadCooldown) {
-            if (!first) {
-                float slideIn = Math.clamp(Mth.map(cooldown, 0.3f, 0.6f, 0, 1), 0, 1);
-                slideIn = (float) Math.pow(slideIn,3);
-                ms.translate(0, 0, -slideIn / 12f);
-            } else {
-                float slideIn = Math.clamp(Mth.map(cooldown, 0.1f, 0.4f, 0, 1), 0, 1);
-                slideIn = (float) Math.pow(slideIn,3);
-                ms.translate(0, 0, -slideIn / 12f);
-            }
+    private void renderPlunger(final Draw draw, final State state, final boolean first) {
+        final PoseStack pose = draw.pose();
+        pose.pushPose();
+        pose.translate((first ? -2 : 2) / 16f, -1 / 16f, -5 / 16f);
+        if (state.reloading && state.cooldown > 0) {
+            final float start = first ? 0.1f : 0.3f;
+            final float slide = Math.clamp(Mth.map(state.cooldown, start, start + 0.3f, 0, 1), 0, 1);
+            pose.translate(0, 0, -slide * slide * slide / 12);
         }
-
-        body.light(light).submitInto(ms, collector, RenderTypes.solidMovingBlock());
-        joint.light(light).submitInto(ms, collector, RenderTypes.solidMovingBlock());
-
-        ms.translate(0, 0, 3 / 16f);
-        spool.light(light).submitInto(ms, collector, RenderTypes.solidMovingBlock());
-        ms.popPose();
+        // 皮搋子部件以接头为原点，和发射后的实体共用局部坐标。
+        draw.part(this.body, state.context, draw.light());
+        draw.part(this.joint, state.context, draw.light());
+        pose.translate(0, 0, 3 / 16f);
+        draw.part(this.spool, state.context, draw.light());
+        pose.popPose();
     }
 
     public static class RenderHandler extends ShootableGadgetRenderHandler {
@@ -113,6 +104,7 @@ public class PlungerLauncherItemRenderer extends CustomRenderedItemModelRenderer
 
             if (player != null) {
                 final boolean rightHand = hand == InteractionHand.MAIN_HAND ^ player.getMainArm() == HumanoidArm.LEFT;
+                firedLeftHand = !rightHand;
                 if (rightHand) {
                     this.rightHandAnimation = .2f;
                     this.dontReequipRight = false;
@@ -121,10 +113,10 @@ public class PlungerLauncherItemRenderer extends CustomRenderedItemModelRenderer
                     this.dontReequipLeft = false;
                 }
 
-                final Vec3 focusPos1 = LaunchedPlungerEntityRenderer.getFirstPersonFocusPos(0f);
+                final Vec3 muzzle = getFirstPersonFocusPos();
                 for (int i = 0; i < Math.random() * 4; i++) {
                     final Vec3 m2 = VecHelper.offsetRandomly(player.getViewVector(0), player.level().getRandom(), 0.5f);
-                    player.level().addParticle(new AirParticleData(1, 1 / 4f), focusPos1.x, focusPos1.y, focusPos1.z, m2.x, m2.y, m2.z);
+                    player.level().addParticle(new AirParticleData(1, 1 / 4f), muzzle.x, muzzle.y, muzzle.z, m2.x, m2.y, m2.z);
                 }
 
                 this.playSound(hand, player.position());

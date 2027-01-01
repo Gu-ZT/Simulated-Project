@@ -1,6 +1,8 @@
 package dev.simulated_team.simulated.multiloader.inventory.neoforge;
 
 import dev.simulated_team.simulated.multiloader.inventory.AbstractContainer;
+import dev.simulated_team.simulated.multiloader.inventory.ContainerSlot;
+import dev.simulated_team.simulated.multiloader.inventory.ItemInfoWrapper;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
@@ -59,7 +61,14 @@ public class ContainerWrapper<T extends AbstractContainer> implements ResourceHa
 
     @Override
     public boolean isValid(final int index, final ItemResource resource) {
-        return !resource.isEmpty();
+        if (resource.isEmpty() || index < 0 || index >= this.container.getContainerSize()) {
+            return false;
+        }
+        final List<ContainerSlot> slots = this.container.getInventoryAsList();
+        if (index < slots.size()) {
+            return this.container.canInsertItem(ItemInfoWrapper.generateFromStack(resource.toStack(1)), slots.get(index));
+        }
+        return this.container.canPlaceItem(index, resource.toStack(1));
     }
 
     @Override

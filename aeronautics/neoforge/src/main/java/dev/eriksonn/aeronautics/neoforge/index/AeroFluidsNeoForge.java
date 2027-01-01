@@ -7,6 +7,8 @@ import dev.eriksonn.aeronautics.neoforge.content.fluids.levitite.LevititeBlendNe
 import dev.simulated_team.simulated.registrate.SimulatedRegistrate;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.material.FogType;
+import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.FluidInteractionRegistry;
 
 public class AeroFluidsNeoForge {
@@ -18,7 +20,11 @@ public class AeroFluidsNeoForge {
             .lang("Levitite Blend")
             .properties(p -> p
                     .explosionResistance(100f)
-                    .soundEvent(AeroSoundEvents.LEVITITE_BLEND_EMPTY.event()))
+                    .drag(0.5f)
+                    .fogType(FogType.WATER)
+                    .useCameraPositionForFogDetection()
+                    .soundEvent(AeroSoundEvents.LEVITITE_BLEND_FILL.event())
+                    .sound(SoundActions.BUCKET_EMPTY, AeroSoundEvents.LEVITITE_BLEND_EMPTY.event()))
             .block()
             .build()
             .bucket()

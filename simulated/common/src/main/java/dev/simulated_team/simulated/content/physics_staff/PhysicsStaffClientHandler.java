@@ -1,7 +1,5 @@
 package dev.simulated_team.simulated.content.physics_staff;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.CreateClient;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.math.JOMLConversion;
@@ -20,14 +18,11 @@ import dev.simulated_team.simulated.network.SimPacketManager;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.createmod.catnip.animation.AnimationTickHolder;
 import net.createmod.catnip.data.Pair;
-import net.createmod.catnip.outliner.LineOutline;
-import net.createmod.catnip.render.DefaultSuperRenderTypeBuffer;
-import net.createmod.catnip.render.SuperRenderTypeBuffer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.core.BlockPos;
@@ -38,12 +33,13 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.joml.*;
 import com.mojang.blaze3d.platform.InputConstants;
 
@@ -85,10 +81,8 @@ public class PhysicsStaffClientHandler {
         final Camera camera = minecraft.gameRenderer.mainCamera();
 
         if (player.isLocalPlayer() && !camera.isDetached()) {
-            final Vec3 savedPos = PhysicsStaffItemRenderer.getFirstPersonFocusPos(pt)
-                    .add(player.getPosition(pt)).add(0, Mth.lerp(pt, camera.eyeHeightOld, camera.eyeHeight), 0);
-
-            return savedPos;
+            final boolean leftHand = mainHand == (player.getMainArm() == HumanoidArm.LEFT);
+            return PhysicsStaffItemRenderer.getFirstPersonFocusPos(leftHand).add(player.getEyePosition(pt));
         }
 
         final Vec3 viewDirection = player.calculateViewVector(0.0f, player.getPreciseBodyRotation(pt));
@@ -203,8 +197,7 @@ public class PhysicsStaffClientHandler {
     }
 
     private boolean isLocked(final SubLevel subLevel) {
-        final List<UUID> locks = this.locks.get(subLevel.getLevel().dimension());
-        return locks.contains(subLevel.getUniqueId());
+        return this.getLocks(subLevel.getLevel()).contains(subLevel.getUniqueId());
     }
 
     public void tick() {
@@ -354,38 +347,25 @@ public class PhysicsStaffClientHandler {
         }
     }
 
-    public void onRender(final PoseStack ms) {
-        final SuperRenderTypeBuffer buffer = DefaultSuperRenderTypeBuffer.getInstance();
-        final float pt = AnimationTickHolder.getPartialTicks();
-        final Minecraft client = Minecraft.getInstance();
-        final Vec3 camera = client.gameRenderer.mainCamera().position();
-
+    List<List<Vector3d>> extractBeams(final ClientLevel level, final float pt) {
+        if (this.beams.isEmpty()) {
+            return List.of();
+        }
+        final List<List<Vector3d>> paths = new ObjectArrayList<>(this.beams.size());
         this.beams.forEach((uuid, beam) -> {
-            final Player player = client.level.getPlayerByUUID(uuid);
-
-            if (player != null) {
-                boolean mainHand = true;
-                if (!(player.getMainHandItem().getItem() instanceof PhysicsStaffItem)) {
-                    if (player.getOffhandItem().getItem() instanceof PhysicsStaffItem) {
-                        mainHand = false;
-                    }
-                }
-
-                final Vec3 focusPos = getStaffFocusPos(player, mainHand, pt);
-                Vec3 interpolatedBeamEnd = beam.previousEnd.lerp(beam.end, pt);
-
-                final ClientSubLevel subLevel = Sable.HELPER.getContainingClient(interpolatedBeamEnd);
-
-                if (subLevel == null)
-                    return;
-
-                interpolatedBeamEnd = subLevel.renderPose(pt).transformPosition(interpolatedBeamEnd);
-
-                beam.render(focusPos, interpolatedBeamEnd, ms, buffer, camera, pt);
+            final @Nullable Player player = level.getPlayerByUUID(uuid);
+            if (player == null) {
+                return;
+            }
+            final Vec3 anchor = beam.previousEnd.lerp(beam.end, pt);
+            final @Nullable ClientSubLevel subLevel = Sable.HELPER.getContainingClient(anchor);
+            if (subLevel != null) {
+                final boolean mainHand = player.getMainHandItem().getItem() instanceof PhysicsStaffItem;
+                final Vec3 focus = getStaffFocusPos(player, mainHand, pt);
+                paths.add(beam.extractPath(focus, subLevel.renderPose(pt).transformPosition(anchor), pt));
             }
         });
-
-        buffer.draw();
+        return paths;
     }
 
     public void updateBeam(final Level level, final UUID uuid, final Vec3 start, final Vec3 end) {
@@ -404,10 +384,10 @@ public class PhysicsStaffClientHandler {
     }
 
     protected List<UUID> getLocks(final Level level) {
-        return this.locks.get(level.dimension());
+        return this.locks.getOrDefault(level.dimension(), List.of());
     }
 
-    public ClientDragSession getDragSession() {
+    public @Nullable ClientDragSession getDragSession() {
         return this.dragSession;
     }
 
@@ -438,7 +418,6 @@ public class PhysicsStaffClientHandler {
     public static class PhysicsBeam {
         private static final float TARGET_SPACING = 1.5f;
         private static final int MIN_POINTS = 8;
-        private final LineOutline line;
         private final double targetNodeRadius = 0.2;
         private final List<BeamNode> nodes = new ObjectArrayList<>();
         protected float extension;
@@ -463,8 +442,6 @@ public class PhysicsStaffClientHandler {
             this.previousEnd = end;
             this.serverEnd = end;
             this.intensity = 1;
-            this.line = new LineOutline();
-            this.line.getParams().colored(0xffffff).disableLineNormals().lineWidth(0.6f / 16f);
             this.length = length;
             this.extension = 0;
             this.update();
@@ -499,18 +476,18 @@ public class PhysicsStaffClientHandler {
             this.cubeScale = this.extension;
         }
 
-        private void render(final Vec3 start, final Vec3 end, final PoseStack ms, final SuperRenderTypeBuffer buffer, final Vec3 camera, final float pt) {
+        private List<Vector3d> extractPath(final Vec3 start, final Vec3 end, final float pt) {
             final Vec3 relative = end.subtract(start);
             this.length = relative.length();
-
-            Vec3 lastPos = start;
-
+            final List<Vector3d> path = new ObjectArrayList<>(this.nodes.size() + 1);
+            path.add(JOMLConversion.toJOML(start));
             for (int i = 1; i < this.nodes.size(); i++) {
-                final Vec3 offset = this.nodes.get(i).previousPosition.lerp(this.nodes.get(i).position, pt);
-                final Vec3 currentPos = start.add(relative.scale(i / (float) this.nodes.size()).add(offset.scale(this.currentNodeRadius)));
-                this.line.set(lastPos, currentPos).render(ms, buffer, camera, pt);
-                lastPos = currentPos;
+                final BeamNode node = this.nodes.get(i);
+                final Vec3 offset = node.previousPosition.lerp(node.position, pt);
+                path.add(JOMLConversion.toJOML(start.add(relative.scale(i / (double) this.nodes.size())).add(offset.scale(this.currentNodeRadius))));
             }
+            path.add(JOMLConversion.toJOML(end));
+            return path;
         }
 
         private static class BeamNode {

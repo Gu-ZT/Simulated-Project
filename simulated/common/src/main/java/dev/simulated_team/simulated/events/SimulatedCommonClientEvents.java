@@ -8,24 +8,17 @@ import dev.simulated_team.simulated.content.blocks.rope.strand.client.ZiplineCli
 import dev.simulated_team.simulated.content.blocks.throttle_lever.ThrottleLeverClientGripHandler;
 import dev.simulated_team.simulated.content.end_sea.EndSeaRenderer;
 import dev.simulated_team.simulated.content.items.rope.RopeItem.ClientRopeItemHandler;
-import dev.simulated_team.simulated.content.physics_staff.PhysicsStaffRenderHandler;
 import dev.simulated_team.simulated.index.SimClickInteractions;
 import dev.simulated_team.simulated.index.SimKeys;
 import dev.simulated_team.simulated.service.SimConfigService;
 import dev.simulated_team.simulated.util.SimDistUtil;
 import dev.simulated_team.simulated.util.click_interactions.InteractCallback;
 import dev.simulated_team.simulated.util.click_interactions.InteractCallback.Result;
-import com.mojang.blaze3d.vertex.PoseStack;
 import dev.simulated_team.simulated.util.hold_interaction.HoldInteractionManager;
 import dev.simulated_team.simulated.util.hold_interaction.HoldTipManager;
-import net.minecraft.client.Camera;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -36,7 +29,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4fc;
 
 import java.util.List;
 
@@ -100,10 +92,6 @@ public class SimulatedCommonClientEvents {
         }
 
         return Result.empty();
-    }
-
-    public static void onRenderLevelStage(final LevelRenderer levelRenderer, final SubmitNodeCollector collector, final PoseStack poseStack, final Matrix4fc frustumMat, final Matrix4fc projectionMat, final int renderTick, final DeltaTracker deltaTracker, final Camera camera, final Frustum frustum) {
-        PhysicsStaffRenderHandler.renderSelectionBox(levelRenderer, collector, poseStack, frustumMat, projectionMat, renderTick, deltaTracker, camera, frustum);
     }
 
     public static void onAfterKeyPress(final int key, final int scanCode, final int action, final int modifiers) {

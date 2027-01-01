@@ -1,12 +1,14 @@
 package dev.simulated_team.simulated.neoforge.events;
 
-import com.simibubi.create.foundation.item.render.SimpleCustomRenderer;
 import dev.simulated_team.simulated.Simulated;
+import dev.simulated_team.simulated.client.AnimatedItemModel;
 import dev.simulated_team.simulated.content.blocks.redstone.linked_typewriter.LinkedTypewriterItemBindHandler;
+import dev.simulated_team.simulated.content.end_sea.EndSeaRenderer;
 import dev.simulated_team.simulated.content.entities.diagram.screen.DiagramPipRenderState;
 import dev.simulated_team.simulated.content.entities.diagram.screen.DiagramPipRenderer;
 import dev.simulated_team.simulated.content.items.plunger_launcher.PlungerLauncherItemRenderer;
 import dev.simulated_team.simulated.content.physics_staff.PhysicsStaffItemRenderer;
+import dev.simulated_team.simulated.content.physics_staff.PhysicsStaffRenderHandler;
 import dev.simulated_team.simulated.events.SimulatedCommonClientEvents;
 import dev.simulated_team.simulated.index.SimClickInteractions;
 import dev.simulated_team.simulated.index.SimItems;
@@ -17,13 +19,14 @@ import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.util.TriState;
 import net.minecraft.world.InteractionResult;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.*;
-import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import org.jspecify.annotations.Nullable;
 
 @EventBusSubscriber(modid = Simulated.MOD_ID, value = Dist.CLIENT)
 public class SimNeoForgeClientEvents {
@@ -36,6 +39,24 @@ public class SimNeoForgeClientEvents {
 	@SubscribeEvent
 	public static void postClientTick(final ClientTickEvent.Post event) {
 		SimulatedCommonClientEvents.postClientTick(Minecraft.getInstance());
+	}
+
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public static void beforeRenderHand(final RenderHandEvent event) {
+		if (event.getItemStack().is(SimItems.PHYSICS_STAFF) || event.getItemStack().is(SimItems.PLUNGER_LAUNCHER)) {
+			AnimatedItemModel.captureHandTransform(event.getPoseStack(), event.getPlayerState().firstPersonHandsAndItems);
+		}
+	}
+
+	@SubscribeEvent
+	public static void extractStaffEffects(final ExtractLevelRenderStateEvent event) {
+		PhysicsStaffRenderHandler.extract(event.getLevel(), event.getRenderState(), event.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+	}
+
+	@SubscribeEvent
+	public static void submitStaffEffects(final SubmitCustomGeometryEvent event) {
+		PhysicsStaffRenderHandler.submit(event.getLevelRenderState(), event.getSubmitNodeCollector(), event.getPoseStack());
+		EndSeaRenderer.submit(event.getLevelRenderState(), event.getSubmitNodeCollector(), event.getPoseStack());
 	}
 
 	@SubscribeEvent
@@ -94,9 +115,25 @@ public class SimNeoForgeClientEvents {
 	public static class ModBusEvents {
 
 		@SubscribeEvent
-		public static void registerClientExtensions(final RegisterClientExtensionsEvent event) {
-			event.registerItem(SimpleCustomRenderer.create(SimItems.PHYSICS_STAFF.get(), new PhysicsStaffItemRenderer()), SimItems.PHYSICS_STAFF.get());
-			event.registerItem(SimpleCustomRenderer.create(SimItems.PLUNGER_LAUNCHER.get(), new PlungerLauncherItemRenderer()), SimItems.PLUNGER_LAUNCHER.get());
+		public static void registerItemModels(final ModelEvent.RegisterStandalone event) {
+			event.register(PhysicsStaffItemRenderer.MODEL.key, PhysicsStaffItemRenderer.MODEL);
+			event.register(PlungerLauncherItemRenderer.MODEL.key, PlungerLauncherItemRenderer.MODEL);
+		}
+
+		@SubscribeEvent
+		public static void bakeItemModels(final ModelEvent.ModifyBakingResult event) {
+			bindModel(event, PhysicsStaffItemRenderer.MODEL);
+			bindModel(event, PlungerLauncherItemRenderer.MODEL);
+		}
+
+		private static void bindModel(final ModelEvent.ModifyBakingResult event, final AnimatedItemModel.Definition<?> definition) {
+			final var result = event.getBakingResult();
+			final @Nullable AnimatedItemModel<?> model = result.standaloneModels().get(definition.key);
+			if (model == null) {
+				Simulated.LOGGER.error("无法烘焙动态物品模型 {}", definition.item);
+				return;
+			}
+			result.itemStackModels().put(definition.item, model);
 		}
 
 		@SubscribeEvent
